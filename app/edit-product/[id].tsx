@@ -1,514 +1,455 @@
-import React, {
-  useEffect,
-  useState,
-} from "react";
+import React, { useEffect, useState } from "react";
 
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  Image,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  Image,
-  Alert,
-  ActivityIndicator,
-  ScrollView,
+  View,
 } from "react-native";
 
-import {
-  useLocalSearchParams,
-} from "expo-router";
-
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 
 import {
   getProductById,
   updateProduct,
 } from "../../src/services/productService";
 
+import { PRODUCT_SIZES, ProductSize } from "../../src/types/Product";
+
+const MAX_IMAGES = 5;
+
+const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/ues5tn61/image/upload";
+
+const UPLOAD_PRESET = "dnatshirt_upload";
+
 export default function EditProduct() {
+  const { id } = useLocalSearchParams();
 
-  const { id } =
-    useLocalSearchParams();
+  const productId = Array.isArray(id) ? id[0] : id;
 
-    const [loading, setLoading] =
-  useState(true);
-  const [updating, setUpdating] =
-  useState(false);
+  const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
-const [name, setName] =
-  useState("");
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [category, setCategory] = useState("");
+  const [description, setDescription] = useState("");
 
-const [price, setPrice] =
-  useState("");
+  // Multiple product images
+  const [images, setImages] = useState<string[]>([]);
 
-const [category, setCategory] =
-  useState("");
+  const [stockBySize, setStockBySize] = useState<Record<ProductSize, string>>({
+    S: "0",
+    M: "0",
+    L: "0",
+    XL: "0",
+    XXL: "0",
+    XXXL: "0",
+  });
 
-  const [stock, setStock] =
-  useState("");
-
-  const [description, setDescription] =
-  useState("");
-
-const [image, setImage] =
-  useState("");
-
-  const [success, setSuccess] =
-  useState(false);
-
+  const [legacyStock, setLegacyStock] = useState(0);
 
   useEffect(() => {
-  loadProduct();
-}, []);
+    loadProduct();
+  }, [productId]);
 
-const loadProduct = async () => {
+  const loadProduct = async () => {
+    try {
+      if (!productId) {
+        Alert.alert("Error", "Product ID missing");
+        return;
+      }
 
-  const product =
-    await getProductById(
-      id as string
-    );
+      setLoading(true);
 
-  if (!product) {
+      const product = await getProductById(productId);
 
-    Alert.alert(
-      "Error",
-      "Product not found"
-    );
+      if (!product) {
+        Alert.alert("Error", "Product not found");
+        router.back();
+        return;
+      }
 
-    return;
-  }
+      setName(product.name || "");
+      setPrice(String(product.price ?? ""));
+      setCategory(product.category || "");
+      setDescription(product.description || "");
 
-  setName(product.name || "");
+      // Load multiple images; old products use image field
+      const existingImages =
+        product.images?.filter(
+          (url) => typeof url === "string" && url.length > 0,
+        ) || [];
 
-  setPrice(
-    String(product.price || "")
-  );
+      setImages(
+        existingImages.length > 0
+          ? existingImages
+          : product.image
+            ? [product.image]
+            : [],
+      );
 
-  setCategory(
-    product.category || ""
-  );
+      const existingSizes = product.stockBySize;
 
-  setStock(
-  String(product.stock || "")
-);
-setDescription(
-  product.description || ""
-);
+      if (existingSizes) {
+        setStockBySize({
+          S: String(existingSizes.S ?? 0),
+          M: String(existingSizes.M ?? 0),
+          L: String(existingSizes.L ?? 0),
+          XL: String(existingSizes.XL ?? 0),
+          XXL: String(existingSizes.XXL ?? 0),
+          XXXL: String(existingSizes.XXXL ?? 0),
+        });
+      } else {
+        setLegacyStock(Number(product.stock || 0));
+      }
+    } catch (error) {
+      console.log("Load Product Error:", error);
+      Alert.alert("Error", "Unable to load product");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  setImage(
-    product.image || ""
-  );
+  const updateSizeStock = (size: ProductSize, value: string) => {
+    if (!/^\d*$/.test(value)) return;
 
-  setLoading(false);
-};
+    setStockBySize((previous) => ({
+      ...previous,
+      [size]: value,
+    }));
+  };
 
-if (loading) {
-  return (
-    <View
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-      }}
-    >
-      <ActivityIndicator
-        size="large"
-      />
-    </View>
-  );
-}
+  // Upload one image to Cloudinary
+  const uploadToCloudinary = async (uri: string) => {
+    const data = new FormData();
 
+    data.append("file", {
+      uri,
+      type: "image/jpeg",
+      name: `product-${Date.now()}.jpg`,
+    } as any);
 
-const pickImage = async () => {
+    data.append("upload_preset", UPLOAD_PRESET);
 
-  const result =
-    await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      quality: 0.8,
+    const response = await fetch(CLOUDINARY_URL, {
+      method: "POST",
+      body: data,
     });
 
-  if (result.canceled) return;
+    const uploaded = await response.json();
 
-  const imageUri =
-    result.assets[0].uri;
+    if (!response.ok || !uploaded.secure_url) {
+      throw new Error(uploaded.error?.message || "Image upload failed");
+    }
 
-  const data =
-    new FormData();
+    return uploaded.secure_url as string;
+  };
 
-  data.append("file", {
-    uri: imageUri,
-    type: "image/jpeg",
-    name: "product.jpg",
-  } as any);
+  // Add more images
+  const pickImages = async () => {
+    try {
+      const remainingSlots = MAX_IMAGES - images.length;
 
-  data.append(
-    "upload_preset",
-    "dnatshirt_upload"
-  );
-
-  const response =
-    await fetch(
-      "https://api.cloudinary.com/v1_1/ues5tn61/image/upload",
-      {
-        method: "POST",
-        body: data,
+      if (remainingSlots <= 0) {
+        Alert.alert("Image Limit", `Maximum ${MAX_IMAGES} images allowed.`);
+        return;
       }
+
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!permission.granted) {
+        Alert.alert(
+          "Permission Required",
+          "Please allow photo library access.",
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsMultipleSelection: true,
+        selectionLimit: remainingSlots,
+        orderedSelection: true,
+        quality: 0.8,
+      });
+
+      if (result.canceled || !result.assets.length) return;
+
+      setUploading(true);
+
+      const uploadedUrls: string[] = [];
+
+      for (const asset of result.assets) {
+        const url = await uploadToCloudinary(asset.uri);
+        uploadedUrls.push(url);
+      }
+
+      setImages((previous) => [...previous, ...uploadedUrls]);
+
+      Alert.alert("Success", `${uploadedUrls.length} image(s) uploaded.`);
+    } catch (error) {
+      console.log("Image Upload Error:", error);
+      Alert.alert("Upload Failed", "Please try again.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  // Remove an image
+  const removeImage = (index: number) => {
+    if (images.length === 1) {
+      Alert.alert(
+        "Main Image Required",
+        "At least one product image is required.",
+      );
+      return;
+    }
+
+    setImages((previous) =>
+      previous.filter((_, imageIndex) => imageIndex !== index),
+    );
+  };
+
+  const totalStock = PRODUCT_SIZES.reduce(
+    (total, size) => total + Number(stockBySize[size] || 0),
+    0,
+  );
+
+  const handleUpdate = async () => {
+    if (
+      !name.trim() ||
+      !price.trim() ||
+      !category.trim() ||
+      images.length === 0
+    ) {
+      Alert.alert("Error", "Please fill all required fields and add an image.");
+      return;
+    }
+
+    const priceValue = Number(price);
+
+    if (!Number.isFinite(priceValue) || priceValue <= 0) {
+      Alert.alert("Invalid Price", "Enter a valid product price.");
+      return;
+    }
+
+    const formattedStock = {
+      S: Number(stockBySize.S || 0),
+      M: Number(stockBySize.M || 0),
+      L: Number(stockBySize.L || 0),
+      XL: Number(stockBySize.XL || 0),
+      XXL: Number(stockBySize.XXL || 0),
+      XXXL: Number(stockBySize.XXXL || 0),
+    };
+
+    const newTotalStock = Object.values(formattedStock).reduce(
+      (total, quantity) => total + quantity,
+      0,
     );
 
-  const uploaded =
-    await response.json();
+    try {
+      setUpdating(true);
 
-  setImage(
-    uploaded.secure_url
-  );
-};
+      await updateProduct(productId!, {
+        name: name.trim(),
+        price: priceValue,
+        category: category.trim(),
+        description: description.trim(),
 
+        // First image remains the main image
+        image: images[0],
 
-const increaseStock = () => {
-  setStock(
-    String(Number(stock || 0) + 1)
-  );
-};
+        // Save all images
+        images: images,
 
-const decreaseStock = () => {
-  if (Number(stock) <= 0) return;
+        stockBySize: formattedStock,
+        stock: newTotalStock,
 
-  setStock(
-    String(Number(stock) - 1)
-  );
-};
+        status: newTotalStock > 0 ? "Active" : "Out of Stock",
+      });
 
-
-const add10Stock = () => {
-  setStock(
-    String(Number(stock || 0) + 10)
-  );
-};
-
-const add25Stock = () => {
-  setStock(
-    String(Number(stock || 0) + 25)
-  );
-};
-
-const add50Stock = () => {
-  setStock(
-    String(Number(stock || 0) + 50)
-  );
-};
-
-const resetStock = () => {
-
-  Alert.alert(
-
-    "Reset Stock",
-
-    "Are you sure you want to reset stock to 0?",
-
-    [
-      {
-        text: "Cancel",
-        style: "cancel",
-      },
-
-      {
-        text: "Reset",
-        style: "destructive",
-
-        onPress: () => {
-          setStock("0");
+      Alert.alert("Success", "Product Updated Successfully 🎉", [
+        {
+          text: "OK",
+          onPress: () => router.replace("/admin/manage-products"),
         },
-      },
-    ]
+      ]);
+    } catch (error) {
+      console.log("Update Product Error:", error);
+      Alert.alert("Error", "Failed to update product.");
+    } finally {
+      setUpdating(false);
+    }
+  };
 
-  );
-
-};
-
-
-const handleUpdate = async () => {
-
-
-
-  if (
-    !name ||
-  !price ||
-  !category ||
-  !description ||
-  !image ||
-  stock === ""
-  ) {
-
-    Alert.alert(
-      "Error",
-      "Please fill all fields."
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" />
+        <Text style={styles.loadingText}>Loading product...</Text>
+      </View>
     );
-
-    return;
   }
 
-   setUpdating(true);
-
-  try {
-
-   await updateProduct(
-  id as string,
-  {
-  name,
-  price: Number(price),
-  category,
-
-  description,
-
-  stock: Number(stock),
-
-  status:
-    Number(stock) > 0
-      ? "Active"
-      : "Out of Stock",
-
-  image,
-}
-);
-
-setSuccess(true);
-setTimeout(() => {
-  router.replace("/admin/manage-products");
-}, 3000);
-
-
-
-  } catch (error) {
-
-    console.log(error);
-
-    Alert.alert(
-      "Error",
-      "Failed to update product."
-    );
-
-  }
-
-  setUpdating(false);
-};
-
-
-
-if (success) {
   return (
-    <View
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: "#FFFFFF",
-      }}
-    >
-      <Text
-        style={{
-          fontSize: 70,
-        }}
+    <View style={styles.container}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
       >
-        ✅
-      </Text>
+        <Text style={styles.title}>Edit Product 👕</Text>
 
-      <Text
-        style={{
-          fontSize: 22,
-          fontWeight: "700",
-          marginTop: 20,
-        }}
+        {/* MULTIPLE IMAGE PREVIEW */}
+        <Text style={styles.stockTitle}>
+          Product Images ({images.length}/{MAX_IMAGES})
+        </Text>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.imageList}
+        >
+          {images.map((image, index) => (
+            <View key={`${image}-${index}`} style={styles.imageCard}>
+              <Image source={{ uri: image }} style={styles.image} />
+
+              <Text style={styles.imageLabel}>
+                {index === 0
+                  ? "MAIN / FRONT"
+                  : index === 1
+                    ? "BACK"
+                    : `VIEW ${index + 1}`}
+              </Text>
+
+              <TouchableOpacity
+                style={styles.removeButton}
+                onPress={() => removeImage(index)}
+                disabled={uploading || updating}
+              >
+                <Text style={styles.removeText}>×</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </ScrollView>
+
+        <TouchableOpacity
+          style={styles.uploadButton}
+          onPress={pickImages}
+          disabled={uploading || updating || images.length >= MAX_IMAGES}
+        >
+          <Text style={styles.uploadText}>
+            {uploading ? "Uploading..." : "📷 Add Front / Back / Side Images"}
+          </Text>
+        </TouchableOpacity>
+
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          placeholder="Product Name"
+          style={styles.input}
+        />
+
+        <TextInput
+          value={price}
+          onChangeText={setPrice}
+          placeholder="Price"
+          keyboardType="numeric"
+          style={styles.input}
+        />
+
+        <TextInput
+          value={category}
+          onChangeText={setCategory}
+          placeholder="Category"
+          style={styles.input}
+        />
+
+        <TextInput
+          placeholder="Product Description"
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          numberOfLines={4}
+          style={[styles.input, styles.description]}
+        />
+
+        <View style={styles.stockContainer}>
+          <Text style={styles.stockTitle}>📦 Size-wise Stock</Text>
+
+          {legacyStock > 0 && (
+            <View style={styles.notice}>
+              <Text style={styles.noticeText}>
+                This is an older product with {legacyStock} units of unassigned
+                stock. Enter the actual quantity for each size below before
+                updating.
+              </Text>
+            </View>
+          )}
+
+          {PRODUCT_SIZES.map((size) => (
+            <View key={size} style={styles.stockRow}>
+              <Text style={styles.sizeLabel}>{size}</Text>
+
+              <TextInput
+                value={stockBySize[size]}
+                onChangeText={(value) => updateSizeStock(size, value)}
+                placeholder="Quantity"
+                keyboardType="number-pad"
+                style={styles.stockInput}
+              />
+            </View>
+          ))}
+
+          <Text style={styles.totalStock}>Total Stock: {totalStock}</Text>
+        </View>
+      </ScrollView>
+
+      <TouchableOpacity
+        style={[
+          styles.updateButton,
+          (updating || uploading) && styles.disabledButton,
+        ]}
+        disabled={updating || uploading}
+        onPress={handleUpdate}
       >
-        Product Updated!
-      </Text>
+        <Text style={styles.updateText}>
+          {updating ? "⏳ Updating..." : "💾 Update Product"}
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 }
 
-  return (
-  <View style={styles.container}>
-
-      <ScrollView
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{
-        paddingBottom: 120,
-      }}
-    >
-
-    <Text style={styles.title}>
-      Edit Product 👕
-    </Text>
-
-    <Image
-      source={{ uri: image }}
-      style={styles.image}
-    />
-
-    <TextInput
-      value={name}
-      onChangeText={setName}
-      placeholder="Product Name"
-      style={styles.input}
-    />
-
-    <TextInput
-      value={price}
-      onChangeText={setPrice}
-      placeholder="Price"
-      keyboardType="numeric"
-      style={styles.input}
-    />
-
-    <TextInput
-      value={category}
-      onChangeText={setCategory}
-      placeholder="Category"
-      style={styles.input}
-    />
-
-    <TextInput
-  placeholder="Product Description"
-  value={description}
-  onChangeText={setDescription}
-  multiline
-  numberOfLines={4}
-  style={[
-    styles.input,
-    {
-      height: 100,
-      textAlignVertical: "top",
-    },
-  ]}
-/>
-
-    <View style={styles.stockContainer}>
-
-  <Text style={styles.stockTitle}>
-    📦 Stock
-  </Text>
-
-  <View style={styles.stockRow}>
-
-    <TouchableOpacity
-  style={[
-    styles.stockButton,
-    Number(stock) === 0 && {
-      backgroundColor: "#9CA3AF",
-    },
-  ]}
-  onPress={decreaseStock}
-  disabled={Number(stock) === 0}
->
-      <Text style={styles.stockButtonText}>
-        −
-      </Text>
-    </TouchableOpacity>
-
-    <Text style={styles.stockValue}>
-      {stock}
-    </Text>
-
-    <TouchableOpacity
-      style={styles.stockButton}
-      onPress={increaseStock}
-    >
-      <Text style={styles.stockButtonText}>
-        +
-      </Text>
-    </TouchableOpacity>
-  
-  </View>
-
-<View style={styles.quickRow}>
-
-  <TouchableOpacity
-    style={styles.quickButton}
-    onPress={add10Stock}
-  >
-    <Text style={styles.quickText}>
-      +10
-    </Text>
-  </TouchableOpacity>
-
-  <TouchableOpacity
-    style={styles.quickButton}
-    onPress={add25Stock}
-  >
-    <Text style={styles.quickText}>
-      +25
-    </Text>
-  </TouchableOpacity>
-
-  <TouchableOpacity
-    style={styles.quickButton}
-    onPress={add50Stock}
-  >
-    <Text style={styles.quickText}>
-      +50
-    </Text>
-  </TouchableOpacity>
-
-  <TouchableOpacity
-    style={styles.resetButton}
-    onPress={resetStock}
-  >
-    <Text style={styles.resetText}>
-      Reset
-    </Text>
-  </TouchableOpacity>
-
-</View>
-
-
-
-</View>
-
-
-
-    
-
-    <TouchableOpacity
-  style={styles.uploadButton}
-  onPress={pickImage}
->
-  <Text style={styles.uploadText}>
-    📷 Change Image
-  </Text>
-</TouchableOpacity>
-
-</ScrollView>
-
-<TouchableOpacity
-  style={styles.updateButton}
-  disabled={updating}
-  onPress={handleUpdate}
->
-  <Text style={styles.updateText}>
-  {updating
-    ? "⏳ Updating..."
-    : "💾 Update Product"}
-</Text>
-</TouchableOpacity>
-
-  </View>
-
- 
-  
-);
-
-
-}
-
-
-
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: "#F8F9FA",
     padding: 20,
+  },
+
+  content: {
+    paddingBottom: 110,
+  },
+
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  loadingText: {
+    marginTop: 12,
+    color: "#6B7280",
   },
 
   title: {
@@ -518,11 +459,47 @@ const styles = StyleSheet.create({
     color: "#111827",
   },
 
+  imageList: {
+    marginBottom: 15,
+  },
+
+  imageCard: {
+    width: 145,
+    marginRight: 12,
+  },
+
   image: {
-    width: "100%",
-    height: 250,
+    width: 145,
+    height: 180,
+    borderRadius: 14,
+    backgroundColor: "#E5E7EB",
+  },
+
+  imageLabel: {
+    textAlign: "center",
+    marginTop: 7,
+    fontSize: 11,
+    fontWeight: "bold",
+    color: "#111827",
+  },
+
+  removeButton: {
+    position: "absolute",
+    top: 7,
+    right: 7,
+    width: 28,
+    height: 28,
     borderRadius: 20,
-    marginBottom: 20,
+    backgroundColor: "#EF4444",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  removeText: {
+    color: "#fff",
+    fontSize: 22,
+    lineHeight: 25,
+    fontWeight: "bold",
   },
 
   input: {
@@ -535,126 +512,98 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 
-  uploadButton: {
-  backgroundColor: "#c1d2d2",
-  padding: 15,
-  borderRadius: 12,
-  marginBottom: 15,
-},
-
-uploadText: {
-  color: "#000000",
-  textAlign: "center",
-  fontWeight: "bold",
-  fontSize: 16,
-},
-
-updateButton: {
-  position: "absolute",
-  left: 20,
-  right: 20,
-  bottom: 20,
-  backgroundColor: "#111827",
-  padding: 18,
-  borderRadius: 18,
-  alignItems: "center",
-  elevation: 10,
-  shadowColor: "#000",
-  shadowOffset: {
-    width: 0,
-    height: 5,
+  description: {
+    height: 100,
+    textAlignVertical: "top",
   },
-  shadowOpacity: 0.2,
-  shadowRadius: 10,
-},
 
-updateText: {
-  color: "#fff",
-  textAlign: "center",
-  fontWeight: "bold",
-  fontSize: 17,
-},
+  stockContainer: {
+    marginBottom: 20,
+  },
 
-stockContainer: {
-  marginBottom: 20,
-},
+  stockTitle: {
+    fontSize: 19,
+    fontWeight: "700",
+    marginBottom: 15,
+    color: "#111827",
+  },
 
-stockTitle: {
-  fontSize: 16,
-  fontWeight: "700",
-  marginBottom: 12,
-  color: "#111827",
-},
+  notice: {
+    backgroundColor: "#FEF3C7",
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 15,
+  },
 
-stockRow: {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "space-between",
+  noticeText: {
+    color: "#92400E",
+    lineHeight: 20,
+  },
 
-  backgroundColor: "#F3F4F6",
+  stockRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 10,
+  },
 
-  borderRadius: 15,
+  sizeLabel: {
+    width: 65,
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#111827",
+  },
 
-  padding: 10,
-},
+  stockInput: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+    borderRadius: 10,
+    padding: 12,
+    fontSize: 16,
+  },
 
-stockButton: {
-  width: 45,
-  height: 45,
+  totalStock: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#111827",
+    marginTop: 10,
+  },
 
-  borderRadius: 12,
+  uploadButton: {
+    backgroundColor: "#111827",
+    padding: 15,
+    borderRadius: 12,
+    marginBottom: 20,
+  },
 
-  backgroundColor: "#111827",
+  uploadText: {
+    color: "#FFFFFF",
+    textAlign: "center",
+    fontWeight: "bold",
+    fontSize: 15,
+  },
 
-  justifyContent: "center",
-  alignItems: "center",
-},
+  updateButton: {
+    position: "absolute",
+    left: 20,
+    right: 20,
+    bottom: 20,
+    backgroundColor: "#111827",
+    padding: 18,
+    borderRadius: 18,
+    alignItems: "center",
+    elevation: 10,
+  },
 
-stockButtonText: {
-  color: "#FFFFFF",
-  fontSize: 24,
-  fontWeight: "700",
-},
+  disabledButton: {
+    opacity: 0.6,
+  },
 
-stockValue: {
-  fontSize: 22,
-  fontWeight: "700",
-  color: "#111827",
-},
-
-quickRow: {
-  flexDirection: "row",
-  justifyContent: "space-between",
-  marginTop: 15,
-},
-
-quickButton: {
-  flex: 1,
-  backgroundColor: "#111827",
-  paddingVertical: 10,
-  borderRadius: 10,
-  marginHorizontal: 4,
-  alignItems: "center",
-},
-
-quickText: {
-  color: "#FFFFFF",
-  fontWeight: "700",
-},
-
-resetButton: {
-  flex: 1,
-  backgroundColor: "#DC2626",
-  paddingVertical: 10,
-  borderRadius: 10,
-  marginHorizontal: 4,
-  alignItems: "center",
-},
-
-resetText: {
-  color: "#FFFFFF",
-  fontWeight: "700",
-},
-
+  updateText: {
+    color: "#fff",
+    textAlign: "center",
+    fontWeight: "bold",
+    fontSize: 17,
+  },
 });
-

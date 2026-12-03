@@ -1,154 +1,232 @@
 import React, { useState } from "react";
 
 import {
-  View,
+  Alert,
+  Image,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  Alert,
-  Image ,
+  View,
 } from "react-native";
 
 import * as ImagePicker from "expo-image-picker";
 
-import { addProduct } from "../src/services/productService";
 import { router } from "expo-router";
+import { addProduct } from "../src/services/productService";
+import { PRODUCT_SIZES, ProductSize } from "../src/types/Product";
+
+const MAX_IMAGES = 5;
+
+const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/ues5tn61/image/upload";
+
+const UPLOAD_PRESET = "dnatshirt_upload";
+
 export default function AddProduct() {
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [category, setCategory] = useState("");
+  const [description, setDescription] = useState("");
 
-   
+  const [images, setImages] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const [name, setName] =
-    useState("");
+  const [stockBySize, setStockBySize] = useState<Record<ProductSize, string>>({
+    S: "0",
+    M: "0",
+    L: "0",
+    XL: "0",
+    XXL: "0",
+    XXXL: "0",
+  });
 
-  const [price, setPrice] =
-    useState("");
+  const updateSizeStock = (size: ProductSize, value: string) => {
+    if (!/^\d*$/.test(value)) return;
 
-  const [category, setCategory] =
-    useState("");
-    const [stock, setStock] =
-  useState("");
-  const [description, setDescription] =
-  useState("");
-
-  const [image, setImage] =
-    useState("");
-
-    const [uploading, setUploading] =
-  useState(false);
-
-  const handleSave = async () => {
-
-    if (
-      !name ||
-      !price ||
-      !category ||
-      !image
-    ) {
-      Alert.alert(
-        "Error",
-        "Fill all fields"
-      );
-      return;
-    }
-
-   await addProduct({
-  name,
-  price: Number(price),
-  category,
-  image,
-  description,
-  stock: Number(stock),
-
-  status:
-    Number(stock) > 0
-      ? "Active"
-      : "Out of Stock",
-
-  createdAt:
-    new Date().toISOString(),
-});
-
-    Alert.alert(
-  "Success",
-  "Product Added Successfully 🎉"
-);
-router.back();
-
-    setName("");
-    setPrice("");
-    setCategory("");
-    setStock("");
-    setImage("");
+    setStockBySize((previous) => ({
+      ...previous,
+      [size]: value,
+    }));
   };
 
-const pickImage = async () => {
-  try {
-    setUploading(true);
+  // Upload one image to Cloudinary
+  const uploadToCloudinary = async (uri: string) => {
+    const data = new FormData();
 
-    const result =
-      await ImagePicker.launchImageLibraryAsync({
+    data.append("file", {
+      uri,
+      type: "image/jpeg",
+      name: `product-${Date.now()}.jpg`,
+    } as any);
+
+    data.append("upload_preset", UPLOAD_PRESET);
+
+    const response = await fetch(CLOUDINARY_URL, {
+      method: "POST",
+      body: data,
+    });
+
+    const uploadedImage = await response.json();
+
+    if (!response.ok || !uploadedImage.secure_url) {
+      throw new Error(uploadedImage.error?.message || "Image upload failed");
+    }
+
+    return uploadedImage.secure_url as string;
+  };
+
+  // Select and upload multiple images
+  const pickImages = async () => {
+    try {
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!permission.granted) {
+        Alert.alert(
+          "Permission Required",
+          "Please allow photo library access to select product images.",
+        );
+        return;
+      }
+
+      const remainingSlots = MAX_IMAGES - images.length;
+
+      if (remainingSlots <= 0) {
+        Alert.alert(
+          "Image Limit",
+          `You can upload maximum ${MAX_IMAGES} images.`,
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
+        allowsMultipleSelection: true,
+        selectionLimit: remainingSlots,
+        orderedSelection: true,
         quality: 0.8,
       });
 
-    if (result.canceled) {
+      if (result.canceled || !result.assets.length) return;
+
+      setUploading(true);
+
+      const uploadedUrls: string[] = [];
+
+      // Upload selected images one by one
+      for (const asset of result.assets) {
+        const url = await uploadToCloudinary(asset.uri);
+        uploadedUrls.push(url);
+      }
+
+      setImages((previous) => [...previous, ...uploadedUrls]);
+
+      Alert.alert(
+        "Upload Success",
+        `${uploadedUrls.length} image(s) uploaded successfully.`,
+      );
+    } catch (error) {
+      console.log("Image Upload Error:", error);
+
+      Alert.alert(
+        "Upload Failed",
+        "Unable to upload images. Please try again.",
+      );
+    } finally {
       setUploading(false);
+    }
+  };
+
+  // Remove selected image
+  const removeImage = (index: number) => {
+    setImages((previous) =>
+      previous.filter((_, imageIndex) => imageIndex !== index),
+    );
+  };
+
+  const handleSave = async () => {
+    if (
+      !name.trim() ||
+      !price.trim() ||
+      !category.trim() ||
+      images.length === 0
+    ) {
+      Alert.alert(
+        "Error",
+        "Fill all required fields and upload at least one image.",
+      );
       return;
     }
 
-    const imageUri =
-      result.assets[0].uri;
+    const priceValue = Number(price);
 
-    const data =
-      new FormData();
+    if (!Number.isFinite(priceValue) || priceValue <= 0) {
+      Alert.alert("Invalid Price", "Enter a valid product price");
+      return;
+    }
 
-    data.append("file", {
-      uri: imageUri,
-      type: "image/jpeg",
-      name: "product.jpg",
-    } as any);
+    const formattedStock = {
+      S: Number(stockBySize.S || 0),
+      M: Number(stockBySize.M || 0),
+      L: Number(stockBySize.L || 0),
+      XL: Number(stockBySize.XL || 0),
+      XXL: Number(stockBySize.XXL || 0),
+      XXXL: Number(stockBySize.XXXL || 0),
+    };
 
-    data.append(
-      "upload_preset",
-      "dnatshirt_upload"
+    const totalStock = Object.values(formattedStock).reduce(
+      (total, quantity) => total + quantity,
+      0,
     );
 
-    const response =
-      await fetch(
-        "https://api.cloudinary.com/v1_1/ues5tn61/image/upload",
+    try {
+      setSaving(true);
+
+      await addProduct({
+        name: name.trim(),
+        price: priceValue,
+        category: category.trim(),
+
+        // First image is the main product image
+        image: images[0],
+
+        // All product images
+        images: images,
+
+        description: description.trim(),
+
+        stockBySize: formattedStock,
+        stock: totalStock,
+
+        status: totalStock > 0 ? "Active" : "Out of Stock",
+
+        createdAt: new Date().toISOString(),
+      });
+
+      Alert.alert("Success", "Product Added Successfully 🎉", [
         {
-          method: "POST",
-          body: data,
-        }
-      );
+          text: "OK",
+          onPress: () => router.back(),
+        },
+      ]);
+    } catch (error) {
+      console.log("Add Product Error:", error);
 
-    const uploadedImage =
-      await response.json();
-
-    setImage(uploadedImage.secure_url);
-
-  } catch (error) {
-
-    Alert.alert(
-      "Upload Failed",
-      "Please try again."
-    );
-
-  } finally {
-
-    setUploading(false);
-
-  }
-};
-
+      Alert.alert("Error", "Unable to save product. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
-    <View style={styles.container}>
-
-      <Text style={styles.title}>
-        Add Product 👕
-      </Text>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+    >
+      <Text style={styles.title}>Add Product 👕</Text>
 
       <TextInput
         placeholder="Product Name"
@@ -171,75 +249,126 @@ const pickImage = async () => {
         onChangeText={setCategory}
         style={styles.input}
       />
+
+      <Text style={styles.sectionTitle}>Size-wise Stock</Text>
+
+      {PRODUCT_SIZES.map((size) => (
+        <View key={size} style={styles.stockRow}>
+          <Text style={styles.sizeLabel}>{size}</Text>
+
+          <TextInput
+            placeholder="Enter quantity"
+            value={stockBySize[size]}
+            onChangeText={(value) => updateSizeStock(size, value)}
+            keyboardType="number-pad"
+            style={styles.stockInput}
+          />
+        </View>
+      ))}
+
+      <Text style={styles.totalStock}>
+        Total Stock:{" "}
+        {Object.values(stockBySize).reduce(
+          (total, value) => total + Number(value || 0),
+          0,
+        )}
+      </Text>
+
       <TextInput
-  placeholder="Stock"
-  keyboardType="numeric"
-  value={stock}
-  onChangeText={setStock}
-  style={styles.input}
-/>
+        placeholder="Description"
+        value={description}
+        onChangeText={setDescription}
+        multiline
+        numberOfLines={3}
+        style={[styles.input, styles.description]}
+      />
 
-<TextInput
-  placeholder="Description"
-  value={description}
-  onChangeText={setDescription}
-  multiline
-  numberOfLines={3}
-  style={[
-    styles.input,
-    {
-      height: 90,
-      textAlignVertical: "top",
-    },
-  ]}
-/>
+      {/* MULTIPLE IMAGE UPLOAD */}
+      <Text style={styles.sectionTitle}>Product Images</Text>
 
-    
+      <Text style={styles.helperText}>
+        Upload Front, Back and Side images (Maximum 5)
+      </Text>
 
       <TouchableOpacity
-  style={styles.uploadButton}
-  onPress={pickImage}
->
-
-  <Text style={styles.uploadText}>
-  {uploading
-    ? "Uploading..."
-    : "📷 Select Image"}
-</Text>
-</TouchableOpacity>
-
-
- {image ? (
-  <Image
-    source={{ uri: image }}
-    style={styles.preview}
-  />
-) : null}
-
-      <TouchableOpacity
-        style={styles.button}
-        onPress={handleSave}
+        style={styles.uploadButton}
+        onPress={pickImages}
+        disabled={uploading || images.length >= MAX_IMAGES}
       >
-        <Text style={styles.buttonText}>
-          Save Product
+        <Text style={styles.uploadText}>
+          {uploading ? "Uploading Images..." : "📷 Select Multiple Images"}
         </Text>
       </TouchableOpacity>
 
-    </View>
+      {/* IMAGE PREVIEWS */}
+      {images.length > 0 && (
+        <>
+          <Text style={styles.previewTitle}>
+            Uploaded Images ({images.length}/{MAX_IMAGES})
+          </Text>
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {images.map((image, index) => (
+              <View key={`${image}-${index}`} style={styles.imageCard}>
+                <Image source={{ uri: image }} style={styles.preview} />
+
+                <Text style={styles.imageName}>
+                  {index === 0
+                    ? "FRONT / MAIN"
+                    : index === 1
+                      ? "BACK"
+                      : `VIEW ${index + 1}`}
+                </Text>
+
+                <TouchableOpacity
+                  style={styles.removeButton}
+                  onPress={() => removeImage(index)}
+                  disabled={uploading || saving}
+                >
+                  <Text style={styles.removeText}>×</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+          </ScrollView>
+        </>
+      )}
+
+      <TouchableOpacity
+        style={[styles.button, (saving || uploading) && { opacity: 0.6 }]}
+        onPress={handleSave}
+        disabled={saving || uploading}
+      >
+        <Text style={styles.buttonText}>
+          {saving ? "Saving..." : "Save Product"}
+        </Text>
+      </TouchableOpacity>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
     backgroundColor: "#fff",
+  },
+
+  content: {
+    padding: 20,
+    paddingBottom: 40,
   },
 
   title: {
     fontSize: 24,
     fontWeight: "bold",
     marginBottom: 20,
+  },
+
+  sectionTitle: {
+    fontSize: 19,
+    fontWeight: "bold",
+    marginTop: 10,
+    marginBottom: 14,
+    color: "#111827",
   },
 
   input: {
@@ -250,41 +379,116 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
 
-  button: {
-   
-  backgroundColor: "#111827",
-  padding: 18,
-  borderRadius: 18,
-  alignItems: "center",
-  elevation: 10,
-  shadowColor: "#000",
- 
-
+  stockRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
   },
 
-  buttonText: {
+  sizeLabel: {
+    width: 65,
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#111827",
+  },
+
+  stockInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+    borderRadius: 10,
+    padding: 11,
+  },
+
+  totalStock: {
+    fontSize: 16,
+    fontWeight: "bold",
+    marginVertical: 12,
+    color: "#111827",
+  },
+
+  description: {
+    height: 90,
+    textAlignVertical: "top",
+  },
+
+  helperText: {
+    color: "#6B7280",
+    fontSize: 13,
+    marginBottom: 12,
+  },
+
+  uploadButton: {
+    backgroundColor: "#111827",
+    padding: 15,
+    borderRadius: 12,
+    marginBottom: 18,
+  },
+
+  uploadText: {
     color: "#fff",
     textAlign: "center",
     fontWeight: "bold",
   },
 
-  uploadButton: {
-  backgroundColor: "#c1d2d2",
-  padding: 14,
-  borderRadius: 12,
-  marginBottom: 15,
-},
+  previewTitle: {
+    fontSize: 15,
+    fontWeight: "bold",
+    color: "#111827",
+    marginBottom: 12,
+  },
 
-uploadText: {
-  color: "#000000",
-  textAlign: "center",
-  fontWeight: "bold",
-},
+  imageCard: {
+    width: 130,
+    marginRight: 12,
+    marginBottom: 20,
+  },
 
-preview: {
-  width: "100%",
-  height: 220,
-  borderRadius: 12,
-  marginBottom: 20,
-},
+  preview: {
+    width: 130,
+    height: 150,
+    borderRadius: 12,
+    backgroundColor: "#F3F4F6",
+  },
+
+  imageName: {
+    fontSize: 11,
+    fontWeight: "bold",
+    textAlign: "center",
+    marginTop: 7,
+    color: "#111827",
+  },
+
+  removeButton: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 27,
+    height: 27,
+    borderRadius: 20,
+    backgroundColor: "#EF4444",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  removeText: {
+    color: "#fff",
+    fontSize: 22,
+    lineHeight: 25,
+    fontWeight: "bold",
+  },
+
+  button: {
+    backgroundColor: "#111827",
+    padding: 18,
+    borderRadius: 18,
+    alignItems: "center",
+    marginTop: 10,
+  },
+
+  buttonText: {
+    color: "#fff",
+    fontWeight: "bold",
+  },
 });

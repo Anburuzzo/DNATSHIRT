@@ -1,7 +1,4 @@
-import React, {
-  useEffect,
-  useState,
-} from "react";
+import React, { useCallback, useState } from "react";
 
 import {
   View,
@@ -10,7 +7,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   Alert,
-  Image,
   TextInput,
 } from "react-native";
 
@@ -19,7 +15,7 @@ import {
   deleteProduct,
 } from "../../src/services/productService";
 
-import { router } from "expo-router";
+import { useFocusEffect, router } from "expo-router";
 import AdminProductCard from "../../src/components/AdminProductCard";
 export default function AdminProducts() {
 
@@ -30,18 +26,21 @@ export default function AdminProducts() {
   useState("");
 
 
-
-  useEffect(() => {
-    loadProducts();
-  }, []);
-
   const loadProducts = async () => {
-    const data =
-      await getProducts();
-
+  try {
+    const data = await getProducts();
     setProducts(data);
-  };
+  } catch (error) {
+    console.log("Load Products Error:", error);
+    Alert.alert("Error", "Unable to load products");
+  }
+};
 
+useFocusEffect(
+  useCallback(() => {
+    loadProducts();
+  }, [])
+);
 
   const filteredProducts =
   products.filter((item) =>
