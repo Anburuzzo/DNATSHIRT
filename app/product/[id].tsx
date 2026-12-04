@@ -340,7 +340,7 @@ export default function ProductDetails() {
         ) : null}
 
         {/* ANIMATED ADD TO CART BUTTON */}
-        <Animated.View style={[styles.buttonWrapper, animatedButtonStyle]}>
+        {/* <Animated.View style={[styles.buttonWrapper, animatedButtonStyle]}>
           <Pressable
             style={[styles.button, added && styles.successButton]}
             onPress={handleAddToCart}
@@ -355,7 +355,7 @@ export default function ProductDetails() {
               {added ? "✓  ADDED TO CART" : "＋  ADD TO CART"}
             </Text>
           </Pressable>
-        </Animated.View>
+        </Animated.View>  */}
       </ScrollView>
 
       {/* FULL SCREEN IMAGE PREVIEW */}

@@ -269,9 +269,9 @@ const styles = StyleSheet.create({
     right: 15,
     bottom: 15,
 
-    height: 68,
+    height: 66,
 
-    borderRadius: 22,
+    borderRadius: 18,
 
     zIndex: 999,
 
@@ -286,6 +286,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
 
     overflow: "hidden",
+    backgroundColor: "#FFFFFF",
   },
 
   /* GRADIENT BORDER */
@@ -317,7 +318,7 @@ const styles = StyleSheet.create({
     right: 2,
     bottom: 2,
 
-    borderRadius: 20,
+    borderRadius: 16,
 
     backgroundColor: "#FFFFFF",
   },
@@ -327,12 +328,12 @@ const styles = StyleSheet.create({
   bar: {
     position: "absolute",
 
-    top: 2,
-    left: 2,
-    right: 2,
-    bottom: 2,
+    top: 1,
+    left: 1,
+    right: 1,
+    bottom: 1,
 
-    borderRadius: 20,
+    borderRadius: 17,
 
     backgroundColor: "#FFFFFF",
 
@@ -361,7 +362,7 @@ const styles = StyleSheet.create({
   },
 
   activeTab: {
-    backgroundColor: "#111827",
+    backgroundColor: "#111111",
   },
 
   iconContainer: {

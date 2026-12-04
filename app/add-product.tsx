@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import {
   Alert,
   Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,6 +17,8 @@ import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { addProduct } from "../src/services/productService";
 import { PRODUCT_SIZES, ProductSize } from "../src/types/Product";
+import { PRODUCT_CATEGORIES } from "../src/constants/productCategories";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 const MAX_IMAGES = 5;
 
@@ -27,6 +30,7 @@ export default function AddProduct() {
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
+  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [description, setDescription] = useState("");
 
   const [images, setImages] = useState<string[]>([]);
@@ -243,12 +247,50 @@ export default function AddProduct() {
         style={styles.input}
       />
 
-      <TextInput
-        placeholder="Category"
-        value={category}
-        onChangeText={setCategory}
-        style={styles.input}
-      />
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={category ? `Category: ${category}` : "Choose product category"}
+        style={styles.categoryInput}
+        onPress={() => setCategoryPickerOpen(true)}
+      >
+        <Text style={[styles.categoryValue, !category && styles.categoryPlaceholder]}>
+          {category || "Select Category"}
+        </Text>
+        <Ionicons name="chevron-down" size={19} color="#737373" />
+      </TouchableOpacity>
+
+      <Modal
+        visible={categoryPickerOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCategoryPickerOpen(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <TouchableOpacity
+            accessibilityLabel="Close category menu"
+            activeOpacity={1}
+            style={StyleSheet.absoluteFillObject}
+            onPress={() => setCategoryPickerOpen(false)}
+          />
+          <View style={styles.categorySheet}>
+            <Text style={styles.categorySheetEyebrow}>PRODUCT DETAILS</Text>
+            <Text style={styles.categorySheetTitle}>Choose a category</Text>
+            {PRODUCT_CATEGORIES.map((option) => (
+              <TouchableOpacity
+                key={option}
+                style={styles.categoryOption}
+                onPress={() => {
+                  setCategory(option);
+                  setCategoryPickerOpen(false);
+                }}
+              >
+                <Text style={styles.categoryOptionText}>{option}</Text>
+                {category === option && <Ionicons name="checkmark" size={20} color="#111111" />}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      </Modal>
 
       <Text style={styles.sectionTitle}>Size-wise Stock</Text>
 
@@ -378,6 +420,27 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
   },
+
+  categoryInput: {
+    minHeight: 52,
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#FFFFFF",
+  },
+  categoryValue: { color: "#111827", fontSize: 15 },
+  categoryPlaceholder: { color: "#737373" },
+  modalBackdrop: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24, backgroundColor: "rgba(0,0,0,0.45)" },
+  categorySheet: { width: "100%", maxWidth: 420, backgroundColor: "#FFFFFF", borderRadius: 14, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 8, elevation: 12 },
+  categorySheetEyebrow: { color: "#737373", fontSize: 10, fontWeight: "800", letterSpacing: 1.4 },
+  categorySheetTitle: { color: "#111111", fontSize: 22, fontWeight: "900", marginTop: 5, marginBottom: 12 },
+  categoryOption: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: "#EEEEEE" },
+  categoryOptionText: { color: "#111111", fontSize: 15, fontWeight: "600" },
 
   stockRow: {
     flexDirection: "row",

@@ -160,7 +160,7 @@ const styles =
     container: {
       flex: 1,
       padding: 15,
-      backgroundColor: "#F9FAFB",
+      backgroundColor: "#FFFFFF",
     },
 
     header: {
@@ -259,7 +259,7 @@ addButtonText: {
 },
 
 editBtn: {
-  backgroundColor: "#2563EB",
+  backgroundColor: "#111111",
   padding: 12,
   borderRadius: 10,
   marginTop: 12,

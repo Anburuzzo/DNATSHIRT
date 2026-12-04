@@ -3,6 +3,7 @@ import {
   doc,
   getDocs,
   setDoc,
+  deleteDoc,
 } from "firebase/firestore";
 
 import { db, auth } from "../config/firebase";
@@ -49,4 +50,12 @@ export const saveAddress = async (address: Address) => {
     doc(db, "users", user.uid, "addresses", address.id),
     address,
   );
+};
+
+export const deleteAddress = async (addressId: string) => {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error("Please login to manage your addresses.");
+  }
+  await deleteDoc(doc(db, "users", user.uid, "addresses", addressId));
 };

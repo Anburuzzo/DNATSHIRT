@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useState } from "react";
 import { router } from "expo-router";
 import {
   View,
@@ -6,16 +6,37 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { getProducts } from "../../src/services/productService";
+import { getOrders } from "../../src/services/orderService";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 
 
 export default function AdminHome() {
+  const [stats, setStats] = useState({ products: 0, orders: 0, revenue: 0, lowStock: 0 });
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const loadStats = useCallback(async () => {
+    try {
+      setLoadError("");
+      const [products, orders] = await Promise.all([getProducts(), getOrders()]);
+      setStats({
+        products: products.length,
+        orders: orders.length,
+        revenue: orders.reduce((sum: number, order: any) => sum + Number(order.total || 0), 0),
+        lowStock: products.filter((product: any) => Number(product.stock ?? 0) <= 10).length,
+      });
+    } catch (error: any) { setLoadError(error?.message || "Store metrics could not be loaded."); }
+    finally { setLoading(false); }
+  }, []);
+  useFocusEffect(useCallback(() => { setLoading(true); loadStats(); }, [loadStats]));
   return (
 
     <SafeAreaView
-      style={{ flex: 1, backgroundColor: "#F9FAFB" }}
+      style={{ flex: 1, backgroundColor: "#FFFFFF" }}
       edges={["bottom"]}
     >
     <ScrollView
@@ -26,23 +47,24 @@ export default function AdminHome() {
     }}
     showsVerticalScrollIndicator={false}
   >
-      <Text style={styles.greeting}>
-        👋 Welcome Back
-      </Text>
+      <Text style={styles.greeting}>STORE MANAGEMENT</Text>
 
       <Text style={styles.title}>
-        DNATSHIRT Admin
+        DNATSHIRT
       </Text>
 
       <Text style={styles.subtitle}>
-        Manage your business efficiently
+        Admin dashboard
       </Text>
+
+      {loadError ? <Text style={styles.loadError}>{loadError}</Text> : null}
+      {loading ? <ActivityIndicator color="#111" style={{ marginBottom: 16 }} /> : null}
 
       <View style={styles.statsContainer}>
         <View style={styles.statsCard}>
-          <Text style={styles.statsIcon}>📦</Text>
+          <Text style={styles.statsIcon}>01 /</Text>
 
-          <Text style={styles.statsValue}>25</Text>
+          <Text style={styles.statsValue}>{stats.products}</Text>
 
           <Text style={styles.statsTitle}>
             Products
@@ -50,9 +72,9 @@ export default function AdminHome() {
         </View>
 
         <View style={styles.statsCard}>
-          <Text style={styles.statsIcon}>🛒</Text>
+          <Text style={styles.statsIcon}>02 /</Text>
 
-          <Text style={styles.statsValue}>8</Text>
+          <Text style={styles.statsValue}>{stats.orders}</Text>
 
           <Text style={styles.statsTitle}>
             Orders
@@ -62,10 +84,10 @@ export default function AdminHome() {
 
       <View style={styles.statsContainer}>
         <View style={styles.statsCard}>
-          <Text style={styles.statsIcon}>💰</Text>
+          <Text style={styles.statsIcon}>03 /</Text>
 
           <Text style={styles.statsValue}>
-            ₹12.5K
+            ₹{stats.revenue.toLocaleString("en-IN")}
           </Text>
 
           <Text style={styles.statsTitle}>
@@ -74,9 +96,9 @@ export default function AdminHome() {
         </View>
 
         <View style={styles.statsCard}>
-          <Text style={styles.statsIcon}>⚠️</Text>
+          <Text style={styles.statsIcon}>04 /</Text>
 
-          <Text style={styles.statsValue}>3</Text>
+          <Text style={styles.statsValue}>{stats.lowStock}</Text>
 
           <Text style={styles.statsTitle}>
             Low Stock
@@ -153,6 +175,18 @@ export default function AdminHome() {
 
       <TouchableOpacity
         style={styles.actionCard}
+        onPress={() => router.push("/admin/admin-requests")}
+      >
+        <Text style={styles.actionIcon}>👥</Text>
+        <View style={styles.actionContent}>
+          <Text style={styles.actionTitle}>Admin Access Requests</Text>
+          <Text style={styles.actionSubtitle}>Approve or reject new admins</Text>
+        </View>
+        <Text style={styles.arrow}>›</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.actionCard}
         onPress={() =>
           router.push("/admin/settings")
         }
@@ -179,26 +213,29 @@ export default function AdminHome() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F9FAFB",
+    backgroundColor: "#FFFFFF",
    paddingHorizontal: 16,
   },
 
   greeting: {
-    fontSize: 18,
-    color: "#6B7280",
+    color: "#737373",
+    fontWeight: "700",
+    letterSpacing: 1.4,
+    fontSize: 11,
     marginTop: 15,
   },
 
   title: {
     fontSize: 30,
     fontWeight: "bold",
-    color: "#111827",
+    color: "#111111",
+    letterSpacing: -1,
     marginTop: 5,
   },
 
   subtitle: {
     fontSize: 15,
-    color: "#9CA3AF",
+    color: "#737373",
     marginTop: 5,
     marginBottom: 25,
   },
@@ -211,22 +248,26 @@ const styles = StyleSheet.create({
 
   statsCard: {
     width: "48%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 20,
-    alignItems: "center",
-    elevation: 4,
+    backgroundColor: "#F4F4F4",
+    borderRadius: 4,
+    padding: 18,
+    alignItems: "flex-start",
+    borderWidth: 1,
+    borderColor: "#EEEEEE",
   },
 
   statsIcon: {
-    fontSize: 30,
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 1,
+    color: "#737373",
   },
 
   statsValue: {
     fontSize: 28,
     fontWeight: "bold",
     marginTop: 8,
-    color: "#111827",
+    color: "#111111",
   },
 
   statsTitle: {
@@ -236,24 +277,25 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "#111827",
+    fontSize: 20,
+    fontWeight: "900",
+    color: "#111111",
     marginVertical: 20,
   },
 
   actionCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
+    backgroundColor: "#F4F4F4",
+    borderRadius: 4,
     padding: 18,
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 15,
-    elevation: 4,
+    borderWidth: 1,
+    borderColor: "#EEEEEE",
   },
 
   actionIcon: {
-    fontSize: 30,
+    fontSize: 13,
   },
 
   actionContent: {
@@ -264,16 +306,17 @@ const styles = StyleSheet.create({
   actionTitle: {
     fontSize: 17,
     fontWeight: "700",
-    color: "#111827",
+    color: "#111111",
   },
 
   actionSubtitle: {
-    color: "#6B7280",
+    color: "#737373",
     marginTop: 3,
   },
 
   arrow: {
     fontSize: 28,
-    color: "#9CA3AF",
+    color: "#111111",
   },
+  loadError: { color: "#B91C1C", marginBottom: 12 },
 });

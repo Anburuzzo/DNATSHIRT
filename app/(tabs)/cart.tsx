@@ -1,310 +1,40 @@
-
 import React, { useContext } from "react";
-import {
-  View,
-  Text,
-  FlatList,
-  Image,
-  StyleSheet,
-  TouchableOpacity,
-} from "react-native";
-
-import { CartContext } from "../../src/context/CartContext";
+import { View, Text, FlatList, Image, StyleSheet, TouchableOpacity } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { CartContext } from "../../src/context/CartContext";
 
 export default function Cart() {
-  const {
-    cartItems,
-    increaseQuantity,
-    decreaseQuantity,
-    removeItem,
-  } = useContext(CartContext);
+  const { cartItems, increaseQuantity, decreaseQuantity, removeItem } = useContext(CartContext);
+  const total = cartItems.reduce((sum: number, item: any) => sum + Number(item.price) * item.quantity, 0);
 
-  const totalAmount = cartItems.reduce(
-    (total: number, item: any) =>
-      total + Number(item.price) * item.quantity,
-    0
+  if (!cartItems.length) return (
+    <SafeAreaView style={styles.empty}>
+      <Text style={styles.eyebrow}>YOUR BAG</Text>
+      <Text style={styles.emptyTitle}>Nothing in your bag yet.</Text>
+      <Text style={styles.muted}>Find your next favourite and it’ll show up here.</Text>
+      <TouchableOpacity style={styles.blackButton} onPress={() => router.replace("/home")}><Text style={styles.buttonText}>SHOP THE COLLECTION</Text></TouchableOpacity>
+    </SafeAreaView>
   );
 
-  if (cartItems.length === 0) {
-    return (
-      <View style={styles.emptyContainer}>
-        <Text style={styles.emptyText}>
-          Your Cart is Empty 🛒
-        </Text>
-
-        <TouchableOpacity
-          style={styles.shopButton}
-          onPress={() => router.replace("/")}
-        >
-          <Text style={styles.checkoutText}>
-            Continue Shopping
-          </Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>My Cart 🛒</Text>
-
-      <FlatList
-        data={cartItems}
-        keyExtractor={(item) => `${item.id}-${item.size}`}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Image
-              source={{ uri: item.image }}
-              style={styles.image}
-            />
-
-            <View style={styles.details}>
-              <Text style={styles.name}>
-                {item.name}
-              </Text>
-
-              <Text style={styles.price}>
-                ₹{item.price}
-              </Text>
-
-              <Text style={styles.size}>
-                Size: {item.size}
-              </Text>
-
-              <View style={styles.quantityContainer}>
-                <TouchableOpacity
-                  style={styles.qtyButton}
-                  onPress={() =>
-                    decreaseQuantity(item.id, item.size)
-                  }
-                >
-                  <Text style={styles.qtyText}>-</Text>
-                </TouchableOpacity>
-
-                <Text style={styles.quantity}>
-                  {item.quantity}
-                </Text>
-
-                <TouchableOpacity
-                  style={styles.qtyButton}
-                  onPress={() =>
-                    increaseQuantity(item.id, item.size)
-                  }
-                >
-                  <Text style={styles.qtyText}>+</Text>
-                </TouchableOpacity>
-              </View>
-
-              <Text style={styles.subtotal}>
-                Subtotal: ₹
-                {Number(item.price) * item.quantity}
-              </Text>
-
-              <TouchableOpacity
-                style={styles.removeButton}
-                onPress={() =>
-                  removeItem(item.id, item.size)
-                }
-              >
-                <Text style={styles.removeText}>
-                  Remove
-                </Text>
-              </TouchableOpacity>
-            </View>
+    <SafeAreaView style={styles.page} edges={["top"]}>
+      <View style={styles.header}><Text style={styles.eyebrow}>DNATSHIRT</Text><Text style={styles.title}>Your bag</Text><Text style={styles.muted}>{cartItems.length} {cartItems.length === 1 ? "item" : "items"}</Text></View>
+      <FlatList data={cartItems} keyExtractor={(item: any) => `${item.id}-${item.size}`} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} renderItem={({ item }: any) => (
+        <View style={styles.card}>
+          {item.image ? <Image source={{ uri: item.image }} style={styles.image} /> : <View style={[styles.image, styles.imageFallback]}><Text style={styles.fallbackText}>DNA</Text></View>}
+          <View style={styles.details}>
+            <View style={styles.productHead}><Text style={styles.name} numberOfLines={2}>{item.name}</Text><TouchableOpacity onPress={() => removeItem(item.id, item.size)}><Text style={styles.remove}>REMOVE</Text></TouchableOpacity></View>
+            <Text style={styles.meta}>Size {item.size}</Text><Text style={styles.price}>₹{Number(item.price).toLocaleString("en-IN")}</Text>
+            <View style={styles.quantity}><TouchableOpacity style={styles.qtyButton} onPress={() => decreaseQuantity(item.id, item.size)}><Text style={styles.qtyText}>−</Text></TouchableOpacity><Text style={styles.qtyValue}>{item.quantity}</Text><TouchableOpacity style={styles.qtyButton} onPress={() => increaseQuantity(item.id, item.size)}><Text style={styles.qtyText}>+</Text></TouchableOpacity></View>
           </View>
-        )}
-      />
-
-      {/* Bottom Checkout Footer */}
-      <View style={styles.footer}>
-        <View style={styles.totalContainer}>
-          <Text style={styles.totalText}>
-            Total:
-          </Text>
-
-          <Text style={styles.totalPrice}>
-            ₹{totalAmount}
-          </Text>
         </View>
-
-        <TouchableOpacity
-          style={styles.checkoutButton}
-          onPress={() => router.push("/checkout")}
-        >
-          <Text style={styles.checkoutText}>
-            Proceed To Checkout
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+      )} />
+      <View style={styles.footer}><View style={styles.totalRow}><Text style={styles.totalLabel}>Subtotal</Text><Text style={styles.total}>₹{total.toLocaleString("en-IN")}</Text></View><Text style={styles.footerNote}>Delivery and taxes calculated at checkout.</Text><TouchableOpacity style={styles.blackButton} onPress={() => router.push("/checkout")}><Text style={styles.buttonText}>CHECK OUT</Text></TouchableOpacity></View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 15,
-    backgroundColor: "#fff",
-  },
-
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 20,
-  },
-
-  listContent: {
-    paddingBottom: 15,
-  },
-
-  card: {
-    flexDirection: "row",
-    marginBottom: 15,
-    backgroundColor: "#F3F4F6",
-    padding: 10,
-    borderRadius: 12,
-  },
-
-  image: {
-    width: 90,
-    height: 110,
-    borderRadius: 10,
-    marginRight: 15,
-  },
-
-  details: {
-    flex: 1,
-  },
-
-  name: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-
-  price: {
-    fontSize: 18,
-    fontWeight: "bold",
-    marginTop: 5,
-  },
-
-  size: {
-    fontSize: 14,
-    fontWeight: "600",
-    marginTop: 5,
-    color: "#4B5563",
-  },
-
-  quantityContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 10,
-  },
-
-  qtyButton: {
-    backgroundColor: "#111827",
-    width: 30,
-    height: 30,
-    justifyContent: "center",
-    alignItems: "center",
-    borderRadius: 5,
-  },
-
-  qtyText: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-
-  quantity: {
-    marginHorizontal: 15,
-    fontSize: 18,
-    fontWeight: "bold",
-  },
-
-  subtotal: {
-    marginTop: 8,
-    fontWeight: "600",
-    color: "#111827",
-  },
-
-  removeButton: {
-    backgroundColor: "#EF4444",
-    padding: 8,
-    borderRadius: 8,
-    marginTop: 10,
-    width: 90,
-  },
-
-  removeText: {
-    color: "#fff",
-    textAlign: "center",
-    fontWeight: "bold",
-  },
-
-  footer: {
-    paddingTop: 5,
-    paddingBottom: 90,
-    backgroundColor: "#fff",
-  },
-
-  totalContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 10,
-    marginBottom: 10,
-    padding: 15,
-    backgroundColor: "#111827",
-    borderRadius: 12,
-  },
-
-  totalText: {
-    color: "#fff",
-    fontSize: 20,
-    fontWeight: "bold",
-  },
-
-  totalPrice: {
-    color: "#fff",
-    fontSize: 22,
-    fontWeight: "bold",
-  },
-
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  emptyText: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "gray",
-  },
-
-  shopButton: {
-    backgroundColor: "#111827",
-    padding: 15,
-    borderRadius: 10,
-    marginTop: 20,
-  },
-
-  checkoutButton: {
-    backgroundColor: "#F59E0B",
-    padding: 18,
-    borderRadius: 12,
-    marginTop: 10,
-    marginBottom: 0,
-  },
-
-  checkoutText: {
-    color: "#fff",
-    textAlign: "center",
-    fontWeight: "bold",
-    fontSize: 18,
-  },
+  page:{flex:1,backgroundColor:"#fff"},header:{paddingHorizontal:20,paddingTop:16,paddingBottom:18},eyebrow:{fontSize:11,fontWeight:"800",letterSpacing:1.5,color:"#737373"},title:{fontSize:32,fontWeight:"900",letterSpacing:-1,color:"#111",marginTop:7},muted:{fontSize:14,color:"#737373",marginTop:5},list:{paddingHorizontal:16,paddingBottom:16},card:{flexDirection:"row",paddingVertical:14,borderBottomWidth:1,borderColor:"#e5e5e5"},image:{width:112,height:132,backgroundColor:"#f3f3f3",marginRight:14},imageFallback:{alignItems:"center",justifyContent:"center"},fallbackText:{fontSize:18,fontWeight:"900",color:"#aaa"},details:{flex:1},productHead:{flexDirection:"row",justifyContent:"space-between",alignItems:"flex-start",gap:6},name:{flex:1,fontSize:15,fontWeight:"700",color:"#111"},remove:{fontSize:10,fontWeight:"700",letterSpacing:.6,color:"#737373"},meta:{fontSize:13,color:"#737373",marginTop:7},price:{fontSize:15,fontWeight:"700",color:"#111",marginTop:9},quantity:{flexDirection:"row",alignItems:"center",marginTop:13},qtyButton:{width:30,height:30,borderWidth:1,borderColor:"#d4d4d4",borderRadius:20,alignItems:"center",justifyContent:"center"},qtyText:{fontSize:18,color:"#111"},qtyValue:{fontSize:14,fontWeight:"700",marginHorizontal:13,color:"#111"},footer:{paddingHorizontal:20,paddingTop:16,paddingBottom:105,borderTopWidth:1,borderColor:"#eee",backgroundColor:"#fff"},totalRow:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},totalLabel:{fontSize:16,fontWeight:"700",color:"#111"},total:{fontSize:18,fontWeight:"800",color:"#111"},footerNote:{fontSize:12,color:"#737373",marginTop:6,marginBottom:12},blackButton:{height:54,backgroundColor:"#111",borderRadius:30,alignItems:"center",justifyContent:"center",paddingHorizontal:22,marginTop:12},buttonText:{fontSize:13,fontWeight:"800",letterSpacing:1,color:"#fff"},empty:{flex:1,backgroundColor:"#fff",justifyContent:"center",padding:28},emptyTitle:{fontSize:32,lineHeight:36,fontWeight:"900",letterSpacing:-.8,color:"#111",marginTop:12},
 });
-  

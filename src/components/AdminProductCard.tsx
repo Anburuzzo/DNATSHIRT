@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
 
   sizeItem: {
     width: "30%",
-    backgroundColor: "#F9FAFB",
+    backgroundColor: "#FFFFFF",
     borderRadius: 8,
     paddingVertical: 7,
     alignItems: "center",

@@ -139,25 +139,25 @@ export default function ProductCard({ item }: any) {
           <Animated.View
             style={[styles.burst, burstTopStyle]}
           >
-            <Ionicons name="heart" size={10} color="#F97316" />
+            <Ionicons name="heart" size={10} color="#111111" />
           </Animated.View>
 
           <Animated.View
             style={[styles.burst, burstLeftStyle]}
           >
-            <Ionicons name="heart" size={9} color="#EC4899" />
+            <Ionicons name="heart" size={9} color="#555555" />
           </Animated.View>
 
           <Animated.View
             style={[styles.burst, burstRightStyle]}
           >
-            <Ionicons name="heart" size={9} color="#EF4444" />
+            <Ionicons name="heart" size={9} color="#777777" />
           </Animated.View>
 
           <Animated.View
             style={[styles.burst, burstBottomStyle]}
           >
-            <Ionicons name="heart" size={8} color="#F59E0B" />
+            <Ionicons name="heart" size={8} color="#999999" />
           </Animated.View>
 
           {/* MAIN HEART */}
@@ -165,7 +165,7 @@ export default function ProductCard({ item }: any) {
             <Ionicons
               name={isFavorite ? "heart" : "heart-outline"}
               size={21}
-              color={isFavorite ? "#EF4444" : "#111827"}
+              color="#111111"
             />
           </Animated.View>
         </View>
@@ -196,9 +196,9 @@ export default function ProductCard({ item }: any) {
           </Text>
 
           <Ionicons
-            name="arrow-forward-circle"
-            size={24}
-            color="#111827"
+            name="arrow-forward"
+            size={18}
+            color="#111111"
           />
         </View>
       </View>
@@ -208,22 +208,24 @@ export default function ProductCard({ item }: any) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#F3F4F6",
-    borderRadius: 22,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 5,
     marginBottom: 16,
     overflow: "hidden",
     width: "48%",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#E5E5E5",
   },
 
   heart: {
     position: "absolute",
-    top: 12,
-    right: 12,
+    top: 9,
+    right: 9,
     zIndex: 10,
     backgroundColor: "#FFFFFF",
     padding: 7,
-    borderRadius: 22,
-    elevation: 3,
+    borderRadius: 20,
+    elevation: 1,
   },
 
   heartAnimationContainer: {
@@ -240,22 +242,23 @@ const styles = StyleSheet.create({
 
   image: {
     width: "100%",
-    height: 220,
+    height: 190,
+    backgroundColor: "#F3F3F3",
   },
 
   content: {
-    padding: 12,
+    padding: 10,
   },
 
   name: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#111827",
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#111111",
   },
 
   category: {
     fontSize: 12,
-    color: "#6B7280",
+    color: "#737373",
     marginTop: 4,
   },
 
@@ -267,8 +270,8 @@ const styles = StyleSheet.create({
   },
 
   price: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: "#111827",
+    fontSize: 16,
+    fontWeight: "900",
+    color: "#111111",
   },
 });

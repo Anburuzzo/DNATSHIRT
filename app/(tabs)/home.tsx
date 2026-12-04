@@ -3,7 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   Pressable,
- 
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,6 +19,7 @@ import ProductCard from "../../src/components/ProductCard";
 import { getProducts } from "../../src/services/productService";
 import { uploadImage } from "../../src/services/cloudinary";
 import BottomNavigation from "../../src/components/BottomNavigation";
+import { PRODUCT_CATEGORIES } from "../../src/constants/productCategories";
 type Product = {
   id: string;
   name?: string;
@@ -27,26 +28,29 @@ type Product = {
   image?: string;
 };
 
-const categories = ["All", "Oversized", "Casual", "Streetwear", "Hoodie"];
+const categories = ["All", ...PRODUCT_CATEGORIES];
 
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     loadProducts();
   }, []);
 
-  const loadProducts = async () => {
+  const loadProducts = async (isRefresh = false) => {
     try {
+      if (isRefresh) setRefreshing(true);
       const data = await getProducts();
       setProducts(data as Product[]);
     } catch {
-      setProducts([]);
+      if (!isRefresh) setProducts([]);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -152,6 +156,14 @@ export default function Home() {
         </View>
       ) : (
         <FlatList
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => loadProducts(true)}
+              tintColor="#111111"
+              colors={["#111111"]}
+            />
+          }
           data={filteredProducts}
           numColumns={2}
           keyExtractor={(item) => item.id}

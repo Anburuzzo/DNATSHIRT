@@ -1,65 +1,110 @@
+import { useContext } from "react";
 import {
-  View,
-  Text,
   FlatList,
   StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import {
-  useContext,
-} from "react";
+import ProductCard from "../../src/components/ProductCard";
+import { WishlistContext } from "../../src/context/WishlistContext";
 
-import ProductCard from
-"../../src/components/ProductCard";
-
-import {
-  WishlistContext,
-} from "../../src/context/WishlistContext";
-import { uploadImage } from "../../src/services/cloudinary";
-import BottomNavigation from "../../src/components/BottomNavigation";
 export default function Wishlist() {
-
-  const { wishlistItems } =
-    useContext(WishlistContext);
+  const { wishlistItems } = useContext(WishlistContext);
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
+      <StatusBar style="dark" />
+      <View style={styles.header}>
+        <Text style={styles.wordmark}>DNA TSHIRT</Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Notifications"
+          style={styles.notificationButton}
+          onPress={() => router.push("/notification")}
+        >
+          <Ionicons name="notifications-outline" size={21} color={colors.black} />
+        </TouchableOpacity>
+      </View>
 
-      <Text style={styles.title}>
-        Wishlist ❤️
+      <View style={styles.titleRow}>
+        <View>
+          <Text style={styles.eyebrow}>YOUR COLLECTION</Text>
+          <Text style={styles.title}>WISHLIST</Text>
+        </View>
+        <View style={styles.countBadge}>
+          <Text style={styles.countText}>{wishlistItems.length}</Text>
+        </View>
+      </View>
+      <Text style={styles.subtitle}>
+        {wishlistItems.length === 1
+          ? "1 item saved for later"
+          : `${wishlistItems.length} items saved for later`}
       </Text>
 
       <FlatList
         data={wishlistItems}
         numColumns={2}
-        keyExtractor={(item) =>
-          item.id
+        keyExtractor={(item) => item.id}
+        columnWrapperStyle={wishlistItems.length ? styles.columns : undefined}
+        contentContainerStyle={wishlistItems.length ? styles.listContent : styles.emptyListContent}
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item }) => <ProductCard item={item} />}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIcon}>
+              <Ionicons name="heart-outline" size={27} color={colors.black} />
+            </View>
+            <Text style={styles.emptyTitle}>NOTHING SAVED YET</Text>
+            <Text style={styles.emptyText}>
+              Save the pieces you like and come back to them anytime.
+            </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.shopButton}
+              onPress={() => router.push("/home")}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.shopButtonText}>EXPLORE THE COLLECTION</Text>
+              <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
         }
-        columnWrapperStyle={{
-          justifyContent:
-            "space-between",
-        }}
-        renderItem={({ item }) => (
-          <ProductCard item={item} />
-        )}
       />
-     
-
-    </View>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 15,
-    paddingBottom: 110,
-    backgroundColor: "#fff",
-  },
+const colors = {
+  black: "#111111",
+  gray: "#777777",
+  light: "#F2F2F2",
+  line: "#E6E6E6",
+};
 
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 20,
-  },
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: "#FFFFFF", paddingHorizontal: 18, paddingTop: 12 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 29 },
+  wordmark: { color: colors.black, fontSize: 20, fontWeight: "900", letterSpacing: -0.6 },
+  notificationButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.light, alignItems: "center", justifyContent: "center" },
+  titleRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
+  eyebrow: { color: colors.gray, fontSize: 10, fontWeight: "800", letterSpacing: 1.6, marginBottom: 4 },
+  title: { color: colors.black, fontSize: 31, lineHeight: 36, fontWeight: "900", letterSpacing: -1 },
+  countBadge: { minWidth: 30, height: 30, borderRadius: 15, backgroundColor: colors.black, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, marginBottom: 4 },
+  countText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
+  subtitle: { color: colors.gray, fontSize: 13, marginTop: 6, marginBottom: 18 },
+  listContent: { paddingBottom: 126 },
+  columns: { justifyContent: "space-between" },
+  emptyListContent: { flexGrow: 1, paddingBottom: 126 },
+  emptyState: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 16, paddingBottom: 35 },
+  emptyIcon: { width: 62, height: 62, borderRadius: 31, backgroundColor: colors.light, alignItems: "center", justifyContent: "center", marginBottom: 18 },
+  emptyTitle: { color: colors.black, fontSize: 17, fontWeight: "900", letterSpacing: 0.4 },
+  emptyText: { maxWidth: 260, color: colors.gray, fontSize: 13, lineHeight: 19, textAlign: "center", marginTop: 8 },
+  shopButton: { minHeight: 48, backgroundColor: colors.black, borderRadius: 5, paddingHorizontal: 17, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 21 },
+  shopButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", letterSpacing: 0.6 },
 });

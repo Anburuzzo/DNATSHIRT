@@ -47,14 +47,7 @@ const [averageOrder, setAverageOrder] = useState(0);
 const screenWidth = Dimensions.get("window").width;
 const [topProducts, setTopProducts] = useState<any[]>([]);
 
-const chartData = {
-  labels: ["W1", "W2", "W3", "W4"],
-  datasets: [
-    {
-      data: [12500, 18000, 15800, 13407],
-    },
-  ],
-};
+const [chartData, setChartData] = useState({ labels: ["-3w", "-2w", "-1w", "This wk"], datasets: [{ data: [0, 0, 0, 0] }] });
 
 //Part 3 - Load Firebase Data
 
@@ -120,6 +113,17 @@ setTopProducts(topSelling);
     setProducts(productData);
 
     setOrders(orderData);
+
+    const weeklyRevenue = [0, 0, 0, 0];
+    const now = new Date();
+    orderData.forEach((order: any) => {
+      if (!order.createdAt) return;
+      const date = order.createdAt.toDate ? order.createdAt.toDate() : new Date(order.createdAt);
+      const daysAgo = Math.floor((now.getTime() - date.getTime()) / 86400000);
+      const weekIndex = 3 - Math.floor(daysAgo / 7);
+      if (Number.isFinite(daysAgo) && weekIndex >= 0 && weekIndex < 4) weeklyRevenue[weekIndex] += Number(order.total || 0);
+    });
+    setChartData({ labels: ["3w ago", "2w ago", "Last wk", "This wk"], datasets: [{ data: weeklyRevenue }] });
 
     let revenue = 0;
 
@@ -330,7 +334,7 @@ Low Stock
     <Text style={styles.sectionTitle}>📈 Revenue Trend</Text>
 
     <Text style={styles.chartPeriod}>
-      This Month
+      LAST 4 WEEKS
     </Text>
   </View>
 
@@ -354,7 +358,7 @@ Low Stock
     backgroundGradientFrom: "#FFFFFF",
     backgroundGradientTo: "#FFFFFF",
     decimalPlaces: 0,
-    color: (opacity = 1) => `rgba(59,130,246,${opacity})`,
+    color: (opacity = 1) => `rgba(17,17,17,${opacity})`,
     labelColor: (opacity = 1) => `rgba(17,24,39,${opacity})`,
     propsForBackgroundLines: {
       stroke: "#E5E7EB",
@@ -483,7 +487,7 @@ const styles = StyleSheet.create({
 
 container:{
 flex:1,
-backgroundColor:"#F9FAFB",
+  backgroundColor:"#FFFFFF",
 padding:18,
 },
 
@@ -598,7 +602,7 @@ fakeChart: {
 
 bar: {
   width: 22,
-  backgroundColor: "#3B82F6",
+  backgroundColor: "#111111",
   borderRadius: 8,
 },
 
@@ -637,7 +641,7 @@ amount: {
 
 status: {
   marginTop: 4,
-  color: "#3B82F6",
+  color: "#111111",
   fontSize: 13,
 },
 });

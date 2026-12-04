@@ -37,6 +37,28 @@ const FILTERS = [
   "Delivered",
 ];
 
+const getOrderDate = (value: any): Date | null => {
+  if (value === null || value === undefined || value === "") return null;
+  const date = typeof value?.toDate === "function"
+    ? value.toDate()
+    : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
+const formatOrderDateTime = (value: any) => {
+  const date = getOrderDate(value);
+  if (!date) return "Date and time unavailable";
+
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
 export default function OrdersScreen() {
 
   const [orders, setOrders] =
@@ -67,7 +89,13 @@ export default function OrdersScreen() {
       const data =
         await getOrders();
 
-      setOrders(data);
+      const newestFirst = [...data].sort((a, b) => {
+        const dateA = getOrderDate(a.createdAt)?.getTime() ?? 0;
+        const dateB = getOrderDate(b.createdAt)?.getTime() ?? 0;
+        return dateB - dateA;
+      });
+
+      setOrders(newestFirst);
 
     } catch (error) {
 
@@ -117,20 +145,16 @@ export default function OrdersScreen() {
     useMemo(() => {
 
       return orders.filter((order) => {
-
-        const matchSearch =
-
-          (order.customerName || "")
-            .toLowerCase()
-            .includes(
-              search.toLowerCase()
-            ) ||
-
-          order.id
-            .toLowerCase()
-            .includes(
-              search.toLowerCase()
-            );
+        const query = search.trim().toLowerCase();
+        const searchableValues = [
+          order.customerName,
+          order.id,
+          order.status,
+          ...(order.items || []).map((item) => item.name),
+        ];
+        const matchSearch = !query || searchableValues.some((value) =>
+          String(value || "").toLowerCase().includes(query),
+        );
 
         const matchFilter =
 
@@ -210,14 +234,18 @@ export default function OrdersScreen() {
 </View>
 
       <TextInput
-        placeholder="Search Orders..."
+        placeholder="Search customer, order ID or product..."
         value={search}
         onChangeText={setSearch}
         style={styles.searchInput}
+        autoCapitalize="none"
+        returnKeyType="search"
       />
 
       <FlatList
         horizontal
+        style={styles.filterList}
+        contentContainerStyle={styles.filterListContent}
         showsHorizontalScrollIndicator={false}
         data={FILTERS}
         keyExtractor={(item) => item}
@@ -319,11 +347,7 @@ export default function OrdersScreen() {
 </Text>
 
       <Text style={styles.date}>
-        {item.createdAt?.toDate
-          ? item.createdAt
-              .toDate()
-              .toLocaleDateString()
-          : "-"}
+        ORDERED · {formatOrderDateTime(item.createdAt)}
       </Text>
 
       {/* Status Buttons Part 3 */}
@@ -406,13 +430,25 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
 
+  filterList: {
+    height: 46,
+    flexGrow: 0,
+    flexShrink: 0,
+    marginBottom: 10,
+  },
+
+  filterListContent: {
+    alignItems: "center",
+  },
+
   filterButton: {
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 20,
     backgroundColor: "#E5E7EB",
     marginRight: 10,
-    marginBottom: 15,
   },
 
   activeFilter: {

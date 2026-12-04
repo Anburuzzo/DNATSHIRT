@@ -4,21 +4,87 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
-  FlatList,
+  SectionList,
   StyleSheet,
   TouchableOpacity,
   Modal,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 
-import { getOrders } from "../../src/services/orderService";
+import { getOrdersForUser } from "../../src/services/orderService";
+import { auth } from "../../src/config/firebase";
 import { router } from "expo-router";
+
+const getLastThreeMonthsStart = () => {
+  const today = new Date();
+  const monthStart = new Date(today.getFullYear(), today.getMonth() - 3, 1);
+  const lastDayOfStartMonth = new Date(
+    monthStart.getFullYear(),
+    monthStart.getMonth() + 1,
+    0,
+  ).getDate();
+  monthStart.setDate(Math.min(today.getDate(), lastDayOfStartMonth));
+  return monthStart;
+};
+
+const subtractMonths = (date: Date, monthCount: number) => {
+  const targetMonth = new Date(date.getFullYear(), date.getMonth() - monthCount, 1);
+  const lastDay = new Date(
+    targetMonth.getFullYear(),
+    targetMonth.getMonth() + 1,
+    0,
+  ).getDate();
+  return new Date(
+    targetMonth.getFullYear(),
+    targetMonth.getMonth(),
+    Math.min(date.getDate(), lastDay),
+  );
+};
+
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+const endOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
+
+const formatDateInput = (date: Date | null) => {
+  if (!date) return "Select date";
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${month}/${day}/${date.getFullYear()}`;
+};
+
+const isSameDate = (date1: Date, date2: Date) =>
+  date1.getFullYear() === date2.getFullYear() &&
+  date1.getMonth() === date2.getMonth() &&
+  date1.getDate() === date2.getDate();
 
 export default function Orders() {
   const [orders, setOrders] = useState<any[]>([]);
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedStartDate, setSelectedStartDate] = useState<Date | null>(() => {
+    const today = new Date();
+    return new Date(today.getFullYear(), today.getMonth(), 1);
+  });
+  const [selectedEndDate, setSelectedEndDate] = useState<Date | null>(() => new Date());
+  const [draftStartDate, setDraftStartDate] = useState<Date | null>(null);
+  const [draftEndDate, setDraftEndDate] = useState<Date | null>(null);
+  const [activeDateField, setActiveDateField] = useState<"start" | "end">("start");
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [showCalendar, setShowCalendar] = useState(false);
   const [loading, setLoading] = useState(true);
+  const lastThreeMonthsStart = getLastThreeMonthsStart();
+  const isLastThreeMonthsSelected = selectedStartDate
+    ? isSameDate(selectedStartDate, lastThreeMonthsStart)
+    : false;
+
+  const orderDate = (value: any): Date | null => {
+    if (value === null || value === undefined || value === "") return null;
+    const date = value?.toDate instanceof Function
+      ? value.toDate()
+      : new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date;
+  };
 
   useEffect(() => {
     loadOrders();
@@ -29,16 +95,18 @@ export default function Orders() {
     try {
       setLoading(true);
 
-      const data = await getOrders();
+      const user = auth.currentUser;
+      if (!user) {
+        setOrders([]);
+        return;
+      }
+
+      const data = await getOrdersForUser(user.uid);
 
       const sortedOrders = [...data].sort((a, b) => {
-        const dateA = new Date(a.createdAt).getTime();
-        const dateB = new Date(b.createdAt).getTime();
-
-        return (
-          (Number.isFinite(dateB) ? dateB : 0) -
-          (Number.isFinite(dateA) ? dateA : 0)
-        );
+        const dateA = orderDate(a.createdAt)?.getTime() ?? 0;
+        const dateB = orderDate(b.createdAt)?.getTime() ?? 0;
+        return dateB - dateA;
       });
 
       setOrders(sortedOrders);
@@ -50,30 +118,34 @@ export default function Orders() {
   };
 
   // Format date and time
-  const formatDateTime = (dateValue: string) => {
-    if (!dateValue) return "Date unavailable";
-
-    const date = new Date(dateValue);
-
-    if (isNaN(date.getTime())) return "Date unavailable";
-
-    return date.toLocaleString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
+  const formatDateTime = (dateValue: any) => {
+    const date = orderDate(dateValue);
+    if (!date) return "Date and time unavailable";
+    const day = String(date.getDate()).padStart(2, "0");
+    const month = date.toLocaleDateString("en-IN", { month: "short" });
+    const year = date.getFullYear();
+    const time = date.toLocaleTimeString("en-IN", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: true,
-    });
+    }).toLowerCase();
+    return `${day}-${month}-${year}, ${time}`;
   };
 
-  // Compare dates
-  const isSameDate = (date1: Date, date2: Date) => {
-    return (
-      date1.getFullYear() === date2.getFullYear() &&
-      date1.getMonth() === date2.getMonth() &&
-      date1.getDate() === date2.getDate()
-    );
+  const formatDateGroup = (date: Date) => {
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+
+    if (isSameDate(date, today)) return "TODAY";
+    if (isSameDate(date, yesterday)) return "YESTERDAY";
+
+    return date.toLocaleDateString("en-IN", {
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
   };
 
   // Calendar dates
@@ -108,28 +180,104 @@ export default function Orders() {
     );
   };
 
-  // Select date
+  const openDatePicker = () => {
+    setDraftStartDate(selectedStartDate);
+    setDraftEndDate(selectedEndDate || new Date());
+    setActiveDateField("start");
+    setCalendarMonth(selectedStartDate || new Date());
+    setShowCalendar(true);
+  };
+
   const selectDate = (date: Date) => {
-    setSelectedDate(date);
+    if (activeDateField === "start") {
+      setDraftStartDate(startOfDay(date));
+      if (draftEndDate && date > draftEndDate) {
+        setDraftEndDate(startOfDay(date));
+      }
+      setActiveDateField("end");
+      return;
+    }
+
+    if (draftStartDate && date < draftStartDate) {
+      setDraftStartDate(startOfDay(date));
+      setDraftEndDate(startOfDay(draftStartDate));
+    } else {
+      setDraftEndDate(startOfDay(date));
+    }
+    setActiveDateField("start");
+  };
+
+  const selectPreset = (preset: "week" | "month" | "threeMonths" | "year") => {
+    const today = new Date();
+    let start: Date;
+
+    if (preset === "week") {
+      start = startOfDay(today);
+      start.setDate(start.getDate() - 6);
+    } else if (preset === "month") {
+      start = subtractMonths(today, 1);
+    } else if (preset === "threeMonths") {
+      start = getLastThreeMonthsStart();
+    } else {
+      start = subtractMonths(today, 12);
+    }
+
+    setDraftStartDate(startOfDay(start));
+    setDraftEndDate(startOfDay(today));
+    setCalendarMonth(start);
+    setActiveDateField("start");
+  };
+
+  const applyDateRange = () => {
+    const end = draftEndDate ? startOfDay(draftEndDate) : startOfDay(new Date());
+    const start = draftStartDate ? startOfDay(draftStartDate) : end;
+
+    if (start > end) {
+      setSelectedStartDate(end);
+      setSelectedEndDate(start);
+    } else {
+      setSelectedStartDate(start);
+      setSelectedEndDate(end);
+    }
     setShowCalendar(false);
   };
 
-  // Filter orders
-  const filteredOrders = selectedDate
+  // Show orders within the selected start and end dates, inclusive.
+  const filteredOrders = selectedStartDate
     ? orders.filter((item) => {
-        if (!item.createdAt) return false;
-
-        const orderDate = new Date(item.createdAt);
+        const date = orderDate(item.createdAt);
+        const start = startOfDay(selectedStartDate);
+        const end = endOfDay(selectedEndDate || new Date());
 
         return (
-          !isNaN(orderDate.getTime()) &&
-          isSameDate(orderDate, selectedDate)
+          date !== null &&
+          date >= start &&
+          date <= end
         );
       })
     : orders;
 
+  const orderSections = useMemo(() => {
+    const grouped = new Map<string, { title: string; data: any[] }>();
+    filteredOrders.forEach((order) => {
+      const date = orderDate(order.createdAt);
+      const key = date
+        ? `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+        : "unknown-date";
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          title: date ? formatDateGroup(date) : "DATE UNAVAILABLE",
+          data: [],
+        });
+      }
+      grouped.get(key)!.data.push(order);
+    });
+    return Array.from(grouped.values());
+  }, [filteredOrders]);
+
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
+      <StatusBar style="dark" />
 
       {/* HEADER */}
       <Text style={styles.title}>My Orders 📦</Text>
@@ -138,36 +286,59 @@ export default function Orders() {
       <View style={styles.filterContainer}>
         <TouchableOpacity
           style={styles.dateButton}
-          onPress={() => {
-            setCalendarMonth(selectedDate || new Date());
-            setShowCalendar(true);
-          }}
+          onPress={openDatePicker}
         >
           <Text style={styles.dateButtonText}>
-            📅 {selectedDate
-              ? selectedDate.toLocaleDateString("en-IN", {
+            📅 {selectedStartDate
+              ? `${selectedStartDate.toLocaleDateString("en-IN", {
                   day: "2-digit",
                   month: "short",
-                  year: "numeric",
-                })
-              : "Select Date"}
+                })} – ${selectedEndDate?.toLocaleDateString("en-IN", {
+                  day: "2-digit",
+                  month: "short",
+                }) || "Today"}`
+              : "All Dates"}
         </Text>
         </TouchableOpacity>
 
-        {selectedDate && (
+        <TouchableOpacity
+          style={[
+            styles.lastThreeMonthsButton,
+            isLastThreeMonthsSelected && styles.lastThreeMonthsButtonActive,
+          ]}
+          onPress={() => {
+            setSelectedStartDate(lastThreeMonthsStart);
+            setSelectedEndDate(new Date());
+            setCalendarMonth(lastThreeMonthsStart);
+          }}
+        >
+          <Text
+            style={[
+              styles.lastThreeMonthsText,
+              isLastThreeMonthsSelected && styles.lastThreeMonthsTextActive,
+            ]}
+          >
+            Last 3 months
+          </Text>
+        </TouchableOpacity>
+
+        {selectedStartDate && (
           <TouchableOpacity
             style={styles.clearButton}
-            onPress={() => setSelectedDate(null)}
+            onPress={() => {
+              setSelectedStartDate(null);
+              setSelectedEndDate(null);
+            }}
           >
-            <Text style={styles.clearText}>Clear ✕</Text>
+            <Text style={styles.clearText}>All dates</Text>
           </TouchableOpacity>
         )}
       </View>
 
       {/* ORDER COUNT */}
       <Text style={styles.resultText}>
-        {selectedDate
-          ? `${filteredOrders.length} orders found`
+        {selectedStartDate
+          ? `${filteredOrders.length} orders · ${selectedStartDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} to ${(selectedEndDate || new Date()).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`
           : `${orders.length} total orders`}
       </Text>
 
@@ -175,17 +346,21 @@ export default function Orders() {
       {loading ? (
         <Text style={styles.message}>Loading orders...</Text>
       ) : (
-        <FlatList
-          data={filteredOrders}
+        <SectionList
+          sections={orderSections}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContent}
           onRefresh={loadOrders}
           refreshing={loading}
+          stickySectionHeadersEnabled={false}
+          renderSectionHeader={({ section }) => (
+            <Text style={styles.dateGroupTitle}>{section.title}</Text>
+          )}
           ListEmptyComponent={
             <Text style={styles.message}>
-              {selectedDate
-                ? "No orders found for this date."
+              {selectedStartDate
+                ? "No orders found in this date range."
                 : "You haven't placed any orders yet."}
             </Text>
           }
@@ -196,7 +371,7 @@ export default function Orders() {
               </Text>
 
               <Text style={styles.dateText}>
-                📅 {formatDateTime(item.createdAt)}
+                ORDERED · {formatDateTime(item.createdAt)}
               </Text>
 
               <Text style={styles.total}>
@@ -237,6 +412,37 @@ export default function Orders() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.calendarContainer}>
+
+            <Text style={styles.rangeTitle}>SELECT DATE RANGE</Text>
+
+            <View style={styles.dateInputs}>
+              <TouchableOpacity
+                style={[styles.dateInput, activeDateField === "start" && styles.activeDateInput]}
+                onPress={() => setActiveDateField("start")}
+              >
+                <Text style={styles.dateInputText}>{formatDateInput(draftStartDate)}</Text>
+              </TouchableOpacity>
+              <Text style={styles.dateSeparator}>–</Text>
+              <TouchableOpacity
+                style={[styles.dateInput, activeDateField === "end" && styles.activeDateInput]}
+                onPress={() => setActiveDateField("end")}
+              >
+                <Text style={styles.dateInputText}>{formatDateInput(draftEndDate)}</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.presetRow}>
+              {([
+                ["Last week", "week"],
+                ["Last month", "month"],
+                ["Last 3 months", "threeMonths"],
+                ["Last year", "year"],
+              ] as const).map(([label, preset]) => (
+                <TouchableOpacity key={preset} onPress={() => selectPreset(preset)}>
+                  <Text style={styles.presetText}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
 
             {/* CALENDAR HEADER */}
             <View style={styles.calendarHeader}>
@@ -285,26 +491,36 @@ export default function Orders() {
                   );
                 }
 
-                const isSelected =
-                  selectedDate && isSameDate(date, selectedDate);
-
+                const isRangeStart = !!draftStartDate && isSameDate(date, draftStartDate);
+                const isRangeEnd = !!draftEndDate && isSameDate(date, draftEndDate);
+                const rangeStart = draftStartDate ? startOfDay(draftStartDate) : null;
+                const rangeEnd = draftEndDate ? endOfDay(draftEndDate) : rangeStart;
+                const isInRange = !!rangeStart && !!rangeEnd &&
+                  date >= rangeStart && date <= rangeEnd;
                 const isToday = isSameDate(date, new Date());
+                const isFuture = startOfDay(date) > startOfDay(new Date());
 
                 return (
                   <TouchableOpacity
                     key={date.toISOString()}
                     style={[
                       styles.dayCell,
-                      isSelected && styles.selectedDay,
-                      !isSelected && isToday && styles.todayDay,
+                      isInRange && styles.rangeDay,
+                      isRangeStart && styles.rangeStartDay,
+                      isRangeEnd && styles.rangeEndDay,
+                      !isInRange && isToday && styles.todayDay,
+                      isFuture && styles.futureDay,
                     ]}
+                    disabled={isFuture}
                     onPress={() => selectDate(date)}
                   >
                     <Text
                       style={[
                         styles.dayText,
-                        isSelected && styles.selectedDayText,
-                        !isSelected && isToday && styles.todayText,
+                        isRangeStart && styles.rangeEndpointText,
+                        isRangeEnd && styles.rangeEndpointText,
+                        !isInRange && isToday && styles.todayText,
+                        isFuture && styles.futureDateText,
                       ]}
                     >
                       {date.getDate()}
@@ -317,18 +533,13 @@ export default function Orders() {
             {/* CALENDAR FOOTER */}
             <View style={styles.calendarFooter}>
               <TouchableOpacity
-                onPress={() => {
-                  setSelectedDate(null);
-                  setShowCalendar(false);
-                }}
-              >
-                <Text style={styles.footerClear}>Clear Filter</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
                 onPress={() => setShowCalendar(false)}
               >
                 <Text style={styles.footerCancel}>Cancel</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.applyButton} onPress={applyDateRange}>
+                <Text style={styles.applyButtonText}>Apply</Text>
               </TouchableOpacity>
             </View>
 
@@ -336,7 +547,7 @@ export default function Orders() {
         </View>
       </Modal>
 
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -357,6 +568,7 @@ const styles = StyleSheet.create({
   filterContainer: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 10,
     marginBottom: 15,
   },
@@ -372,6 +584,27 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontWeight: "bold",
     fontSize: 14,
+  },
+
+  lastThreeMonthsButton: {
+    backgroundColor: "#E5E7EB",
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+  },
+
+  lastThreeMonthsButtonActive: {
+    backgroundColor: "#D1D5DB",
+  },
+
+  lastThreeMonthsText: {
+    color: "#111827",
+    fontWeight: "700",
+    fontSize: 13,
+  },
+
+  lastThreeMonthsTextActive: {
+    color: "#111827",
   },
 
   clearButton: {
@@ -395,6 +628,15 @@ const styles = StyleSheet.create({
   listContent: {
     paddingBottom: 100,
     flexGrow: 1,
+  },
+
+  dateGroupTitle: {
+    color: "#777777",
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 1,
+    marginTop: 7,
+    marginBottom: 9,
   },
 
   card: {
@@ -467,15 +709,70 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 380,
     backgroundColor: "#FFFFFF",
-    borderRadius: 18,
-    padding: 18,
+    borderRadius: 14,
+    padding: 15,
+  },
+
+  rangeTitle: {
+    color: "#171728",
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.7,
+    marginBottom: 12,
+  },
+
+  dateInputs: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 11,
+  },
+
+  dateInput: {
+    flex: 1,
+    height: 40,
+    borderWidth: 1,
+    borderColor: "#D8D8E0",
+    borderRadius: 7,
+    justifyContent: "center",
+    paddingHorizontal: 9,
+  },
+
+  activeDateInput: {
+    borderColor: "#6B5CE7",
+    borderWidth: 1.5,
+  },
+
+  dateInputText: {
+    color: "#252535",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+
+  dateSeparator: {
+    color: "#777777",
+    marginHorizontal: 8,
+  },
+
+  presetRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 13,
+    rowGap: 8,
+    marginBottom: 13,
+  },
+
+  presetText: {
+    color: "#6254D8",
+    fontSize: 11,
+    fontWeight: "700",
   },
 
   calendarHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 20,
+    marginBottom: 13,
   },
 
   monthTitle: {
@@ -532,12 +829,42 @@ const styles = StyleSheet.create({
   },
 
   selectedDay: {
-    backgroundColor: "#111827",
+    backgroundColor: "#6B5CE7",
   },
 
   selectedDayText: {
     color: "#FFFFFF",
     fontWeight: "bold",
+  },
+
+  rangeDay: {
+    backgroundColor: "#EFEDFF",
+    borderRadius: 8,
+  },
+
+  rangeStartDay: {
+    backgroundColor: "#6B5CE7",
+    borderTopLeftRadius: 20,
+    borderBottomLeftRadius: 20,
+  },
+
+  rangeEndDay: {
+    backgroundColor: "#6B5CE7",
+    borderTopRightRadius: 20,
+    borderBottomRightRadius: 20,
+  },
+
+  rangeEndpointText: {
+    color: "#FFFFFF",
+    fontWeight: "800",
+  },
+
+  futureDay: {
+    opacity: 0.35,
+  },
+
+  futureDateText: {
+    color: "#9CA3AF",
   },
 
   todayDay: {
@@ -551,7 +878,9 @@ const styles = StyleSheet.create({
 
   calendarFooter: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: 10,
     borderTopWidth: 1,
     borderTopColor: "#E5E7EB",
     marginTop: 15,
@@ -565,6 +894,24 @@ const styles = StyleSheet.create({
 
   footerCancel: {
     color: "#111827",
-    fontWeight: "bold",
+    fontWeight: "700",
+    paddingHorizontal: 10,
+    paddingVertical: 11,
+  },
+
+  applyButton: {
+    minWidth: 110,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#6B5CE7",
+    borderRadius: 7,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+  },
+
+  applyButtonText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "800",
   },
 });

@@ -1,14 +1,17 @@
 
 import {
   collection,
-  addDoc,
   getDocs,
   doc,
   updateDoc,
   runTransaction,
+  query,
+  where,
 } from "firebase/firestore";
 
-import { db } from "../config/firebase";
+import { auth, db } from "../config/firebase";
+
+export type OrderRecord = Record<string, any> & { id: string };
 
 const PRODUCT_SIZES = ["S", "M", "L", "XL", "XXL", "XXXL"] as const;
 
@@ -48,6 +51,11 @@ const groupOrderItems = (items: OrderItem[]) => {
 
 // Save order and reduce the selected size stock atomically
 export const placeOrderWithStock = async (order: any) => {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error("Please log in before placing an order.");
+  }
+
   if (!Array.isArray(order.items) || order.items.length === 0) {
     throw new Error("Your order has no products.");
   }
@@ -56,12 +64,39 @@ export const placeOrderWithStock = async (order: any) => {
 
   const productIds = Object.keys(groupedItems);
 
-  const orderRef = doc(collection(db, "orders"));
+  // Keep online-payment retries tied to the same order while order documents
+  // use a readable sequential ID.
+  const paymentId = order.paymentMethod === "ONLINE"
+    ? String(order.razorpayPaymentId || "")
+    : "";
+  if (order.paymentMethod === "ONLINE" && !paymentId) {
+    throw new Error("Verified payment details are missing.");
+  }
+  if (paymentId.includes("/")) {
+    throw new Error("Invalid payment reference.");
+  }
 
-  await runTransaction(db, async (transaction) => {
+  const orderId = await runTransaction(db, async (transaction) => {
+    const counterRef = doc(db, "counters", "orderSequence");
+    const paymentRef = paymentId
+      ? doc(db, "orderPayments", paymentId)
+      : null;
+
+    if (paymentRef) {
+      const paymentSnapshot = await transaction.get(paymentRef);
+      if (paymentSnapshot.exists()) {
+        const existingPayment = paymentSnapshot.data();
+        if (existingPayment.userId !== user.uid) {
+          throw new Error("This payment is already linked to another account.");
+        }
+        return existingPayment.orderId as string;
+      }
+    }
+
+    const counterSnapshot = await transaction.get(counterRef);
     const productSnapshots = new Map<string, any>();
 
-    // Read every product before making any writes
+    // Read all products before validating stock or writing anything.
     for (const productId of productIds) {
       const productRef = doc(db, "products", productId);
       const snapshot = await transaction.get(productRef);
@@ -73,7 +108,7 @@ export const placeOrderWithStock = async (order: any) => {
       productSnapshots.set(productId, snapshot);
     }
 
-    // Validate all sizes and calculate stock changes
+    // Validate all sizes and calculate stock changes.
     const updates: Array<{
       ref: any;
       stockBySize: Record<string, number>;
@@ -125,7 +160,46 @@ export const placeOrderWithStock = async (order: any) => {
       });
     }
 
-    // All products passed validation. Now update stock.
+    const storedSequence = Number(counterSnapshot.data()?.lastOrderNumber || 0);
+    let nextSequence = Number.isSafeInteger(storedSequence) && storedSequence > 0
+      ? storedSequence + 1
+      : 1;
+    let candidateId = `SN${String(nextSequence).padStart(6, "0")}`;
+    let candidateRef = doc(db, "orders", candidateId);
+    let candidateSnapshot = await transaction.get(candidateRef);
+
+    // Skip IDs already used by an earlier order if this counter is being
+    // introduced into a project that already has orders.
+    while (candidateSnapshot.exists()) {
+      nextSequence += 1;
+      candidateId = `SN${String(nextSequence).padStart(6, "0")}`;
+      candidateRef = doc(db, "orders", candidateId);
+      candidateSnapshot = await transaction.get(candidateRef);
+    }
+    const sequence = nextSequence;
+
+    // Rebuild item details and total from current product records.
+    const orderItems = order.items.map((item: OrderItem) => {
+      const product = productSnapshots.get(item.id).data();
+      const price = Number(product.price);
+      if (!Number.isFinite(price) || price < 0) {
+        throw new Error(`A valid price is missing for ${product.name}.`);
+      }
+      return {
+        id: item.id,
+        name: String(product.name || item.name),
+        price,
+        quantity: item.quantity,
+        image: product.image || "",
+        size: item.size,
+      };
+    });
+    const authoritativeTotal = orderItems.reduce(
+      (total: number, item: OrderItem) => total + item.price * item.quantity,
+      0,
+    );
+
+    // Save the ID sequence, stock, order, and payment mapping atomically.
     for (const item of updates) {
       transaction.update(item.ref, {
         stockBySize: item.stockBySize,
@@ -134,37 +208,58 @@ export const placeOrderWithStock = async (order: any) => {
       });
     }
 
-    // Save the order in the same transaction
-    transaction.set(orderRef, {
+    transaction.set(counterRef, {
+      lastOrderNumber: sequence,
+      updatedAt: new Date().toISOString(),
+    });
+    transaction.set(candidateRef, {
       ...order,
-      items: order.items.map((item: OrderItem) => ({
-        id: item.id,
-        name: item.name,
-        price: Number(item.price),
-        quantity: item.quantity,
-        image: item.image || "",
-        size: item.size,
-      })),
+      orderNumber: candidateId,
+      items: orderItems,
+      total: authoritativeTotal,
+      userId: user.uid,
       stockRestored: false,
     });
+
+    if (paymentRef) {
+      transaction.set(paymentRef, {
+        orderId: candidateId,
+        userId: user.uid,
+      });
+    }
+
+    return candidateId;
   });
 
-  return orderRef.id;
+  return orderId;
 };
 
-// Existing function retained for other code that may use it.
-// Do not use this for checkout; use placeOrderWithStock instead.
+// Preserve the legacy API while keeping order and stock changes atomic.
 export const saveOrder = async (order: any) => {
-  return await addDoc(collection(db, "orders"), order);
+  return placeOrderWithStock(order);
 };
 
-export const getOrders = async () => {
+// Customer-facing order list. Firestore rules must also enforce this ownership
+// constraint; client query filters alone are not an authorization boundary.
+export const getOrdersForUser = async (userId: string): Promise<OrderRecord[]> => {
+  const snapshot = await getDocs(
+    query(collection(db, "orders"), where("userId", "==", userId)),
+  );
+
+  return snapshot.docs.map((item) => ({
+    ...item.data(),
+    id: item.id,
+  })) as OrderRecord[];
+};
+
+// Admin screens use this collection-wide query and must be protected by rules.
+export const getOrders = async (): Promise<OrderRecord[]> => {
   const snapshot = await getDocs(collection(db, "orders"));
 
   return snapshot.docs.map((item) => ({
-    id: item.id,
     ...item.data(),
-  }));
+    id: item.id,
+  })) as OrderRecord[];
 };
 
 // Restore the exact size stock when an order is cancelled.
