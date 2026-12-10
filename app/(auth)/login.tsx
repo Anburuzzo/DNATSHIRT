@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -18,6 +18,7 @@ import { router } from "expo-router";
 import { loginUser } from "../../src/services/authService";
 
 export default function Login() {
+  const passwordInput = useRef<TextInput>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -41,7 +42,7 @@ export default function Login() {
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.select({ ios: "padding", android: "height" })}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Text style={styles.wordmark}>DNA TSHIRT</Text>
           <Text style={styles.eyebrow}>WELCOME BACK</Text>
@@ -53,6 +54,9 @@ export default function Login() {
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordInput.current?.focus()}
             placeholder="you@example.com"
             placeholderTextColor="#999999"
             value={email}
@@ -67,6 +71,7 @@ export default function Login() {
             </TouchableOpacity>
           </View>
           <TextInput
+            ref={passwordInput}
             autoComplete="password"
             placeholder="Enter your password"
             placeholderTextColor="#999999"
