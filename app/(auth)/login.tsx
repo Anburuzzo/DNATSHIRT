@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  type LayoutChangeEvent,
   Platform,
   ScrollView,
   StyleSheet,
@@ -18,9 +19,40 @@ import { router } from "expo-router";
 import { loginUser } from "../../src/services/authService";
 
 export default function Login() {
+  const formScroll = useRef<ScrollView>(null);
+  const emailInput = useRef<TextInput>(null);
+  const viewportHeight = useRef(0);
+  const passwordBottom = useRef(0);
+  const passwordInput = useRef<TextInput>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const revealPassword = () => {
+    if (Platform.OS !== "android" || !viewportHeight.current || !passwordBottom.current) {
+      return;
+    }
+
+    if (!emailInput.current?.isFocused() && !passwordInput.current?.isFocused()) {
+      return;
+    }
+
+    const offset = passwordBottom.current + 12 - viewportHeight.current;
+    if (offset > 0) {
+      formScroll.current?.scrollTo({ y: offset, animated: true });
+    }
+  };
+
+  const handleViewportLayout = ({ nativeEvent }: LayoutChangeEvent) => {
+    viewportHeight.current = nativeEvent.layout.height;
+    revealPassword();
+  };
+
+  const handlePasswordLayout = ({ nativeEvent }: LayoutChangeEvent) => {
+    const { y, height } = nativeEvent.layout;
+    passwordBottom.current = y + height;
+    revealPassword();
+  };
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
@@ -41,8 +73,13 @@ export default function Login() {
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.select({ ios: "padding", android: "height" })}>
+        <ScrollView
+          ref={formScroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          onLayout={handleViewportLayout}
+        >
           <Text style={styles.wordmark}>DNA TSHIRT</Text>
           <Text style={styles.eyebrow}>WELCOME BACK</Text>
           <Text style={styles.title}>SIGN IN.</Text>
@@ -50,9 +87,13 @@ export default function Login() {
 
           <Text style={styles.label}>EMAIL ADDRESS</Text>
           <TextInput
+            ref={emailInput}
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordInput.current?.focus()}
             placeholder="you@example.com"
             placeholderTextColor="#999999"
             value={email}
@@ -67,6 +108,8 @@ export default function Login() {
             </TouchableOpacity>
           </View>
           <TextInput
+            ref={passwordInput}
+            onLayout={handlePasswordLayout}
             autoComplete="password"
             placeholder="Enter your password"
             placeholderTextColor="#999999"
