@@ -27,7 +27,7 @@ import { useLocalSearchParams } from "expo-router";
 
 import BottomNavigation from "../../src/components/BottomNavigation";
 import { CartContext } from "../../src/context/CartContext";
-import { getProductById } from "../../src/services/productService";
+import { watchStoreProduct } from "../../src/services/productService";
 
 import { Product, PRODUCT_SIZES, ProductSize } from "../../src/types/Product";
 
@@ -39,8 +39,8 @@ type ProductWithImages = Product & {
 };
 
 export default function ProductDetails() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { addToCart } = useContext(CartContext);
+  const { id, preferredSize } = useLocalSearchParams<{ id: string; preferredSize?: ProductSize }>();
+  const { addToCart, cartItems } = useContext(CartContext);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [selectedSize, setSelectedSize] = useState<ProductSize | null>(null);
@@ -49,6 +49,8 @@ export default function ProductDetails() {
   const [activeImage, setActiveImage] = useState(0);
   const [added, setAdded] = useState(false);
   const [zoomVisible, setZoomVisible] = useState(false);
+  const [sizeGuideVisible, setSizeGuideVisible] = useState(false);
+  const [stockState, setStockState] = useState<"checking" | "live" | "unavailable">("checking");
 
   const galleryRef = useRef<ScrollView>(null);
   const resetAddedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -60,22 +62,37 @@ export default function ProductDetails() {
   }));
 
   useEffect(() => {
-    const fetchProduct = async () => {
-      try {
-        if (!id) return;
+    setProduct(null);
+    setSelectedSize(null);
+    setActiveImage(0);
+    setStockState("checking");
+    setLoading(Boolean(id));
+    if (!id) return;
 
-        const data = await getProductById(id);
-        setProduct(data);
-      } catch (error) {
-        console.log("Product fetch error:", error);
-        Alert.alert("Error", "Unable to load product");
-      } finally {
+    let firstLiveSnapshot = true;
+    return watchStoreProduct(id, (data, fromCache) => {
+      if (data) setProduct(data);
+      if (fromCache) {
+        setStockState("checking");
         setLoading(false);
+        return;
       }
-    };
-
-    fetchProduct();
-  }, [id]);
+      setStockState(data ? "live" : "unavailable");
+      const suggested = firstLiveSnapshot && preferredSize && PRODUCT_SIZES.includes(preferredSize) ? preferredSize : null;
+      firstLiveSnapshot = false;
+      setSelectedSize((previous) => {
+        const size = previous ?? suggested;
+        const count = size ? Number(data?.stockBySize?.[size]) : 0;
+        return Number.isSafeInteger(count) && count > 0 ? size : null;
+      });
+      setLoading(false);
+    }, (error) => {
+      const unavailable = "code" in error && error.code === "permission-denied";
+      setStockState(unavailable ? "unavailable" : "checking");
+      if (unavailable) setSelectedSize(null);
+      setLoading(false);
+    });
+  }, [id, preferredSize]);
 
   useEffect(() => {
     return () => {
@@ -96,7 +113,7 @@ export default function ProductDetails() {
   if (!product) {
     return (
       <View style={styles.center}>
-        <Text>Product Not Found</Text>
+        <Text>{stockState === "checking" ? "Stock could not be checked. Reopen this product to try again." : "This product is currently unavailable."}</Text>
       </View>
     );
   }
@@ -115,8 +132,16 @@ export default function ProductDetails() {
         ? [product.image]
         : [];
 
-  const availableStock = (size: ProductSize) =>
-    Number(product.stockBySize?.[size] ?? 0);
+  const availableStock = (size: ProductSize) => {
+    const count = Number(product.stockBySize?.[size]);
+    return stockState === "live" && Number.isSafeInteger(count) && count > 0 ? count : 0;
+  };
+  const hasAvailableSize = PRODUCT_SIZES.some((size) => availableStock(size) > 0);
+  const selectedStock = selectedSize ? availableStock(selectedSize) : 0;
+  const chestMeasurements = PRODUCT_SIZES.flatMap((size) => {
+    const inches = Number(product.chestBySizeInches?.[size]);
+    return Number.isFinite(inches) && inches > 0 ? [{ size, inches }] : [];
+  });
 
   const handleImageScroll = (
     event: NativeSyntheticEvent<NativeScrollEvent>,
@@ -150,11 +175,20 @@ export default function ProductDetails() {
       return;
     }
 
+    const inCart = cartItems.find((item: { id: string; size: ProductSize; quantity: number }) =>
+      item.id === product.id && item.size === selectedSize,
+    );
+    if (inCart && inCart.quantity >= stock) {
+      Alert.alert("Stock limit", "You already have all available units of this size in your cart.");
+      return;
+    }
+
     try {
       addToCart({
         id: product.id,
         name: product.name,
         price: Number(product.price),
+        originalPrice: Number(product.originalPrice ?? product.price),
         image: images[0] || product.image,
         size: selectedSize,
         stockBySize: product.stockBySize,
@@ -286,9 +320,21 @@ export default function ProductDetails() {
         {/* PRODUCT DETAILS */}
         <Text style={styles.name}>{product.name}</Text>
 
-        <Text style={styles.price}>₹{product.price}</Text>
+        <View style={styles.productPriceRow}>
+          <Text style={styles.price}>₹{Number(product.price).toLocaleString("en-IN")}</Text>
+          {Number(product.originalPrice) > Number(product.price) && (
+            <Text style={styles.originalPrice}>₹{Number(product.originalPrice).toLocaleString("en-IN")}</Text>
+          )}
+        </View>
 
-        <Text style={styles.sectionTitle}>Select Size</Text>
+        <View style={styles.sizeHeader}>
+          <Text style={styles.sectionTitle}>Select Size</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => setSizeGuideVisible(true)}>
+            <Text style={styles.sizeGuideLink}>Size guide</Text>
+          </TouchableOpacity>
+        </View>
+        {stockState === "checking" && <Text accessibilityLiveRegion="polite" style={styles.stockNotice}>Checking stock. Reconnect to see live availability.</Text>}
+        {stockState !== "checking" && !hasAvailableSize && <Text accessibilityLiveRegion="polite" style={styles.stockNotice}>No sizes available right now.</Text>}
 
         <View style={styles.sizeContainer}>
           {PRODUCT_SIZES.map((size) => {
@@ -299,6 +345,9 @@ export default function ProductDetails() {
             return (
               <TouchableOpacity
                 key={size}
+                accessibilityRole="button"
+                accessibilityLabel={`Size ${size}, ${stockState === "checking" ? "stock unconfirmed" : isOutOfStock ? "sold out" : `${stock} in stock`}`}
+                accessibilityState={{ disabled: isOutOfStock, selected: isSelected }}
                 disabled={isOutOfStock}
                 style={[
                   styles.sizeButton,
@@ -320,43 +369,58 @@ export default function ProductDetails() {
                 <Text
                   style={[
                     styles.stockText,
+                    !isSelected && !isOutOfStock && stockState !== "checking" && stock <= 3 && styles.lowStockText,
                     isSelected && styles.selectedSizeText,
                     isOutOfStock && styles.disabledSizeText,
                   ]}
                 >
-                  {isOutOfStock ? "Sold Out" : `${stock} left`}
+                  {stockState === "checking" ? "Checking" : isOutOfStock ? "Sold out" : `${stock} left`}
                 </Text>
               </TouchableOpacity>
             );
           })}
         </View>
 
-        {selectedSize && (
-          <Text style={styles.selectedText}>Selected Size: {selectedSize}</Text>
+        {selectedSize && selectedStock > 0 && (
+          <Text style={styles.selectedText}>Size {selectedSize} · {selectedStock} available</Text>
         )}
 
         {product.description ? (
           <Text style={styles.description}>{product.description}</Text>
         ) : null}
 
-        {/* ANIMATED ADD TO CART BUTTON */}
-        {/* <Animated.View style={[styles.buttonWrapper, animatedButtonStyle]}>
-          <Pressable
-            style={[styles.button, added && styles.successButton]}
-            onPress={handleAddToCart}
-            onPressIn={() => {
-              scale.value = withSpring(0.94);
-            }}
-            onPressOut={() => {
-              scale.value = withSpring(1);
-            }}
-          >
-            <Text style={styles.buttonText}>
-              {added ? "✓  ADDED TO CART" : "＋  ADD TO CART"}
-            </Text>
-          </Pressable>
-        </Animated.View>  */}
       </ScrollView>
+
+      <Modal visible={sizeGuideVisible} transparent animationType="slide" onRequestClose={() => setSizeGuideVisible(false)}>
+        <View style={styles.guideOverlay}>
+          <Pressable style={StyleSheet.absoluteFillObject} accessibilityLabel="Close size guide" onPress={() => setSizeGuideVisible(false)} />
+          <View style={styles.guideSheet} accessibilityViewIsModal>
+            <View style={styles.guideHeader}>
+              <Text accessibilityRole="header" style={styles.guideTitle}>Size guide</Text>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close size guide" onPress={() => setSizeGuideVisible(false)}>
+                <Text style={styles.guideClose}>Close</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView bounces={false}>
+              <Text style={styles.guideBody}>Lay a T-shirt that fits you flat. Measure across the chest from armpit to armpit, then double that width. Compare it with the garment chest below.</Text>
+              {chestMeasurements.length ? (
+                <View style={styles.guideTable}>
+                  <View style={styles.guideRow}>
+                    <Text style={styles.guideLabel}>Size</Text>
+                    <Text style={styles.guideLabel}>Garment chest (in)</Text>
+                  </View>
+                  {chestMeasurements.map(({ size, inches }) => (
+                    <View key={size} style={styles.guideRow}>
+                      <Text style={styles.guideLabel}>{size}</Text>
+                      <Text style={styles.guideBody}>{inches}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : <Text style={styles.guideBody}>Measurements for this product haven’t been added yet.</Text>}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       {/* FULL SCREEN IMAGE PREVIEW */}
       <Modal
@@ -413,9 +477,12 @@ export default function ProductDetails() {
 <View style={styles.stickyBar}>
   <View style={styles.stickyPriceContainer}>
     <Text style={styles.stickyPriceLabel}>TOTAL PRICE</Text>
-    <Text style={styles.stickyPrice}>
-      ₹{product.price}
-    </Text>
+    <View style={styles.productPriceRow}>
+      <Text style={styles.stickyPrice}>₹{Number(product.price).toLocaleString("en-IN")}</Text>
+      {Number(product.originalPrice) > Number(product.price) && (
+        <Text style={styles.originalPrice}>₹{Number(product.originalPrice).toLocaleString("en-IN")}</Text>
+      )}
+    </View>
   </View>
 
   <Animated.View
@@ -425,7 +492,10 @@ export default function ProductDetails() {
       style={[
         styles.stickyButton,
         added && styles.successButton,
+        !hasAvailableSize && styles.unavailableButton,
       ]}
+      accessibilityRole="button"
+      disabled={!hasAvailableSize}
       onPress={handleAddToCart}
       onPressIn={() => {
         scale.value = withSpring(0.94);
@@ -435,13 +505,11 @@ export default function ProductDetails() {
       }}
     >
       <Text style={styles.stickyButtonText}>
-        {added ? "✓ ADDED" : "ADD TO CART  →"}
+        {stockState === "checking" ? "CHECKING STOCK" : !hasAvailableSize ? "SOLD OUT" : added ? "✓ ADDED" : selectedSize ? "ADD TO CART  →" : "SELECT A SIZE"}
       </Text>
     </Pressable>
   </Animated.View>
 </View>
-
-<BottomNavigation />
 
       <BottomNavigation />
     </View>
@@ -605,9 +673,10 @@ const styles = StyleSheet.create({
   price: {
     fontSize: 22,
     fontWeight: "bold",
-    marginTop: 10,
     color: "#111827",
   },
+  productPriceRow: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 10 },
+  originalPrice: { fontSize: 15, color: "#737373", textDecorationLine: "line-through" },
 
   sectionTitle: {
     fontSize: 18,
@@ -617,18 +686,34 @@ const styles = StyleSheet.create({
     color: "#111827",
   },
 
+  sizeHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
+  sizeGuideLink: { fontSize: 14, fontWeight: "700", color: "#111827", textDecorationLine: "underline", paddingVertical: 8 },
+  stockNotice: { fontSize: 13, color: "#6B7280", marginBottom: 10 },
+  unavailableButton: { opacity: 0.5 },
+  guideOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.48)" },
+  guideSheet: { backgroundColor: "#fff", borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 22, paddingBottom: 32, maxHeight: "80%" },
+  guideHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  guideTitle: { fontSize: 22, fontWeight: "800", color: "#111827" },
+  guideClose: { color: "#111827", fontWeight: "700", padding: 6 },
+  guideBody: { color: "#374151", fontSize: 14, lineHeight: 21, marginBottom: 8 },
+  guideTable: { marginTop: 10, borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 12, overflow: "hidden" },
+  guideRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 12, paddingTop: 9, borderBottomWidth: 1, borderBottomColor: "#F3F4F6" },
+  guideLabel: { color: "#111827", fontWeight: "700", paddingBottom: 8 },
+
   sizeContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
+    gap: 6,
   },
 
   sizeButton: {
-    width: "30%",
-    paddingVertical: 14,
+    width: "23%",
+    minHeight: 44,
+    justifyContent: "center",
+    paddingVertical: 4,
     borderWidth: 1,
     borderColor: "#D1D5DB",
-    borderRadius: 10,
+    borderRadius: 8,
     alignItems: "center",
   },
 
@@ -643,7 +728,7 @@ const styles = StyleSheet.create({
   },
 
   sizeText: {
-    fontSize: 16,
+    fontSize: 13,
     fontWeight: "bold",
     color: "#111827",
   },
@@ -656,9 +741,10 @@ const styles = StyleSheet.create({
     color: "#9CA3AF",
   },
 
+  lowStockText: { color: "#92400e", fontWeight: "700" },
   stockText: {
-    fontSize: 11,
-    marginTop: 4,
+    fontSize: 10,
+    marginTop: 2,
     color: "#6B7280",
   },
 

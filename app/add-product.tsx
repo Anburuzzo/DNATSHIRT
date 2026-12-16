@@ -28,6 +28,7 @@ const UPLOAD_PRESET = "dnatshirt_upload";
 
 export default function AddProduct() {
   const [name, setName] = useState("");
+  const [originalPrice, setOriginalPrice] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
@@ -38,6 +39,7 @@ export default function AddProduct() {
   const [saving, setSaving] = useState(false);
 
   const [stockBySize, setStockBySize] = useState<Record<ProductSize, string>>({
+    XS: "0",
     S: "0",
     M: "0",
     L: "0",
@@ -153,6 +155,7 @@ export default function AddProduct() {
   const handleSave = async () => {
     if (
       !name.trim() ||
+      !originalPrice.trim() ||
       !price.trim() ||
       !category.trim() ||
       images.length === 0
@@ -164,14 +167,21 @@ export default function AddProduct() {
       return;
     }
 
+    const originalPriceValue = Number(originalPrice);
     const priceValue = Number(price);
 
-    if (!Number.isFinite(priceValue) || priceValue <= 0) {
-      Alert.alert("Invalid Price", "Enter a valid product price");
+    if (!Number.isFinite(originalPriceValue) || originalPriceValue <= 0 || !Number.isFinite(priceValue) || priceValue <= 0) {
+      Alert.alert("Invalid Price", "Enter valid actual and offer prices.");
+      return;
+    }
+
+    if (priceValue > originalPriceValue) {
+      Alert.alert("Invalid Offer", "Offer price must be less than or equal to the actual price.");
       return;
     }
 
     const formattedStock = {
+      XS: Number(stockBySize.XS || 0),
       S: Number(stockBySize.S || 0),
       M: Number(stockBySize.M || 0),
       L: Number(stockBySize.L || 0),
@@ -190,6 +200,7 @@ export default function AddProduct() {
 
       await addProduct({
         name: name.trim(),
+        originalPrice: originalPriceValue,
         price: priceValue,
         category: category.trim(),
 
@@ -240,7 +251,15 @@ export default function AddProduct() {
       />
 
       <TextInput
-        placeholder="Price"
+        placeholder="Actual Price"
+        value={originalPrice}
+        onChangeText={setOriginalPrice}
+        keyboardType="numeric"
+        style={styles.input}
+      />
+
+      <TextInput
+        placeholder="Offer Price"
         value={price}
         onChangeText={setPrice}
         keyboardType="numeric"

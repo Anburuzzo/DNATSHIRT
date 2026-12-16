@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -24,11 +26,31 @@ const steps = [
   { title: "Delivered", status: "Delivered", detail: "Enjoy your new gear." },
 ];
 
+function trackingUrl(value: unknown) {
+  if (typeof value !== "string") return;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" && !url.username && !url.password) return url.href;
+  } catch {
+    return;
+  }
+}
+
+function milestoneDate(value: unknown) {
+  const date =
+    value && typeof value === "object" && "toDate" in value && typeof value.toDate === "function"
+      ? value.toDate()
+      : typeof value === "string" ? new Date(value) : null;
+  return date instanceof Date && !Number.isNaN(date.getTime()) ? date.toLocaleString("en-IN") : "";
+}
+
 export default function OrderTracking() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [currentStatus, setCurrentStatus] = useState("Placed");
   const [loading, setLoading] = useState(true);
   const [orderFound, setOrderFound] = useState(true);
+  const [milestones, setMilestones] = useState<Record<string, string>>({});
+  const [tracking, setTracking] = useState<{ courier: string; number: string; url?: string } | null>(null);
 
   useEffect(() => {
     if (!id) {
@@ -41,7 +63,19 @@ export default function OrderTracking() {
       doc(db, "orders", Array.isArray(id) ? id[0] : id),
       (snapshot) => {
         if (snapshot.exists()) {
-          setCurrentStatus(snapshot.data().status || "Placed");
+          const order = snapshot.data();
+          setCurrentStatus(order.status || "Placed");
+          setMilestones({
+            Shipped: milestoneDate(order.shippedAt),
+            "Out For Delivery": milestoneDate(order.outForDeliveryAt),
+            Delivered: milestoneDate(order.deliveredAt),
+          });
+          const details = order.tracking;
+          if (details && typeof details.courier === "string" && typeof details.number === "string") {
+            setTracking({ courier: details.courier, number: details.number, url: trackingUrl(details.url) });
+          } else {
+            setTracking(null);
+          }
           setOrderFound(true);
         } else {
           setOrderFound(false);
@@ -57,8 +91,11 @@ export default function OrderTracking() {
     return unsubscribe;
   }, [id]);
 
-  const normalizedStatus = currentStatus.toLowerCase();
+  const status = currentStatus.toLowerCase();
+  const normalizedStatus = status === "processing" ? "packed" : status === "pending" ? "placed" : status;
   const isCancelled = normalizedStatus === "cancelled";
+  const isReturned = normalizedStatus === "returned";
+  const isClosed = isCancelled || isReturned;
   const activeStepIndex = steps.findIndex(
     (step) => step.status.toLowerCase() === normalizedStatus,
   );
@@ -108,9 +145,9 @@ export default function OrderTracking() {
         </View>
 
         <Text style={styles.eyebrow}>ORDER TRACKING</Text>
-        <Text style={styles.pageTitle}>{isCancelled ? "ORDER CANCELLED" : currentStep.title.toUpperCase()}</Text>
+        <Text style={styles.pageTitle}>{isReturned ? "ORDER RETURNED" : isCancelled ? "ORDER CANCELLED" : currentStep.title.toUpperCase()}</Text>
         <Text style={styles.introText}>
-          {isCancelled ? "This order has been cancelled." : currentStep.detail}
+          {isReturned ? "The parcel has been returned to the store." : isCancelled ? "This order has been cancelled." : currentStep.detail}
         </Text>
 
         <View style={styles.orderCard}>
@@ -121,14 +158,14 @@ export default function OrderTracking() {
             <Text style={styles.cardLabel}>ORDER NUMBER</Text>
             <Text style={styles.orderId} numberOfLines={1}>{Array.isArray(id) ? id[0] : id}</Text>
           </View>
-          <Ionicons name="radio-button-on-outline" size={19} color={isCancelled ? colors.red : colors.black} />
+          <Ionicons name="radio-button-on-outline" size={19} color={isClosed ? colors.red : colors.black} />
         </View>
 
-        {isCancelled ? (
+        {isClosed ? (
           <View style={styles.cancelledCard}>
             <Ionicons name="close-circle-outline" size={23} color={colors.red} />
             <View style={styles.cancelledCopy}>
-              <Text style={styles.cancelledTitle}>CANCELLED</Text>
+              <Text style={styles.cancelledTitle}>{isReturned ? "RETURNED" : "CANCELLED"}</Text>
               <Text style={styles.cancelledDetail}>Contact support if you need help with this order.</Text>
             </View>
           </View>
@@ -151,6 +188,7 @@ export default function OrderTracking() {
                   <View style={styles.stepCopy}>
                     <Text style={[styles.stepTitle, complete && styles.stepTitleComplete]}>{step.title}</Text>
                     <Text style={styles.stepDetail}>{step.detail}</Text>
+                    {milestones[step.status] ? <Text style={styles.stepDetail}>{milestones[step.status]}</Text> : null}
                   </View>
                 </View>
               );
@@ -158,6 +196,25 @@ export default function OrderTracking() {
           </View>
         )}
 
+        {!isClosed && tracking && (
+          <View style={styles.courierCard}>
+            <Text style={styles.sectionTitle}>COURIER TRACKING</Text>
+            <Text style={styles.orderId}>{tracking.courier}</Text>
+            <Text style={styles.trackingNumber} selectable>{tracking.number}</Text>
+            {tracking.url && (
+              <Text
+                accessibilityRole="link"
+                style={styles.trackingLink}
+                onPress={() => {
+                  const url = tracking.url;
+                  if (url) void Linking.openURL(url).catch(() => Alert.alert("Could not open tracking link"));
+                }}
+              >
+                Open courier tracking
+              </Text>
+            )}
+          </View>
+        )}
         <Text style={styles.helpText}>NEED HELP? Contact our support team.</Text>
       </ScrollView>
       <BottomNavigation />
@@ -189,6 +246,9 @@ const styles = StyleSheet.create({
   orderInfo: { flex: 1 },
   cardLabel: { color: colors.gray, fontSize: 10, fontWeight: "800", letterSpacing: 1.1, marginBottom: 4 },
   orderId: { color: colors.black, fontSize: 13, fontWeight: "700" },
+  courierCard: { marginTop: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 8, padding: 16 },
+  trackingNumber: { color: colors.black, marginTop: 4, fontSize: 15, fontWeight: "700" },
+  trackingLink: { marginTop: 12, color: colors.black, textDecorationLine: "underline", fontWeight: "700" },
   timelineCard: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 6 },
   sectionTitle: { color: colors.black, fontSize: 12, fontWeight: "900", letterSpacing: 1.1, marginBottom: 19 },
   stepRow: { minHeight: 62, flexDirection: "row" },

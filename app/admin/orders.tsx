@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import React, {
   useEffect,
   useMemo,
@@ -60,6 +61,7 @@ const formatOrderDateTime = (value: any) => {
 };
 
 export default function OrdersScreen() {
+  const { orderId } = useLocalSearchParams<{ orderId?: string }>();
 
   const [orders, setOrders] =
     useState<Order[]>([]);
@@ -71,7 +73,7 @@ export default function OrdersScreen() {
     useState(false);
 
   const [search, setSearch] =
-    useState("");
+    useState(orderId || "");
 
   const [selectedFilter, setSelectedFilter] =
     useState("All");

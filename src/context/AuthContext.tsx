@@ -10,7 +10,7 @@ import {
 } from "firebase/auth";
 
 import { auth } from "../config/firebase";
-import { AccountType, isApprovedAdminEmail } from "../config/accountRoles";
+import type { AccountType } from "../config/accountRoles";
 
 export const AuthContext =
   createContext<any>(null);
@@ -40,15 +40,9 @@ export default function AuthProvider({
       let nextAccountType: AccountType = "customer";
       try {
         const token = await currentUser.getIdTokenResult(true);
-        if (
-          (currentUser.emailVerified && token.claims.admin === true) ||
-          isApprovedAdminEmail(currentUser.email)
-        ) nextAccountType = "admin";
+        if (token.claims.admin === true) nextAccountType = "admin";
       } catch (error) {
         console.warn("Could not load account claims:", error);
-        if (isApprovedAdminEmail(currentUser.email)) {
-          nextAccountType = "admin";
-        }
       }
 
       if (!active || auth.currentUser?.uid !== currentUser.uid) return;

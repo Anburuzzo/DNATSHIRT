@@ -16,8 +16,9 @@ import { StatusBar } from "expo-status-bar";
 import { auth } from "../../src/config/firebase";
 import { logoutUser } from "../../src/services/authService";
 import { AuthContext } from "../../src/context/AuthContext";
-import { isApprovedAdminEmail } from "../../src/config/accountRoles";
-import { isAdminFunctionsMissing, requestAdminAccess } from "../../src/services/adminAccessService";
+import { openAdminApplication, requestAdminAccess } from "../../src/services/adminAccessService";
+
+import { openAdminDashboard } from "../../src/services/adminDashboardService";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -30,6 +31,11 @@ const accountItems: Array<{ label: string; icon: IconName; onPress: () => void }
   },
   { label: "Addresses", icon: "location-outline", onPress: () => router.push("/address") },
   { label: "Notifications", icon: "notifications-outline", onPress: () => router.push("/notification") },
+  {
+    label: "Admin Dashboard",
+    icon: "desktop-outline",
+    onPress: () => void openAdminDashboard().catch((error) => Alert.alert("Could not open dashboard", error.message)),
+  },
   { label: "Store admin", icon: "briefcase-outline", onPress: () => router.push("/admin") },
 ];
 
@@ -38,21 +44,32 @@ export default function Profile() {
   const [requestingAdmin, setRequestingAdmin] = useState(false);
   const { accountType } = useContext(AuthContext);
   const user = auth.currentUser;
-  const isAdmin = accountType === "admin" && isApprovedAdminEmail(user?.email);
-  const visibleAccountItems = accountItems.filter((item) => item.label !== "Store admin" || isAdmin);
+  const isAdmin = accountType === "admin";
+  const visibleAccountItems = accountItems.filter((item) => isAdmin || !["Store admin", "Admin Dashboard"].includes(item.label));
   const displayName = user?.displayName || user?.email?.split("@")[0] || "there";
 
   const handleAdminRequest = async () => {
     if (requestingAdmin) return;
     setRequestingAdmin(true);
     try {
-      await requestAdminAccess();
-      Alert.alert("Request sent", "Verify your email and wait for the store admin to review your request.");
-    } catch (error: any) {
-      const message = isAdminFunctionsMissing(error)
-        ? "Admin approval is not available yet. Deploy the Firebase Functions, then try again."
-        : error?.message || "Please try again.";
-      Alert.alert("Could not request admin access", message);
+      const result = await requestAdminAccess();
+      if (result.status === "approved") {
+        Alert.alert("Admin approved", "Sign out and back in to open Store Admin.");
+      } else if (result.status === "rejected") {
+        Alert.alert("Request rejected", "Contact the store admin if you need help.");
+      } else {
+        const message = result.verificationEmailSent
+          ? "Verify your email using the link we sent, then upload your documents for owner review."
+          : result.verificationEmailNeeded
+            ? "Your request is saved. The verification email could not be sent. Try again shortly."
+            : "Your email is verified. Upload your documents for owner review.";
+        Alert.alert("Admin request saved", message, [
+          { text: "Later", style: "cancel" },
+          { text: "Upload documents", onPress: () => void openAdminApplication().catch(() => Alert.alert("Could not open application")) },
+        ]);
+      }
+    } catch (error) {
+      Alert.alert("Could not request admin access", error instanceof Error ? error.message : "Please try again.");
     } finally {
       setRequestingAdmin(false);
     }

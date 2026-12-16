@@ -123,6 +123,7 @@ export default function ProductCard({ item }: any) {
             id: item.id,
             name: item.name,
             price: item.price,
+            originalPrice: item.originalPrice ?? item.price,
             image: item.image,
           },
         })
@@ -165,7 +166,7 @@ export default function ProductCard({ item }: any) {
             <Ionicons
               name={isFavorite ? "heart" : "heart-outline"}
               size={21}
-              color="#111111"
+              color={isFavorite ? "#E11D48" : "#111111"}
             />
           </Animated.View>
         </View>
@@ -191,9 +192,12 @@ export default function ProductCard({ item }: any) {
         </Text>
 
         <View style={styles.bottomRow}>
-          <Text style={styles.price}>
-            Rs. {item.price}
-          </Text>
+          <View style={styles.priceGroup}>
+            <Text style={styles.price}>₹{Number(item.price).toLocaleString("en-IN")}</Text>
+            {Number(item.originalPrice) > Number(item.price) && (
+              <Text style={styles.originalPrice}>₹{Number(item.originalPrice).toLocaleString("en-IN")}</Text>
+            )}
+          </View>
 
           <Ionicons
             name="arrow-forward"
@@ -274,4 +278,6 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     color: "#111111",
   },
+  priceGroup: { flexDirection: "row", alignItems: "center", gap: 7 },
+  originalPrice: { fontSize: 12, color: "#737373", textDecorationLine: "line-through" },
 });

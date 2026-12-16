@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "Dnatshirt",
+    "name": "G Boss",
     "slug": "Dnatshirt",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/g-boss-icon.png",
     "scheme": "dnatshirt",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -14,8 +14,8 @@
     "android": {
       "minSdkVersion": 24,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/icon.png"
+        "backgroundColor": "#59071C",
+        "foregroundImage": "./assets/images/g-boss-adaptive.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
@@ -23,19 +23,19 @@
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/g-boss-icon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/g-boss-adaptive.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#59071C",
           "dark": {
-            "backgroundColor": "#000000"
+            "backgroundColor": "#59071C"
           }
         }
       ],

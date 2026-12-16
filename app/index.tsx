@@ -9,18 +9,18 @@ export default function Index() {
   const rootNavigationState = useRootNavigationState();
   const opacity = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(0.86)).current;
-  const taglineOpacity = useRef(new Animated.Value(0)).current;
+  const nameOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const animation = Animated.parallel([
       Animated.timing(opacity, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
       Animated.spring(scale, { toValue: 1, speed: 13, bounciness: 5, useNativeDriver: true }),
-      Animated.timing(taglineOpacity, { toValue: 1, duration: 500, delay: 420, useNativeDriver: true }),
+      Animated.timing(nameOpacity, { toValue: 1, duration: 500, delay: 420, useNativeDriver: true }),
     ]);
     animation.start();
 
     return () => animation.stop();
-  }, [opacity, scale, taglineOpacity]);
+  }, [opacity, scale, nameOpacity]);
 
   useEffect(() => {
     // Wait for auth resolution and a mounted root navigator before replacing
@@ -37,25 +37,21 @@ export default function Index() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <Animated.View style={[styles.brand, { opacity, transform: [{ scale }] }]}>
-        <Image source={require("../assets/images/splash-icon.png")} style={styles.logo} resizeMode="contain" />
-        <Animated.View style={[styles.taglineWrap, { opacity: taglineOpacity }]}>
-          <View style={styles.rule} />
-          <Text style={styles.tagline}>WEAR YOUR STORY</Text>
+        <Image source={require("../assets/images/g-boss-icon.png")} style={styles.logo} resizeMode="contain" />
+        <Animated.View style={[styles.nameWrap, { opacity: nameOpacity }]}>
+          <Text style={styles.name}>G Boss</Text>
         </Animated.View>
       </Animated.View>
-      <Text style={styles.footer}>DNATSHIRT · EST. FOR EVERYDAY</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  screen: { flex: 1, backgroundColor: "#59071C", alignItems: "center", justifyContent: "center" },
   brand: { alignItems: "center", justifyContent: "center" },
-  logo: { width: 250, height: 250 },
-  taglineWrap: { alignItems: "center", marginTop: -18 },
-  rule: { width: 30, height: 3, backgroundColor: "#1689E8", marginBottom: 12, borderRadius: 2 },
-  tagline: { color: "#111111", fontSize: 11, fontWeight: "800", letterSpacing: 3.2 },
-  footer: { position: "absolute", bottom: 46, color: "#A0A0A0", fontSize: 9, fontWeight: "700", letterSpacing: 1.7 },
+  logo: { width: 176, height: 176, borderRadius: 28 },
+  nameWrap: { alignItems: "center", marginTop: 16 },
+  name: { color: "#FFF2D7", fontSize: 30, fontWeight: "800", letterSpacing: 0.5 },
 });

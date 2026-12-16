@@ -21,6 +21,7 @@ import RazorpayCheckout from "react-native-razorpay";
 import { CartContext } from "../../src/context/CartContext";
 import { placeOrderWithStock } from "../../src/services/orderService";
 import { Address, AddressType, getAddresses, saveAddress } from "../../src/services/addressService";
+import { auth } from "../../src/config/firebase";
 
 type AddressDraft = Omit<Address, "id">;
 
@@ -134,12 +135,26 @@ export default function Checkout() {
     let capturedPaymentId = "";
 
     try {
+      const currentUser = auth.currentUser;
+      if (!currentUser) throw new Error("Please sign in again before paying.");
+      const firebaseToken = await currentUser.getIdToken();
+
       const response = await fetch(
         "https://dnatshirt-payment-backend.vercel.app/api/create-order",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ amount: totalAmount, receipt: `dnatshirt_${Date.now()}` }),
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${firebaseToken}`,
+          },
+          body: JSON.stringify({
+            shippingAddress: selectedAddress,
+            items: cartItems.map((item: any) => ({
+              id: item.id,
+              size: item.size,
+              quantity: item.quantity,
+            })),
+          }),
         },
       );
       const data = await response.json();
@@ -166,23 +181,6 @@ export default function Checkout() {
       });
       paymentCaptured = true;
       capturedPaymentId = paymentData.razorpay_payment_id || "";
-
-      const verifyResponse = await fetch(
-        "https://dnatshirt-payment-backend.vercel.app/api/verify-payment",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            razorpay_order_id: paymentData.razorpay_order_id,
-            razorpay_payment_id: paymentData.razorpay_payment_id,
-            razorpay_signature: paymentData.razorpay_signature,
-          }),
-        },
-      );
-      const verifyData = await verifyResponse.json();
-      if (!verifyResponse.ok || !verifyData.success || !verifyData.verified) {
-        throw new Error(verifyData?.message || "Payment verification failed.");
-      }
 
       await placeOrderWithStock(createOrderData("ONLINE", {
         razorpayOrderId: paymentData.razorpay_order_id,
@@ -357,7 +355,12 @@ export default function Checkout() {
                 <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
                 <Text style={styles.itemMeta}>SIZE {item.size} · QTY {item.quantity}</Text>
               </View>
-              <Text style={styles.itemPrice}>₹{Number(item.price) * item.quantity}</Text>
+              <View style={styles.itemPriceGroup}>
+                <Text style={styles.itemPrice}>₹{(Number(item.price) * item.quantity).toLocaleString("en-IN")}</Text>
+                {Number(item.originalPrice) > Number(item.price) && (
+                  <Text style={styles.itemOriginalPrice}>₹{(Number(item.originalPrice) * item.quantity).toLocaleString("en-IN")}</Text>
+                )}
+              </View>
             </View>
           ))}
           <View style={styles.totalRow}>
@@ -578,6 +581,8 @@ const styles = StyleSheet.create({
   itemName: { color: colors.black, fontSize: 13, fontWeight: "700" },
   itemMeta: { color: colors.gray, fontSize: 10, fontWeight: "700", letterSpacing: 0.4, marginTop: 5 },
   itemPrice: { color: colors.black, fontSize: 13, fontWeight: "800", marginLeft: 8 },
+  itemPriceGroup: { alignItems: "flex-end", marginLeft: 8 },
+  itemOriginalPrice: { color: colors.gray, fontSize: 10, textDecorationLine: "line-through", marginTop: 2 },
   totalRow: { minHeight: 67, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   totalLabel: { color: colors.black, fontSize: 12, fontWeight: "900", letterSpacing: 0.8 },
   totalAmount: { color: colors.black, fontSize: 19, fontWeight: "900" },

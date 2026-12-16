@@ -3,24 +3,65 @@ import {
   getDocs,
   deleteDoc,
   doc,
+  documentId,
   addDoc,
   getDoc,
   updateDoc,
+  onSnapshot,
+  query,
+  where,
 } from "firebase/firestore";
 
-import { db } from "../config/firebase";
+import { auth, db } from "../config/firebase";
 import { Product } from "../types/Product";
 
-export const getProducts = async (): Promise<Product[]> => {
-  const snapshot = await getDocs(
-    collection(db, "products")
-  );
+function productOwnerId() {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new Error("Sign in again before managing products.");
+  return uid;
+}
 
-  return snapshot.docs.map((doc) => ({
-  id: doc.id,
-  ...(doc.data() as Omit<Product, "id">),
-}));
+export async function getProducts(): Promise<Product[]> {
+  const products = collection(db, "products");
+  const snapshot = await getDocs(query(products, where("ownerId", "==", productOwnerId())));
+  return snapshot.docs.map(toProduct);
+}
+
+const hasAvailableStock = (product: Product) => {
+  if (product.stockBySize && Object.keys(product.stockBySize).length > 0) return Object.values(product.stockBySize).some((value) => Number(value) > 0);
+  return Number(product.stock) > 0;
 };
+
+const toProduct = (item: { id: string; data: () => Record<string, unknown> }) => ({ id: item.id, ...item.data() }) as Product;
+
+function availableProductsQuery(ownerId?: string) {
+  const products = collection(db, "products");
+  const active = where("status", "==", "Active");
+  return ownerId ? query(products, active, where("ownerId", "==", ownerId)) : query(products, active);
+}
+
+export async function getAvailableProducts(ownerId?: string): Promise<Product[]> {
+  const snapshot = await getDocs(availableProductsQuery(ownerId));
+  return snapshot.docs.map(toProduct).filter(hasAvailableStock);
+}
+
+export const watchAvailableProducts = (onProducts: (products: Product[]) => void, onError?: (error: Error) => void, ownerId?: string) => onSnapshot(
+  availableProductsQuery(ownerId),
+  (snapshot) => onProducts(snapshot.docs.map(toProduct).filter(hasAvailableStock)),
+  (error) => onError?.(error),
+);
+
+export const watchStoreProduct = (
+  id: string,
+  onProduct: (product: Product | null, fromCache: boolean) => void,
+  onError: (error: Error) => void,
+) => onSnapshot(
+  query(collection(db, "products"), where("status", "==", "Active"), where(documentId(), "==", id)),
+  { includeMetadataChanges: true },
+  (snapshot) => onProduct(snapshot.empty ? null : toProduct(snapshot.docs[0]), snapshot.metadata.fromCache),
+  onError,
+);
+
 export const deleteProduct =
   async (productId: string) => {
 
@@ -38,7 +79,7 @@ export const deleteProduct =
 
     await addDoc(
       collection(db, "products"),
-      product
+      { ...product, ownerId: productOwnerId() }
     );
   };
 
@@ -54,6 +95,7 @@ export const deleteProduct =
       return null;
     }
 
+    if (snapshot.data().ownerId !== productOwnerId()) return null;
     return {
   id: snapshot.id,
   ...(snapshot.data() as Omit<Product, "id">),

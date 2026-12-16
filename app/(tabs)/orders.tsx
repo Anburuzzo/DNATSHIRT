@@ -398,6 +398,25 @@ export default function Orders() {
                   Track Order
                 </Text>
               </TouchableOpacity>
+              {item.status === "Delivered" && Array.isArray(item.items) && item.items.map((product: { id?: string; name?: string; productName?: string; size?: string }, index: number) =>
+                typeof product.id === "string" && product.id && !product.id.includes("/") ? (
+                  <TouchableOpacity
+                    key={index}
+                    style={styles.trackButton}
+                    onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id ?? "", preferredSize: product.size || "" } })}
+                  >
+                    <Text style={styles.trackButtonText}>Buy again · {product.name || product.productName || "Item"}</Text>
+                  </TouchableOpacity>
+                ) : null
+              )}
+              {item.status === "Delivered" && (
+                <TouchableOpacity
+                  style={styles.trackButton}
+                  onPress={() => router.push({ pathname: "/returns/[id]", params: { id: item.id } })}
+                >
+                  <Text style={styles.trackButtonText}>Return / Exchange</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         />

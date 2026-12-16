@@ -1,5 +1,6 @@
 
 export const PRODUCT_SIZES = [
+  "XS",
   "S",
   "M",
   "L",
@@ -14,10 +15,14 @@ export type StockBySize = Record<ProductSize, number>;
 
 export interface Product {
   id: string;
+  ownerId?: string;
 
   name: string;
 
   price: number;
+
+  // Original/actual price before any offer. `price` remains the charged price.
+  originalPrice?: number;
 
   category: string;
 
@@ -34,6 +39,7 @@ export interface Product {
 
   // New size-wise stock
   stockBySize?: StockBySize;
+  chestBySizeInches?: Partial<Record<ProductSize, number>>;
 
   status: "Active" | "Out of Stock";
 

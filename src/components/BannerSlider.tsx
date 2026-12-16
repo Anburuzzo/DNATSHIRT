@@ -1,97 +1,141 @@
-import React, {
-  useEffect,
-  useRef,
-  useState,
-} from "react";
-
+import { useEffect, useRef, useState } from "react";
 import {
-  View,
-  Image,
+  ImageBackground,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Pressable,
   ScrollView,
-  Dimensions,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
 } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { watchStoreBanners, type StoreBanner } from "../services/bannerService";
 
-const { width } =
-  Dimensions.get("window");
+type Banner = Omit<StoreBanner, "id" | "sortOrder" | "isActive">;
 
-const banners = [
-  "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab",
-  "https://images.unsplash.com/photo-1503341504253-dff4815485f1",
-  "https://images.unsplash.com/photo-1556821840-3a63f95609a7",
-  "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab",
-
-
+const fallbackBanners: Banner[] = [
+  {
+    image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab",
+    eyebrow: "DNA TSHIRT  /  NEW DROP",
+    title: "MAKE ROOM\nFOR YOUR STYLE.",
+    detail: "Everyday pieces. Your own point of view.",
+    category: "Oversized",
+    action: "SHOP OVERSIZED",
+  },
+  {
+    image: "https://images.unsplash.com/photo-1503341504253-dff4815485f1",
+    eyebrow: "MADE TO MOVE WITH YOU",
+    title: "YOUR LOOK.\nYOUR RULES.",
+    detail: "Find the fit that feels like you.",
+    category: "Streetwear",
+    action: "SHOP STREETWEAR",
+  },
+  {
+    image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7",
+    eyebrow: "THE LAYERING EDIT",
+    title: "COLD DAYS.\nBOLD FITS.",
+    detail: "Reach for your new everyday layer.",
+    category: "Hoodie",
+    action: "SHOP HOODIES",
+  },
 ];
 
-export default function BannerSlider() {
+type BannerSliderProps = {
+  onSelectCategory?: (category: string) => void;
+};
 
-  const scrollRef =
-    useRef<ScrollView>(null);
+export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
+  const scrollRef = useRef<ScrollView>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [banners, setBanners] = useState<Banner[]>(fallbackBanners);
+  const { width: screenWidth } = useWindowDimensions();
+  const cardWidth = screenWidth - 32;
 
-  const [currentIndex,
-    setCurrentIndex] =
-    useState(0);
+  useEffect(() => watchStoreBanners((items) => {
+    const active = items.filter((banner) => banner.isActive && banner.image);
+    setBanners(items.length === 0 ? fallbackBanners : active);
+    setCurrentIndex(0);
+  }), []);
 
   useEffect(() => {
+    if (banners.length < 2) return;
+    const interval = setInterval(() => {
+      setCurrentIndex((current) => {
+        const next = (current + 1) % banners.length;
+        scrollRef.current?.scrollTo({ x: next * cardWidth, animated: true });
+        return next;
+      });
+    }, 4500);
+    return () => clearInterval(interval);
+  }, [cardWidth, banners.length]);
 
-    const interval =
-      setInterval(() => {
-
-        const nextIndex =
-          currentIndex ===
-          banners.length - 1
-            ? 0
-            : currentIndex + 1;
-
-        scrollRef.current?.scrollTo({
-          x: nextIndex * (width - 30),
-          animated: true,
-        });
-
-        setCurrentIndex(
-          nextIndex
-        );
-
-      }, 3000);
-
-    return () =>
-      clearInterval(interval);
-
-  }, [currentIndex]);
+  const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (!banners.length) return;
+    const index = Math.round(event.nativeEvent.contentOffset.x / cardWidth);
+    setCurrentIndex(Math.max(0, Math.min(index, banners.length - 1)));
+  };
 
   return (
-
     <View>
-
       <ScrollView
         ref={scrollRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={handleScrollEnd}
+        accessibilityLabel="Featured collections"
       >
-
-        {banners.map(
-          (banner, index) => (
-
-            <Image
-              key={index}
-              source={{
-                uri: banner,
-              }}
-              style={{
-                width: width - 30,
-                height: 180,
-                borderRadius: 16,
-                marginBottom: 15,
-              }}
-            />
-
-          )
-        )}
-
+        {banners.map((banner, index) => (
+          <ImageBackground
+            key={`${banner.category}-${index}`}
+            source={{ uri: banner.image }}
+            style={[styles.slide, { width: cardWidth }]}
+            imageStyle={styles.photo}
+            resizeMode="cover"
+          >
+            <View style={styles.shade} />
+            <View style={styles.copy}>
+              <Text style={styles.eyebrow}>{banner.eyebrow}</Text>
+              <Text style={styles.headline}>{banner.title}</Text>
+              <Text style={styles.detail}>{banner.detail}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={banner.action}
+                style={styles.action}
+                onPress={() => onSelectCategory?.(banner.category)}
+              >
+                <Text style={styles.actionText}>{banner.action}</Text>
+                <Ionicons name="arrow-forward" size={15} color="#111111" />
+              </Pressable>
+            </View>
+            <Text style={styles.slideNumber}>0{currentIndex + 1} / 0{banners.length}</Text>
+          </ImageBackground>
+        ))}
       </ScrollView>
 
+      <View style={styles.pagination} accessibilityLabel={`Slide ${currentIndex + 1} of ${banners.length}`}>
+        {banners.map((banner, index) => (
+          <View key={`${banner.category}-${index}`} style={[styles.dot, index === currentIndex && styles.activeDot]} />
+        ))}
+      </View>
     </View>
-
   );
 }
+
+const styles = StyleSheet.create({
+  slide: { height: 220, overflow: "hidden", justifyContent: "flex-end", backgroundColor: "#333333" },
+  photo: { borderRadius: 7 },
+  shade: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.43)" },
+  copy: { paddingHorizontal: 19, paddingBottom: 19, paddingTop: 18, alignItems: "flex-start" },
+  eyebrow: { color: "#FFFFFF", fontSize: 9, fontWeight: "800", letterSpacing: 1.6, marginBottom: 9 },
+  headline: { color: "#FFFFFF", fontSize: 27, lineHeight: 29, fontWeight: "900", letterSpacing: -0.6 },
+  detail: { color: "#F0F0F0", fontSize: 11, marginTop: 7, marginBottom: 13 },
+  action: { minHeight: 34, paddingHorizontal: 12, backgroundColor: "#FFFFFF", borderRadius: 3, flexDirection: "row", alignItems: "center", gap: 8 },
+  actionText: { color: "#111111", fontSize: 9, fontWeight: "900", letterSpacing: 0.5 },
+  slideNumber: { position: "absolute", right: 16, top: 15, color: "#FFFFFF", fontSize: 9, fontWeight: "800", letterSpacing: 1 },
+  pagination: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, paddingTop: 2 },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: "#C9C9C9" },
+  activeDot: { width: 19, backgroundColor: "#111111" },
+});

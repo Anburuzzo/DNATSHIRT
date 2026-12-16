@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -16,21 +17,41 @@ import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
 
 import { loginUser } from "../../src/services/authService";
+import { openAdminDashboard } from "../../src/services/adminDashboardService";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  const passwordRef = useRef<TextInput>(null);
+
+  useEffect(() => {
+    const subscription = Keyboard.addListener("keyboardDidShow", () => {
+      if (passwordRef.current?.isFocused()) {
+        scrollRef.current?.scrollToEnd({ animated: true });
+      }
+    });
+    return () => subscription.remove();
+  }, []);
 
   const handleLogin = async () => {
+    if (loading) return;
     if (!email.trim() || !password) {
       Alert.alert("Details needed", "Enter your email and password.");
       return;
     }
     try {
+      Keyboard.dismiss();
       setLoading(true);
-      await loginUser(email.trim(), password);
+      const { user } = await loginUser(email.trim(), password);
       router.replace("/home");
+      try {
+        const token = await user.getIdTokenResult();
+        if (token.claims.admin === true) await openAdminDashboard(user);
+      } catch {
+        Alert.alert("Dashboard unavailable", "You are signed in. Try Admin Dashboard again from Profile.");
+      }
     } catch (error: any) {
       Alert.alert("Could not sign in", error?.message || "Check your details and try again.");
     } finally {
@@ -41,8 +62,8 @@ export default function Login() {
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Text style={styles.wordmark}>DNA TSHIRT</Text>
           <Text style={styles.eyebrow}>WELCOME BACK</Text>
           <Text style={styles.title}>SIGN IN.</Text>
@@ -53,6 +74,9 @@ export default function Login() {
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordRef.current?.focus()}
             placeholder="you@example.com"
             placeholderTextColor="#999999"
             value={email}
@@ -67,7 +91,13 @@ export default function Login() {
             </TouchableOpacity>
           </View>
           <TextInput
+            ref={passwordRef}
             autoComplete="password"
+            returnKeyType="go"
+            onFocus={() => {
+              if (Keyboard.isVisible()) scrollRef.current?.scrollToEnd({ animated: true });
+            }}
+            onSubmitEditing={() => void handleLogin()}
             placeholder="Enter your password"
             placeholderTextColor="#999999"
             secureTextEntry

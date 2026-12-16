@@ -25,7 +25,7 @@ export default function Cart() {
           {item.image ? <Image source={{ uri: item.image }} style={styles.image} /> : <View style={[styles.image, styles.imageFallback]}><Text style={styles.fallbackText}>DNA</Text></View>}
           <View style={styles.details}>
             <View style={styles.productHead}><Text style={styles.name} numberOfLines={2}>{item.name}</Text><TouchableOpacity onPress={() => removeItem(item.id, item.size)}><Text style={styles.remove}>REMOVE</Text></TouchableOpacity></View>
-            <Text style={styles.meta}>Size {item.size}</Text><Text style={styles.price}>₹{Number(item.price).toLocaleString("en-IN")}</Text>
+            <Text style={styles.meta}>Size {item.size}</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 9 }}><Text style={styles.price}>₹{Number(item.price).toLocaleString("en-IN")}</Text>{Number(item.originalPrice) > Number(item.price) && <Text style={{ color: "#737373", fontSize: 12, textDecorationLine: "line-through" }}>₹{Number(item.originalPrice).toLocaleString("en-IN")}</Text>}</View>
             <View style={styles.quantity}><TouchableOpacity style={styles.qtyButton} onPress={() => decreaseQuantity(item.id, item.size)}><Text style={styles.qtyText}>−</Text></TouchableOpacity><Text style={styles.qtyValue}>{item.quantity}</Text><TouchableOpacity style={styles.qtyButton} onPress={() => increaseQuantity(item.id, item.size)}><Text style={styles.qtyText}>+</Text></TouchableOpacity></View>
           </View>
         </View>

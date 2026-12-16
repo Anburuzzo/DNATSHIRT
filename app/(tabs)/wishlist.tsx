@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useEffect, useState } from "react";
 import {
   FlatList,
   StyleSheet,
@@ -11,11 +11,26 @@ import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AuthContext } from "../../src/context/AuthContext";
 import ProductCard from "../../src/components/ProductCard";
 import { WishlistContext } from "../../src/context/WishlistContext";
+import { watchAvailableProducts } from "../../src/services/productService";
 
 export default function Wishlist() {
+  const { user, accountType, loading: authLoading } = useContext(AuthContext);
+  const ownerId = accountType === "admin" ? user?.uid as string | undefined : undefined;
   const { wishlistItems } = useContext(WishlistContext);
+  const [availableIds, setAvailableIds] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    if (authLoading) return;
+    setAvailableIds(null);
+    return watchAvailableProducts((products) => {
+      setAvailableIds(new Set(products.map((product) => product.id)));
+    }, undefined, ownerId);
+  }, [authLoading, ownerId]);
+  const visibleWishlistItems = !authLoading && availableIds
+    ? wishlistItems.filter((item: { id: string }) => availableIds.has(item.id))
+    : [];
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
@@ -38,21 +53,21 @@ export default function Wishlist() {
           <Text style={styles.title}>WISHLIST</Text>
         </View>
         <View style={styles.countBadge}>
-          <Text style={styles.countText}>{wishlistItems.length}</Text>
+          <Text style={styles.countText}>{visibleWishlistItems.length}</Text>
         </View>
       </View>
       <Text style={styles.subtitle}>
-        {wishlistItems.length === 1
+        {visibleWishlistItems.length === 1
           ? "1 item saved for later"
-          : `${wishlistItems.length} items saved for later`}
+          : `${visibleWishlistItems.length} items saved for later`}
       </Text>
 
       <FlatList
-        data={wishlistItems}
+        data={visibleWishlistItems}
         numColumns={2}
         keyExtractor={(item) => item.id}
-        columnWrapperStyle={wishlistItems.length ? styles.columns : undefined}
-        contentContainerStyle={wishlistItems.length ? styles.listContent : styles.emptyListContent}
+        columnWrapperStyle={visibleWishlistItems.length ? styles.columns : undefined}
+        contentContainerStyle={visibleWishlistItems.length ? styles.listContent : styles.emptyListContent}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => <ProductCard item={item} />}
         ListEmptyComponent={

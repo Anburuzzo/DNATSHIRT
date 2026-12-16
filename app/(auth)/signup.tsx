@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -18,7 +19,6 @@ import { router } from "expo-router";
 import { signupUser } from "../../src/services/authService";
 import { logoutUser } from "../../src/services/authService";
 import { AccountType } from "../../src/config/accountRoles";
-import { isApprovedAdminEmail } from "../../src/config/accountRoles";
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -26,36 +26,50 @@ export default function Signup() {
   const [loading, setLoading] = useState(false);
   const [accountType, setAccountType] = useState<AccountType>("customer");
 
+  const scrollRef = useRef<ScrollView>(null);
+  const passwordRef = useRef<TextInput>(null);
+
+  useEffect(() => {
+    const subscription = Keyboard.addListener("keyboardDidShow", () => {
+      if (passwordRef.current?.isFocused()) {
+        scrollRef.current?.scrollToEnd({ animated: true });
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
   const handleSignup = async () => {
+    if (loading) return;
     if (!email.trim() || password.length < 6) {
       Alert.alert("Check your details", "Enter an email and a password with at least 6 characters.");
       return;
     }
     try {
+      Keyboard.dismiss();
       setLoading(true);
       const signupResult = await signupUser(email.trim(), password, accountType);
       if (accountType === "admin") {
         await logoutUser();
-        const isOwnerAccount = isApprovedAdminEmail(email);
-        const requestUnavailable = !signupResult.adminRequestSubmitted && !isOwnerAccount;
-        Alert.alert(
-          isOwnerAccount
-            ? "Admin account ready"
-            : requestUnavailable
-              ? "Account created; request not sent"
-              : "Admin request submitted",
-          isOwnerAccount
-            ? "Store Admin is enabled for this approved email. Sign in with this email to open it."
-            : requestUnavailable
-              ? "Your account is created and the verification email was sent, but the admin request service is not deployed yet. After deployment, sign in and tap Request admin access on your Profile."
-              : "Verify your email. Store admin access will appear after an admin approves your request.",
-          [{ text: "OK", onPress: () => router.replace("/login") }],
-        );
+        const request = signupResult.adminRequest;
+        const message = !request
+          ? "Sign in and tap Request admin access in Profile to send the request."
+          : request.status === "approved"
+            ? "Sign in to open Store Admin."
+            : request.verificationEmailSent
+              ? "Verify your email using the link we sent. Then use Profile → Request admin access to upload your documents."
+              : request.verificationEmailNeeded
+                ? "Your request is saved. Open Profile to resend the verification email."
+                : "Sign in and open Profile → Request admin access to upload your documents.";
+        Alert.alert("Account created", message, [{ text: "OK", onPress: () => router.replace("/login") }]);
         return;
       }
       router.replace("/home");
     } catch (error: any) {
-      Alert.alert("Could not create account", error?.message || "Please try again.");
+      if (error?.code === "auth/email-already-in-use") {
+        Alert.alert("Account already exists", "Sign in with this email, then request admin access from Profile.", [{ text: "Sign in", onPress: () => router.replace("/login") }]);
+      } else {
+        Alert.alert("Could not create account", error?.message || "Please try again.");
+      }
     } finally {
       setLoading(false);
     }
@@ -64,8 +78,8 @@ export default function Signup() {
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <Text style={styles.wordmark}>DNA TSHIRT</Text>
           <Text style={styles.eyebrow}>JOIN THE MOVEMENT</Text>
           <Text style={styles.title}>CREATE ACCOUNT.</Text>
@@ -99,6 +113,9 @@ export default function Signup() {
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordRef.current?.focus()}
             placeholder="you@example.com"
             placeholderTextColor="#999999"
             value={email}
@@ -107,7 +124,13 @@ export default function Signup() {
           />
           <Text style={styles.label}>PASSWORD</Text>
           <TextInput
+            ref={passwordRef}
             autoComplete="new-password"
+            returnKeyType="go"
+            onFocus={() => {
+              if (Keyboard.isVisible()) scrollRef.current?.scrollToEnd({ animated: true });
+            }}
+            onSubmitEditing={() => void handleSignup()}
             placeholder="At least 6 characters"
             placeholderTextColor="#999999"
             secureTextEntry

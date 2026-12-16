@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -14,37 +15,57 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 
+import { AuthContext } from "../../src/context/AuthContext";
 import BannerSlider from "../../src/components/BannerSlider";
 import ProductCard from "../../src/components/ProductCard";
-import { getProducts } from "../../src/services/productService";
+import { getAvailableProducts, watchAvailableProducts } from "../../src/services/productService";
 import { uploadImage } from "../../src/services/cloudinary";
 import BottomNavigation from "../../src/components/BottomNavigation";
 import { PRODUCT_CATEGORIES } from "../../src/constants/productCategories";
-type Product = {
-  id: string;
-  name?: string;
-  category?: string;
-  price?: number;
-  image?: string;
-};
+import { PRODUCT_SIZES, type Product, type ProductSize } from "../../src/types/Product";
+type PriceRange = "any" | "under500" | "500to999" | "1000plus";
+const PRICE_RANGES: { label: string; value: PriceRange }[] = [
+  { label: "Any price", value: "any" },
+  { label: "Under ₹500", value: "under500" },
+  { label: "₹500–₹999", value: "500to999" },
+  { label: "₹1,000+", value: "1000plus" },
+];
 
 const categories = ["All", ...PRODUCT_CATEGORIES];
 
 export default function Home() {
+  const { user, accountType, loading: authLoading } = useContext(AuthContext);
+  const ownerId = accountType === "admin" ? user?.uid as string | undefined : undefined;
+  const listRef = useRef<FlatList<Product> | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [catalogOffset, setCatalogOffset] = useState(0);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [selectedSize, setSelectedSize] = useState<ProductSize | null>(null);
+  const [priceRange, setPriceRange] = useState<PriceRange>("any");
+  const [offersOnly, setOffersOnly] = useState(false);
+  const [sort, setSort] = useState<"Default" | "Price low to high" | "Price high to low">("Default");
 
   useEffect(() => {
-    loadProducts();
-  }, []);
+    if (authLoading) return;
+    const unsubscribe = watchAvailableProducts((data) => {
+      setProducts(data as Product[]);
+      setLoading(false);
+    }, () => {
+      setProducts([]);
+      setLoading(false);
+    }, ownerId);
+    return unsubscribe;
+  }, [authLoading, ownerId]);
 
   const loadProducts = async (isRefresh = false) => {
     try {
+      if (authLoading) return;
       if (isRefresh) setRefreshing(true);
-      const data = await getProducts();
+      const data = await getAvailableProducts(ownerId);
       setProducts(data as Product[]);
     } catch {
       if (!isRefresh) setProducts([]);
@@ -56,18 +77,27 @@ export default function Home() {
 
   const filteredProducts = useMemo(() => {
     const searchTerm = search.trim().toLowerCase();
-
-    return products.filter((item) => {
+    if (authLoading) return [];
+    const matches = products.filter((item) => {
+      if (ownerId && item.ownerId !== ownerId) return false;
       const name = item.name?.toLowerCase() ?? "";
       const category = item.category?.toLowerCase() ?? name;
+      const price = Number(item.price || 0);
+      const originalPrice = Number(item.originalPrice ?? item.price ?? 0);
       const matchSearch = searchTerm.length === 0 || name.includes(searchTerm);
-      const matchCategory =
-        selectedCategory === "All" ||
-        category.includes(selectedCategory.toLowerCase());
-
-      return matchSearch && matchCategory;
+      const matchCategory = selectedCategory === "All" || category.includes(selectedCategory.toLowerCase());
+      const matchSize = selectedSize === null || Number(item.stockBySize?.[selectedSize] ?? 0) > 0;
+      const matchPrice = priceRange === "any"
+        || (priceRange === "under500" && price < 500)
+        || (priceRange === "500to999" && price >= 500 && price < 1000)
+        || (priceRange === "1000plus" && price >= 1000);
+      const matchOffer = !offersOnly || originalPrice > price;
+      return matchSearch && matchCategory && matchSize && matchPrice && matchOffer;
     });
-  }, [products, search, selectedCategory]);
+    if (sort === "Default") return matches;
+    const direction = sort === "Price low to high" ? 1 : -1;
+    return matches.sort((a, b) => direction * (Number(a.price) - Number(b.price)));
+  }, [products, search, selectedCategory, selectedSize, priceRange, offersOnly, authLoading, ownerId, sort]);
 
   const renderHeader = () => (
     <View style={styles.headerContent}>
@@ -106,11 +136,27 @@ export default function Home() {
         )}
       </View>
 
-      <BannerSlider />
+      <BannerSlider
+        onSelectCategory={(category) => {
+          setSelectedCategory(category);
+          setSearch("");
+          setSelectedSize(null);
+          setPriceRange("any");
+          setOffersOnly(false);
+          requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: catalogOffset, animated: true }));
+        }}
+      />
 
-      <View style={styles.sectionHeader}>
+      <View style={styles.sectionHeader} onLayout={(event) => setCatalogOffset(event.nativeEvent.layout.y + 16)}>
         <Text style={styles.sectionTitle}>Trending Products</Text>
-        <Text style={styles.productCount}>{filteredProducts.length} items</Text>
+        <View style={styles.sectionActions}>
+          <Text style={styles.productCount}>{filteredProducts.length} items</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Filter products" style={styles.filterButton} onPress={() => setFilterOpen(true)}>
+            <Ionicons name="options-outline" size={16} color="#111827" />
+            <Text style={styles.filterButtonText}>Filter</Text>
+            {(selectedSize || priceRange !== "any" || offersOnly) && <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{Number(Boolean(selectedSize)) + Number(priceRange !== "any") + Number(offersOnly)}</Text></View>}
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
@@ -156,6 +202,7 @@ export default function Home() {
         </View>
       ) : (
         <FlatList
+          ref={listRef}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -192,6 +239,43 @@ export default function Home() {
         />
       )}
 
+      <Modal visible={filterOpen} transparent animationType="slide" onRequestClose={() => setFilterOpen(false)}>
+        <View style={styles.filterBackdrop}>
+          <Pressable accessibilityLabel="Close filters" style={styles.backdropDismiss} onPress={() => setFilterOpen(false)} />
+          <View style={styles.filterSheet}>
+            <View style={styles.filterTitleRow}>
+              <View><Text style={styles.filterTitle}>Filter products</Text><Text style={styles.filterSubtitle}>Choose size, price and offers</Text></View>
+              <Pressable accessibilityLabel="Close filters" hitSlop={10} onPress={() => setFilterOpen(false)}><Ionicons name="close" size={24} color="#111827" /></Pressable>
+            </View>
+            <ScrollView style={styles.filterContent} showsVerticalScrollIndicator={false}>
+            <Text style={styles.filterSectionTitle}>SORT BY</Text>
+            <View style={styles.filterOptions}>
+              {(["Default", "Price low to high", "Price high to low"] as const).map((option) => (
+                <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: sort === option }} onPress={() => setSort(option)} style={[styles.filterChip, sort === option && styles.filterChipSelected]}>
+                  <Text style={[styles.filterChipText, sort === option && styles.filterChipTextSelected]}>{option}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text style={styles.filterSectionTitle}>SIZE</Text>
+            <View style={styles.filterOptions}>
+              <Pressable onPress={() => setSelectedSize(null)} style={[styles.filterChip, selectedSize === null && styles.filterChipSelected]}><Text style={[styles.filterChipText, selectedSize === null && styles.filterChipTextSelected]}>Any size</Text></Pressable>
+              {PRODUCT_SIZES.map((size) => <Pressable key={size} onPress={() => setSelectedSize(selectedSize === size ? null : size)} style={[styles.filterChip, selectedSize === size && styles.filterChipSelected]}><Text style={[styles.filterChipText, selectedSize === size && styles.filterChipTextSelected]}>{size}</Text></Pressable>)}
+            </View>
+            <Text style={styles.filterSectionTitle}>PRICE</Text>
+            <View style={styles.filterOptions}>{PRICE_RANGES.map((range) => <Pressable key={range.value} onPress={() => setPriceRange(range.value)} style={[styles.filterChip, priceRange === range.value && styles.filterChipSelected]}><Text style={[styles.filterChipText, priceRange === range.value && styles.filterChipTextSelected]}>{range.label}</Text></Pressable>)}</View>
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: offersOnly }} onPress={() => setOffersOnly((value) => !value)} style={styles.offerToggle}>
+              <View style={[styles.offerCheck, offersOnly && styles.offerCheckSelected]}>{offersOnly && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}</View>
+              <View style={styles.offerCopy}><Text style={styles.offerTitle}>Offers only</Text><Text style={styles.offerHint}>Show products with a reduced price</Text></View>
+              <Ionicons name="pricetag-outline" size={19} color="#111827" />
+            </Pressable>
+            </ScrollView>
+            <View style={styles.filterFooter}>
+              <Pressable onPress={() => { setSelectedSize(null); setPriceRange("any"); setOffersOnly(false); setSort("Default"); }} style={styles.clearFilters}><Text style={styles.clearFiltersText}>Clear all</Text></Pressable>
+              <Pressable onPress={() => { setFilterOpen(false); requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: catalogOffset, animated: true })); }} style={styles.applyFilters}><Text style={styles.applyFiltersText}>Show {filteredProducts.length} products</Text></Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <BottomNavigation />
 
     </SafeAreaView>
@@ -268,6 +352,35 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
 
+  sectionActions: { flexDirection: "row", alignItems: "center", gap: 10 },
+  filterButton: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 18, paddingHorizontal: 11, backgroundColor: "#FFFFFF" },
+  filterButtonText: { color: "#111827", fontSize: 12, fontWeight: "700" },
+  filterBadge: { minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, backgroundColor: "#111827" },
+  filterBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
+  filterBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(15,23,42,0.48)" },
+  backdropDismiss: { ...StyleSheet.absoluteFillObject },
+  filterSheet: { maxHeight: "86%", borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingTop: 22, paddingBottom: 28 },
+  filterTitleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 22 },
+  filterContent: { flexShrink: 1 },
+  filterTitle: { color: "#111827", fontSize: 21, fontWeight: "800" },
+  filterSubtitle: { color: "#6B7280", fontSize: 13, marginTop: 4 },
+  filterSectionTitle: { color: "#6B7280", fontSize: 11, fontWeight: "800", letterSpacing: 1.2, marginBottom: 10, marginTop: 4 },
+  filterOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 18 },
+  filterChip: { minHeight: 38, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 20, paddingHorizontal: 14, backgroundColor: "#FFFFFF" },
+  filterChipSelected: { borderColor: "#111827", backgroundColor: "#111827" },
+  filterChipText: { color: "#374151", fontSize: 13, fontWeight: "600" },
+  filterChipTextSelected: { color: "#FFFFFF" },
+  offerToggle: { minHeight: 66, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 14, paddingHorizontal: 14, marginTop: 2 },
+  offerCheck: { width: 21, height: 21, borderWidth: 1, borderColor: "#9CA3AF", borderRadius: 6, alignItems: "center", justifyContent: "center" },
+  offerCheckSelected: { borderColor: "#111827", backgroundColor: "#111827" },
+  offerCopy: { flex: 1 },
+  offerTitle: { color: "#111827", fontSize: 14, fontWeight: "700" },
+  offerHint: { color: "#6B7280", fontSize: 12, marginTop: 3 },
+  filterFooter: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 22 },
+  clearFilters: { minHeight: 50, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+  clearFiltersText: { color: "#4B5563", fontSize: 14, fontWeight: "700" },
+  applyFilters: { flex: 1, minHeight: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#111827", borderRadius: 14 },
+  applyFiltersText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   sectionHeader: {
     alignItems: "center",
     flexDirection: "row",

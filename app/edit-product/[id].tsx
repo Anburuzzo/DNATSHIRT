@@ -38,6 +38,7 @@ export default function EditProduct() {
   const [uploading, setUploading] = useState(false);
 
   const [name, setName] = useState("");
+  const [originalPrice, setOriginalPrice] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
@@ -46,6 +47,7 @@ export default function EditProduct() {
   const [images, setImages] = useState<string[]>([]);
 
   const [stockBySize, setStockBySize] = useState<Record<ProductSize, string>>({
+    XS: "0",
     S: "0",
     M: "0",
     L: "0",
@@ -78,6 +80,7 @@ export default function EditProduct() {
       }
 
       setName(product.name || "");
+      setOriginalPrice(String(product.originalPrice ?? product.price ?? ""));
       setPrice(String(product.price ?? ""));
       setCategory(product.category || "");
       setDescription(product.description || "");
@@ -100,6 +103,7 @@ export default function EditProduct() {
 
       if (existingSizes) {
         setStockBySize({
+          XS: String(existingSizes.XS ?? 0),
           S: String(existingSizes.S ?? 0),
           M: String(existingSizes.M ?? 0),
           L: String(existingSizes.L ?? 0),
@@ -227,6 +231,7 @@ export default function EditProduct() {
   const handleUpdate = async () => {
     if (
       !name.trim() ||
+      !originalPrice.trim() ||
       !price.trim() ||
       !category.trim() ||
       images.length === 0
@@ -235,14 +240,21 @@ export default function EditProduct() {
       return;
     }
 
+    const originalPriceValue = Number(originalPrice);
     const priceValue = Number(price);
 
-    if (!Number.isFinite(priceValue) || priceValue <= 0) {
-      Alert.alert("Invalid Price", "Enter a valid product price.");
+    if (!Number.isFinite(originalPriceValue) || originalPriceValue <= 0 || !Number.isFinite(priceValue) || priceValue <= 0) {
+      Alert.alert("Invalid Price", "Enter valid actual and offer prices.");
+      return;
+    }
+
+    if (priceValue > originalPriceValue) {
+      Alert.alert("Invalid Offer", "Offer price must be less than or equal to the actual price.");
       return;
     }
 
     const formattedStock = {
+      XS: Number(stockBySize.XS || 0),
       S: Number(stockBySize.S || 0),
       M: Number(stockBySize.M || 0),
       L: Number(stockBySize.L || 0),
@@ -261,6 +273,7 @@ export default function EditProduct() {
 
       await updateProduct(productId!, {
         name: name.trim(),
+        originalPrice: originalPriceValue,
         price: priceValue,
         category: category.trim(),
         description: description.trim(),
@@ -307,12 +320,15 @@ export default function EditProduct() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.title}>Edit Product 👕</Text>
+        <Text style={styles.eyebrow}>DNATSHIRT · STORE</Text>
+        <Text style={styles.title}>Edit product</Text>
+        <Text style={styles.subtitle}>Update the details for your product.</Text>
 
         {/* MULTIPLE IMAGE PREVIEW */}
-        <Text style={styles.stockTitle}>
-          Product Images ({images.length}/{MAX_IMAGES})
-        </Text>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Product images</Text>
+          <Text style={styles.sectionMeta}>{images.length}/{MAX_IMAGES}</Text>
+        </View>
 
         <ScrollView
           horizontal
@@ -348,10 +364,14 @@ export default function EditProduct() {
           disabled={uploading || updating || images.length >= MAX_IMAGES}
         >
           <Text style={styles.uploadText}>
-            {uploading ? "Uploading..." : "📷 Add Front / Back / Side Images"}
+            {uploading ? "UPLOADING IMAGES…" : "+  ADD PRODUCT IMAGES"}
           </Text>
         </TouchableOpacity>
 
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Product details</Text>
+        </View>
+        <Text style={styles.fieldLabel}>PRODUCT NAME</Text>
         <TextInput
           value={name}
           onChangeText={setName}
@@ -359,14 +379,30 @@ export default function EditProduct() {
           style={styles.input}
         />
 
-        <TextInput
-          value={price}
-          onChangeText={setPrice}
-          placeholder="Price"
-          keyboardType="numeric"
-          style={styles.input}
-        />
+        <View style={styles.priceRow}>
+          <View style={styles.priceField}>
+            <Text style={styles.fieldLabel}>ACTUAL PRICE</Text>
+            <TextInput
+              value={originalPrice}
+              onChangeText={setOriginalPrice}
+              placeholder="₹ 0"
+              keyboardType="numeric"
+              style={styles.input}
+            />
+          </View>
+          <View style={styles.priceField}>
+            <Text style={styles.fieldLabel}>OFFER PRICE</Text>
+            <TextInput
+              value={price}
+              onChangeText={setPrice}
+              placeholder="₹ 0"
+              keyboardType="numeric"
+              style={styles.input}
+            />
+          </View>
+        </View>
 
+        <Text style={styles.fieldLabel}>CATEGORY</Text>
         <TextInput
           value={category}
           onChangeText={setCategory}
@@ -374,6 +410,7 @@ export default function EditProduct() {
           style={styles.input}
         />
 
+        <Text style={styles.fieldLabel}>DESCRIPTION</Text>
         <TextInput
           placeholder="Product Description"
           value={description}
@@ -384,7 +421,10 @@ export default function EditProduct() {
         />
 
         <View style={styles.stockContainer}>
-          <Text style={styles.stockTitle}>📦 Size-wise Stock</Text>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Size-wise stock</Text>
+            <Text style={styles.sectionMeta}>{totalStock} units</Text>
+          </View>
 
           {legacyStock > 0 && (
             <View style={styles.notice}>
@@ -410,22 +450,23 @@ export default function EditProduct() {
             </View>
           ))}
 
-          <Text style={styles.totalStock}>Total Stock: {totalStock}</Text>
+          <View style={styles.stockSummary}>
+            <Text style={styles.stockSummaryLabel}>TOTAL INVENTORY</Text>
+            <Text style={styles.totalStock}>{totalStock} UNITS</Text>
+          </View>
         </View>
       </ScrollView>
 
-      <TouchableOpacity
-        style={[
-          styles.updateButton,
-          (updating || uploading) && styles.disabledButton,
-        ]}
-        disabled={updating || uploading}
-        onPress={handleUpdate}
-      >
-        <Text style={styles.updateText}>
-          {updating ? "⏳ Updating..." : "💾 Update Product"}
-        </Text>
-      </TouchableOpacity>
+      <View style={styles.footer}>
+        <TouchableOpacity
+          style={[styles.updateButton, (updating || uploading) && styles.disabledButton]}
+          disabled={updating || uploading}
+          onPress={handleUpdate}
+          activeOpacity={0.85}
+        >
+          <Text style={styles.updateText}>{updating ? "SAVING CHANGES…" : "SAVE PRODUCT CHANGES"}</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -433,12 +474,13 @@ export default function EditProduct() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8F9FA",
-    padding: 20,
+    backgroundColor: "#FFFFFF",
   },
 
   content: {
-    paddingBottom: 110,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 130,
   },
 
   center: {
@@ -449,46 +491,53 @@ const styles = StyleSheet.create({
 
   loadingText: {
     marginTop: 12,
-    color: "#6B7280",
+    color: "#737373",
   },
 
+  eyebrow: { color: "#737373", fontSize: 10, fontWeight: "800", letterSpacing: 1.8 },
   title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 20,
-    color: "#111827",
+    fontSize: 32,
+    fontWeight: "900",
+    letterSpacing: -1.2,
+    marginTop: 7,
+    color: "#111111",
   },
+  subtitle: { color: "#737373", fontSize: 14, marginTop: 5, marginBottom: 25 },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8, marginBottom: 13 },
+  sectionTitle: { color: "#111111", fontSize: 18, fontWeight: "800", letterSpacing: -0.3 },
+  sectionMeta: { color: "#737373", fontSize: 12, fontWeight: "700" },
 
   imageList: {
-    marginBottom: 15,
+    marginBottom: 5,
   },
 
   imageCard: {
-    width: 145,
+    width: 148,
     marginRight: 12,
   },
 
   image: {
-    width: 145,
-    height: 180,
-    borderRadius: 14,
-    backgroundColor: "#E5E7EB",
+    width: 148,
+    height: 184,
+    borderRadius: 5,
+    backgroundColor: "#F5F5F5",
   },
 
   imageLabel: {
     textAlign: "center",
     marginTop: 7,
     fontSize: 11,
-    fontWeight: "bold",
-    color: "#111827",
+    fontWeight: "800",
+    letterSpacing: 0.7,
+    color: "#737373",
   },
 
   removeButton: {
     position: "absolute",
     top: 7,
     right: 7,
-    width: 28,
-    height: 28,
+    width: 25,
+    height: 25,
     borderRadius: 20,
     backgroundColor: "#EF4444",
     alignItems: "center",
@@ -504,34 +553,41 @@ const styles = StyleSheet.create({
 
   input: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 15,
-    marginBottom: 15,
+    borderRadius: 4,
+    paddingHorizontal: 14,
+    height: 54,
+    marginBottom: 17,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
-    fontSize: 16,
+    borderColor: "#D6D6D6",
+    fontSize: 15,
+    color: "#111111",
+    fontWeight: "600",
   },
+  fieldLabel: { color: "#555555", fontSize: 10, fontWeight: "800", letterSpacing: 1.1, marginBottom: 8 },
+  priceRow: { flexDirection: "row", gap: 12 },
+  priceField: { flex: 1 },
 
   description: {
-    height: 100,
+    height: 112,
     textAlignVertical: "top",
   },
 
   stockContainer: {
-    marginBottom: 20,
+    marginTop: 6,
+    marginBottom: 18,
   },
 
   stockTitle: {
     fontSize: 19,
     fontWeight: "700",
     marginBottom: 15,
-    color: "#111827",
+    color: "#111111",
   },
 
   notice: {
     backgroundColor: "#FEF3C7",
     padding: 12,
-    borderRadius: 10,
+    borderRadius: 4,
     marginBottom: 15,
   },
 
@@ -547,53 +603,53 @@ const styles = StyleSheet.create({
   },
 
   sizeLabel: {
-    width: 65,
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#111827",
+    width: 54,
+    fontSize: 13,
+    fontWeight: "800",
+    color: "#111111",
   },
 
   stockInput: {
     flex: 1,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#D1D5DB",
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 16,
+    borderColor: "#D6D6D6",
+    borderRadius: 4,
+    paddingHorizontal: 14,
+    height: 50,
+    fontSize: 15,
+    color: "#111111",
   },
 
   totalStock: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#111827",
-    marginTop: 10,
+    fontSize: 12,
+    fontWeight: "800",
+    color: "#111111",
   },
 
   uploadButton: {
-    backgroundColor: "#111827",
-    padding: 15,
-    borderRadius: 12,
-    marginBottom: 20,
+    backgroundColor: "#111111",
+    height: 50,
+    justifyContent: "center",
+    borderRadius: 4,
+    marginBottom: 28,
   },
 
   uploadText: {
     color: "#FFFFFF",
     textAlign: "center",
-    fontWeight: "bold",
-    fontSize: 15,
+    fontWeight: "800",
+    fontSize: 11,
+    letterSpacing: 1,
   },
 
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 22, backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#EEEEEE" },
   updateButton: {
-    position: "absolute",
-    left: 20,
-    right: 20,
-    bottom: 20,
-    backgroundColor: "#111827",
-    padding: 18,
-    borderRadius: 18,
+    backgroundColor: "#111111",
+    height: 56,
+    borderRadius: 4,
     alignItems: "center",
-    elevation: 10,
+    justifyContent: "center",
   },
 
   disabledButton: {
@@ -603,7 +659,10 @@ const styles = StyleSheet.create({
   updateText: {
     color: "#fff",
     textAlign: "center",
-    fontWeight: "bold",
-    fontSize: 17,
+    fontWeight: "900",
+    fontSize: 12,
+    letterSpacing: 1.1,
   },
+  stockSummary: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderColor: "#E5E5E5", paddingTop: 15, marginTop: 5 },
+  stockSummaryLabel: { color: "#737373", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
 });

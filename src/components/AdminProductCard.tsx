@@ -15,7 +15,7 @@ type Props = {
   onDelete: () => void;
 };
 
-const SIZES = ["S", "M", "L", "XL", "XXL", "XXXL"];
+const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
 
 export default function AdminProductCard({
   item,
@@ -41,9 +41,12 @@ export default function AdminProductCard({
         />
 
         <View style={styles.priceTag}>
-          <Text style={styles.priceText}>
-            ₹{item.price}
-          </Text>
+          <View style={styles.priceTagContent}>
+            <Text style={styles.priceText}>₹{Number(item.price).toLocaleString("en-IN")}</Text>
+            {Number(item.originalPrice) > Number(item.price) && (
+              <Text style={styles.originalPriceText}>₹{Number(item.originalPrice).toLocaleString("en-IN")}</Text>
+            )}
+          </View>
         </View>
       </View>
 
@@ -191,6 +194,8 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     fontSize: 13,
   },
+  priceTagContent: { alignItems: "flex-end" },
+  originalPriceText: { color: "#D1D5DB", fontSize: 10, textDecorationLine: "line-through", marginTop: 1 },
 
   name: {
     color: "#111827",
