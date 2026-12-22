@@ -3,7 +3,9 @@ import React, { useState } from "react";
 import {
   Alert,
   Image,
-  Modal,
+  KeyboardAvoidingView,
+  Platform,
+  useWindowDimensions,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,6 +14,7 @@ import {
   View,
 } from "react-native";
 
+import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 
 import { router } from "expo-router";
@@ -31,7 +34,6 @@ export default function AddProduct() {
   const [originalPrice, setOriginalPrice] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
-  const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [description, setDescription] = useState("");
 
   const [images, setImages] = useState<string[]>([]);
@@ -39,13 +41,13 @@ export default function AddProduct() {
   const [saving, setSaving] = useState(false);
 
   const [stockBySize, setStockBySize] = useState<Record<ProductSize, string>>({
-    XS: "0",
-    S: "0",
-    M: "0",
-    L: "0",
-    XL: "0",
-    XXL: "0",
-    XXXL: "0",
+    XS: "",
+    S: "",
+    M: "",
+    L: "",
+    XL: "",
+    XXL: "",
+    XXXL: "",
   });
 
   const updateSizeStock = (size: ProductSize, value: string) => {
@@ -170,13 +172,21 @@ export default function AddProduct() {
     const originalPriceValue = Number(originalPrice);
     const priceValue = Number(price);
 
-    if (!Number.isFinite(originalPriceValue) || originalPriceValue <= 0 || !Number.isFinite(priceValue) || priceValue <= 0) {
+    if (
+      !Number.isFinite(originalPriceValue) ||
+      originalPriceValue <= 0 ||
+      !Number.isFinite(priceValue) ||
+      priceValue <= 0
+    ) {
       Alert.alert("Invalid Price", "Enter valid actual and offer prices.");
       return;
     }
 
     if (priceValue > originalPriceValue) {
-      Alert.alert("Invalid Offer", "Offer price must be less than or equal to the actual price.");
+      Alert.alert(
+        "Invalid Offer",
+        "Offer price must be less than or equal to the actual price.",
+      );
       return;
     }
 
@@ -235,342 +245,310 @@ export default function AddProduct() {
     }
   };
 
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width / fontScale < 350 || width < 350;
+  const busy = saving || uploading;
+  const total = Object.values(stockBySize).reduce(
+    (sum, n) => sum + Number(n),
+    0,
+  );
+  const actual = Number(originalPrice),
+    offer = Number(price);
+  const discount =
+    Number.isFinite(actual) && offer > 0 && actual > offer
+      ? Math.min(99, Math.floor(((actual - offer) * 100) / actual))
+      : 0;
+  const field = {
+    editable: !saving,
+    placeholderTextColor: "#737780",
+    style: s.field,
+  };
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-    >
-      <Text style={styles.title}>Add Product 👕</Text>
-
-      <TextInput
-        placeholder="Product Name"
-        value={name}
-        onChangeText={setName}
-        style={styles.input}
-      />
-
-      <TextInput
-        placeholder="Actual Price"
-        value={originalPrice}
-        onChangeText={setOriginalPrice}
-        keyboardType="numeric"
-        style={styles.input}
-      />
-
-      <TextInput
-        placeholder="Offer Price"
-        value={price}
-        onChangeText={setPrice}
-        keyboardType="numeric"
-        style={styles.input}
-      />
-
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={category ? `Category: ${category}` : "Choose product category"}
-        style={styles.categoryInput}
-        onPress={() => setCategoryPickerOpen(true)}
+    <SafeAreaView style={s.page}>
+      <KeyboardAvoidingView
+        style={s.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <Text style={[styles.categoryValue, !category && styles.categoryPlaceholder]}>
-          {category || "Select Category"}
-        </Text>
-        <Ionicons name="chevron-down" size={19} color="#737373" />
-      </TouchableOpacity>
-
-      <Modal
-        visible={categoryPickerOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setCategoryPickerOpen(false)}
-      >
-        <View style={styles.modalBackdrop}>
+        <View style={s.bar}>
           <TouchableOpacity
-            accessibilityLabel="Close category menu"
-            activeOpacity={1}
-            style={StyleSheet.absoluteFillObject}
-            onPress={() => setCategoryPickerOpen(false)}
-          />
-          <View style={styles.categorySheet}>
-            <Text style={styles.categorySheetEyebrow}>PRODUCT DETAILS</Text>
-            <Text style={styles.categorySheetTitle}>Choose a category</Text>
-            {PRODUCT_CATEGORIES.map((option) => (
-              <TouchableOpacity
-                key={option}
-                style={styles.categoryOption}
-                onPress={() => {
-                  setCategory(option);
-                  setCategoryPickerOpen(false);
-                }}
+            accessibilityLabel="Back"
+            accessibilityRole="button"
+            disabled={busy}
+            style={s.back}
+            onPress={() => router.back()}
+          >
+            <Ionicons name="arrow-back" size={23} />
+          </TouchableOpacity>
+          <Text style={s.title}>Add product</Text>
+        </View>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={s.body}
+        >
+          <View style={s.card}>
+            <View style={s.row}>
+              <Text style={s.heading}>Product images</Text>
+              <Text style={s.note}>
+                {images.length} / {MAX_IMAGES}
+              </Text>
+            </View>
+            {images.length > 0 && (
+              <ScrollView
+                horizontal
+                contentContainerStyle={{ gap: 10 }}
+                showsHorizontalScrollIndicator={false}
               >
-                <Text style={styles.categoryOptionText}>{option}</Text>
-                {category === option && <Ionicons name="checkmark" size={20} color="#111111" />}
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-      </Modal>
-
-      <Text style={styles.sectionTitle}>Size-wise Stock</Text>
-
-      {PRODUCT_SIZES.map((size) => (
-        <View key={size} style={styles.stockRow}>
-          <Text style={styles.sizeLabel}>{size}</Text>
-
-          <TextInput
-            placeholder="Enter quantity"
-            value={stockBySize[size]}
-            onChangeText={(value) => updateSizeStock(size, value)}
-            keyboardType="number-pad"
-            style={styles.stockInput}
-          />
-        </View>
-      ))}
-
-      <Text style={styles.totalStock}>
-        Total Stock:{" "}
-        {Object.values(stockBySize).reduce(
-          (total, value) => total + Number(value || 0),
-          0,
-        )}
-      </Text>
-
-      <TextInput
-        placeholder="Description"
-        value={description}
-        onChangeText={setDescription}
-        multiline
-        numberOfLines={3}
-        style={[styles.input, styles.description]}
-      />
-
-      {/* MULTIPLE IMAGE UPLOAD */}
-      <Text style={styles.sectionTitle}>Product Images</Text>
-
-      <Text style={styles.helperText}>
-        Upload Front, Back and Side images (Maximum 5)
-      </Text>
-
-      <TouchableOpacity
-        style={styles.uploadButton}
-        onPress={pickImages}
-        disabled={uploading || images.length >= MAX_IMAGES}
-      >
-        <Text style={styles.uploadText}>
-          {uploading ? "Uploading Images..." : "📷 Select Multiple Images"}
-        </Text>
-      </TouchableOpacity>
-
-      {/* IMAGE PREVIEWS */}
-      {images.length > 0 && (
-        <>
-          <Text style={styles.previewTitle}>
-            Uploaded Images ({images.length}/{MAX_IMAGES})
-          </Text>
-
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {images.map((image, index) => (
-              <View key={`${image}-${index}`} style={styles.imageCard}>
-                <Image source={{ uri: image }} style={styles.preview} />
-
-                <Text style={styles.imageName}>
-                  {index === 0
-                    ? "FRONT / MAIN"
-                    : index === 1
-                      ? "BACK"
-                      : `VIEW ${index + 1}`}
+                {images.map((uri, i) => (
+                  <View key={uri + i}>
+                    <Image source={{ uri }} style={s.photo} />
+                    {i === 0 && <Text style={s.cover}>Cover</Text>}
+                    <TouchableOpacity
+                      disabled={busy}
+                      accessibilityLabel={"Remove image " + (i + 1)}
+                      accessibilityRole="button"
+                      onPress={() => removeImage(i)}
+                      style={s.remove}
+                    >
+                      <Ionicons
+                        name="close-circle"
+                        color="#111"
+                        size={24}
+                        style={{ backgroundColor: "white", borderRadius: 12 }}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+            {images.length < MAX_IMAGES && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={pickImages}
+                style={s.upload}
+              >
+                <Ionicons name="images-outline" size={22} />
+                <Text style={s.label}>
+                  {uploading ? "Uploading…" : "Add photos"}
                 </Text>
-
+              </TouchableOpacity>
+            )}
+            <Text style={s.note}>The first photo is the cover.</Text>
+          </View>
+          <View style={s.card}>
+            <Text style={s.heading}>Product details</Text>
+            <Text style={s.label}>Product name</Text>
+            <TextInput
+              {...field}
+              accessibilityLabel="Product name"
+              placeholder="Classic cotton tee"
+              value={name}
+              onChangeText={setName}
+            />
+            <Text style={s.label}>Category</Text>
+            <View style={s.wrap}>
+              {PRODUCT_CATEGORIES.map((option) => (
                 <TouchableOpacity
-                  style={styles.removeButton}
-                  onPress={() => removeImage(index)}
-                  disabled={uploading || saving}
+                  key={option}
+                  disabled={saving}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: category === option }}
+                  onPress={() => setCategory(option)}
+                  style={[s.chip, category === option && s.dark]}
                 >
-                  <Text style={styles.removeText}>×</Text>
+                  <Text style={[s.label, category === option && s.white]}>
+                    {option}
+                  </Text>
                 </TouchableOpacity>
-              </View>
-            ))}
-          </ScrollView>
-        </>
-      )}
-
-      <TouchableOpacity
-        style={[styles.button, (saving || uploading) && { opacity: 0.6 }]}
-        onPress={handleSave}
-        disabled={saving || uploading}
-      >
-        <Text style={styles.buttonText}>
-          {saving ? "Saving..." : "Save Product"}
-        </Text>
-      </TouchableOpacity>
-    </ScrollView>
+              ))}
+            </View>
+          </View>
+          <View style={s.card}>
+            <View style={s.row}>
+              <Text style={s.heading}>Pricing</Text>
+              {discount > 0 && <Text style={s.badge}>{discount}% off</Text>}
+            </View>
+            <View style={{ flexDirection: narrow ? "column" : "row", gap: 12 }}>
+              {(["Actual price", "Offer price"] as const).map((label, i) => (
+                <View key={label} style={[{ gap: 8 }, !narrow && s.flex]}>
+                  <Text style={s.label}>{label}</Text>
+                  <TextInput
+                    {...field}
+                    accessibilityLabel={label}
+                    keyboardType="decimal-pad"
+                    placeholder="0.00"
+                    value={i ? price : originalPrice}
+                    onChangeText={i ? setPrice : setOriginalPrice}
+                  />
+                </View>
+              ))}
+            </View>
+            {offer > actual && actual > 0 && (
+              <Text style={{ color: "#AD3024" }}>
+                Offer price cannot exceed actual price.
+              </Text>
+            )}
+          </View>
+          <View style={s.card}>
+            <View style={s.row}>
+              <Text style={s.heading}>Stock by size</Text>
+              <Text style={s.badge}>Total · {total}</Text>
+            </View>
+            <View style={s.wrap}>
+              {PRODUCT_SIZES.map((size) => (
+                <View
+                  key={size}
+                  style={{ width: narrow ? "30%" : "22%", gap: 6 }}
+                >
+                  <Text style={[s.label, { textAlign: "center" }]}>{size}</Text>
+                  <TextInput
+                    {...field}
+                    selectTextOnFocus
+                    keyboardType="number-pad"
+                    accessibilityLabel={"Stock for " + size}
+                    placeholder="0"
+                    value={stockBySize[size]}
+                    onChangeText={(v) => updateSizeStock(size, v)}
+                    style={[
+                      s.field,
+                      { paddingHorizontal: 2, textAlign: "center" },
+                    ]}
+                  />
+                </View>
+              ))}
+            </View>
+            {total === 0 && (
+              <Text style={s.note}>
+                This product will be listed as out of stock.
+              </Text>
+            )}
+          </View>
+          <View style={s.card}>
+            <Text style={s.heading}>Description</Text>
+            <TextInput
+              {...field}
+              accessibilityLabel="Description"
+              placeholder="Fabric, fit and care (optional)"
+              multiline
+              value={description}
+              onChangeText={setDescription}
+              style={[s.field, { minHeight: 105, textAlignVertical: "top" }]}
+            />
+          </View>
+        </ScrollView>
+        <View style={s.footer}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={handleSave}
+            style={[s.save, busy && { opacity: 0.55 }]}
+          >
+            <Text style={[s.heading, s.white]}>
+              {saving
+                ? "Saving…"
+                : uploading
+                  ? "Uploading photos…"
+                  : "Save product"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fff",
-  },
-
-  content: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 20,
-  },
-
-  sectionTitle: {
-    fontSize: 19,
-    fontWeight: "bold",
-    marginTop: 10,
-    marginBottom: 14,
-    color: "#111827",
-  },
-
-  input: {
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 12,
-  },
-
-  categoryInput: {
-    minHeight: 52,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    marginBottom: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#FFFFFF",
-  },
-  categoryValue: { color: "#111827", fontSize: 15 },
-  categoryPlaceholder: { color: "#737373" },
-  modalBackdrop: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24, backgroundColor: "rgba(0,0,0,0.45)" },
-  categorySheet: { width: "100%", maxWidth: 420, backgroundColor: "#FFFFFF", borderRadius: 14, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 8, elevation: 12 },
-  categorySheetEyebrow: { color: "#737373", fontSize: 10, fontWeight: "800", letterSpacing: 1.4 },
-  categorySheetTitle: { color: "#111111", fontSize: 22, fontWeight: "900", marginTop: 5, marginBottom: 12 },
-  categoryOption: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: "#EEEEEE" },
-  categoryOptionText: { color: "#111111", fontSize: 15, fontWeight: "600" },
-
-  stockRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 10,
-  },
-
-  sizeLabel: {
-    width: 65,
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#111827",
-  },
-
-  stockInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    borderRadius: 10,
-    padding: 11,
-  },
-
-  totalStock: {
-    fontSize: 16,
-    fontWeight: "bold",
-    marginVertical: 12,
-    color: "#111827",
-  },
-
-  description: {
-    height: 90,
-    textAlignVertical: "top",
-  },
-
-  helperText: {
-    color: "#6B7280",
-    fontSize: 13,
-    marginBottom: 12,
-  },
-
-  uploadButton: {
-    backgroundColor: "#111827",
-    padding: 15,
-    borderRadius: 12,
-    marginBottom: 18,
-  },
-
-  uploadText: {
-    color: "#fff",
-    textAlign: "center",
-    fontWeight: "bold",
-  },
-
-  previewTitle: {
-    fontSize: 15,
-    fontWeight: "bold",
-    color: "#111827",
-    marginBottom: 12,
-  },
-
-  imageCard: {
-    width: 130,
-    marginRight: 12,
-    marginBottom: 20,
-  },
-
-  preview: {
-    width: 130,
-    height: 150,
-    borderRadius: 12,
-    backgroundColor: "#F3F4F6",
-  },
-
-  imageName: {
-    fontSize: 11,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginTop: 7,
-    color: "#111827",
-  },
-
-  removeButton: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    width: 27,
-    height: 27,
-    borderRadius: 20,
-    backgroundColor: "#EF4444",
+const s = StyleSheet.create({
+  page: { flex: 1, backgroundColor: "white" },
+  flex: { flex: 1 },
+  bar: { flexDirection: "row", alignItems: "center", gap: 8, padding: 8 },
+  back: {
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
-
-  removeText: {
-    color: "#fff",
-    fontSize: 22,
-    lineHeight: 25,
-    fontWeight: "bold",
+  title: { fontSize: 22, fontWeight: "800", color: "#161719" },
+  body: { backgroundColor: "#F3F4F6", padding: 14, gap: 12, flexGrow: 1 },
+  card: {
+    backgroundColor: "white",
+    padding: 16,
+    borderRadius: 16,
+    gap: 12,
+    width: "100%",
+    maxWidth: 620,
+    alignSelf: "center",
   },
-
-  button: {
-    backgroundColor: "#111827",
-    padding: 18,
-    borderRadius: 18,
+  row: {
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 10,
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 6,
   },
-
-  buttonText: {
-    color: "#fff",
-    fontWeight: "bold",
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  heading: { fontSize: 17, fontWeight: "700", color: "#151619" },
+  label: { fontSize: 14, fontWeight: "600", color: "#292C33" },
+  note: { fontSize: 13, color: "#606571" },
+  field: {
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#D4D7DE",
+    minHeight: 48,
+    padding: 12,
+    fontSize: 16,
+    color: "#17191C",
+  },
+  chip: {
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: "#D4D7DE",
+    paddingHorizontal: 14,
+    minHeight: 44,
+    justifyContent: "center",
+  },
+  dark: { backgroundColor: "#151619", borderColor: "#151619" },
+  white: { color: "white" },
+  badge: {
+    backgroundColor: "#E2F6ED",
+    color: "#146348",
+    fontWeight: "700",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  photo: { width: 112, height: 138, borderRadius: 12 },
+  cover: {
+    position: "absolute",
+    bottom: 6,
+    left: 6,
+    color: "white",
+    backgroundColor: "#151619",
+    padding: 5,
+    borderRadius: 6,
+    fontSize: 12,
+  },
+  remove: { position: "absolute", right: 0, top: 0, padding: 10 },
+  upload: {
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: "#939BA8",
+    backgroundColor: "#F8F9FB",
+    borderRadius: 12,
+    minHeight: 82,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+  footer: { padding: 12, borderTopWidth: 1, borderColor: "#EEE" },
+  save: {
+    backgroundColor: "#151619",
+    borderRadius: 14,
+    minHeight: 54,
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    maxWidth: 620,
+    alignSelf: "center",
   },
 });
