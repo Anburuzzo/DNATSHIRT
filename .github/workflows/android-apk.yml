@@ -1,0 +1,63 @@
+name: Android preview APK
+on:
+  push:
+    branches: [main, ui/add-product-mobile]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci --legacy-peer-deps
+      - name: Generate a separate preview app
+        run: |
+          node <<'JS'
+          const config = require('./app.json')
+          config.expo.android.package += '.preview'
+          config.expo.android.versionCode = Number(process.env.GITHUB_RUN_NUMBER)
+          config.expo.name += ' Preview'
+          config.expo.scheme = 'dnatshirt-preview'
+          require('fs').writeFileSync('app.json', JSON.stringify(config))
+          JS
+          npx --no-install expo prebuild --platform android --no-install
+      - name: Bundle JavaScript and assemble standalone test APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a
+      - name: Verify APK signature and package
+        run: |
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          cp android/app/build/outputs/apk/release/app-release.apk G-Boss-Preview.apk
+          "$tools/apksigner" verify G-Boss-Preview.apk
+          "$tools/aapt" dump badging G-Boss-Preview.apk > "$RUNNER_TEMP/badging"
+          grep -F "package: name='com.anburuzzo.Dnatshirt.preview'" "$RUNNER_TEMP/badging"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boss-Preview-${{ github.run_number }}
+          path: G-Boss-Preview.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
