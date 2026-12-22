@@ -1,316 +1,229 @@
-
-import React from "react";
-
+import React, { useState } from "react";
 import {
   View,
   Text,
   Image,
-  TouchableOpacity,
+  Pressable,
   StyleSheet,
+  useWindowDimensions,
 } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { PRODUCT_SIZES, type Product } from "../types/Product";
+
+const tones = {
+  "In stock": ["#086343", "#E4F6EC"],
+  "Low stock": ["#884500", "#FFF1D6"],
+  "Out of stock": ["#AB2535", "#FFE8EA"],
+} as const;
+
+function units(value: unknown) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+export function inventory(item: Product) {
+  const sizes = item.stockBySize;
+  const hasSizes = PRODUCT_SIZES.some((size) => sizes?.[size] != null);
+  const total = hasSizes
+    ? PRODUCT_SIZES.reduce((n, size) => n + units(sizes?.[size]), 0)
+    : units(item.stock);
+  const status: keyof typeof tones =
+    total === 0 ? "Out of stock" : total <= 10 ? "Low stock" : "In stock";
+  return { total, status, hasSizes };
+}
 
 type Props = {
-  item: any;
+  item: Product;
   onEdit: () => void;
   onDelete: () => void;
+  disabled?: boolean;
 };
-
-const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
-
 export default function AdminProductCard({
   item,
   onEdit,
   onDelete,
+  disabled,
 }: Props) {
-  const stockBySize = item.stockBySize || {};
-
-  const totalStock = SIZES.reduce(
-    (total, size) => total + Number(stockBySize[size] || 0),
-    0
-  );
-
-  const isOutOfStock = totalStock === 0;
-  const isLowStock = totalStock > 0 && totalStock <= 10;
-
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState("");
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 355;
+  const { total, status, hasSizes } = inventory(item);
+  const [color, backgroundColor] = tones[status];
+  const uri = item.image || item.images?.[0];
+  const name = item.name || "Unnamed product";
   return (
-    <View style={styles.card}>
-      <View style={styles.imageContainer}>
-        <Image
-          source={{ uri: item.image }}
-          style={styles.image}
-        />
-
-        <View style={styles.priceTag}>
-          <View style={styles.priceTagContent}>
-            <Text style={styles.priceText}>₹{Number(item.price).toLocaleString("en-IN")}</Text>
+    <View style={s.card}>
+      <View style={s.row}>
+        <View style={[s.photo, compact && { width: 76, height: 100 }]}>
+          {uri && failed !== uri ? (
+            <Image
+              source={{ uri }}
+              style={StyleSheet.absoluteFill}
+              onError={() => setFailed(uri)}
+              accessibilityLabel={name}
+            />
+          ) : (
+            <Ionicons name="shirt-outline" color="#747883" size={30} />
+          )}
+        </View>
+        <View style={s.info}>
+          <Text style={s.name} numberOfLines={2}>
+            {name}
+          </Text>
+          <Text style={s.meta} numberOfLines={1}>
+            {item.category}
+          </Text>
+          <View style={s.priceRow}>
+            <Text style={s.price}>
+              ₹{Number(item.price).toLocaleString("en-IN")}
+            </Text>
             {Number(item.originalPrice) > Number(item.price) && (
-              <Text style={styles.originalPriceText}>₹{Number(item.originalPrice).toLocaleString("en-IN")}</Text>
+              <Text style={s.old}>
+                ₹{Number(item.originalPrice).toLocaleString("en-IN")}
+              </Text>
             )}
           </View>
+          <Text style={[s.pill, { color, backgroundColor }]}>
+            {status} · {total}
+          </Text>
         </View>
       </View>
-
-      <Text style={styles.name}>
-        {item.name}
-      </Text>
-
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>
-          {item.category}
-        </Text>
-      </View>
-
-      <Text
-        numberOfLines={2}
-        style={styles.description}
-      >
-        {item.description || "No description available"}
-      </Text>
-
-      {/* TOTAL STOCK */}
-      <View style={styles.stockHeader}>
-        <Text style={styles.stockTitle}>
-          Total Stock
-        </Text>
-
-        <Text style={styles.totalStock}>
-          {totalStock} pcs
-        </Text>
-      </View>
-
-      {/* STOCK STATUS */}
-      <View style={styles.stockBadge}>
-        <Text
-          style={[
-            styles.statusText,
-            {
-              color: isOutOfStock
-                ? "#DC2626"
-                : isLowStock
-                ? "#CA8A04"
-                : "#16A34A",
-            },
-          ]}
+      <View style={s.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen(!open)}
+          style={s.expand}
         >
-          {isOutOfStock
-            ? "🔴 Out of Stock"
-            : isLowStock
-            ? "🟡 Low Stock"
-            : "🟢 In Stock"}
-        </Text>
-      </View>
-
-      {/* SIZE-WISE STOCK */}
-      <Text style={styles.sizeHeading}>
-        Size-wise Stock
-      </Text>
-
-      <View style={styles.sizeGrid}>
-        {SIZES.map((size) => {
-          const quantity = Number(stockBySize[size] || 0);
-
-          return (
-            <View key={size} style={styles.sizeItem}>
-              <Text style={styles.sizeLabel}>
-                {size}
-              </Text>
-
-              <Text
-                style={[
-                  styles.sizeQuantity,
-                  {
-                    color:
-                      quantity === 0
-                        ? "#DC2626"
-                        : quantity <= 3
-                        ? "#CA8A04"
-                        : "#16A34A",
-                  },
-                ]}
-              >
-                {quantity}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
-
-      {/* ACTION BUTTONS */}
-      <View style={styles.actionRow}>
-        <TouchableOpacity
-          style={styles.iconButton}
+          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={17} />
+          <Text style={s.label}>{hasSizes ? "Stock by size" : "Details"}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={"Edit " + name}
+          disabled={disabled}
+          style={s.icon}
           onPress={onEdit}
         >
-          <Text style={styles.icon}>✏️</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.iconButton}
+          <Ionicons name="create-outline" size={22} color="#20232A" />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={"Delete " + name}
+          disabled={disabled}
+          style={s.icon}
           onPress={onDelete}
         >
-          <Text style={styles.icon}>🗑️</Text>
-        </TouchableOpacity>
+          <Ionicons name="trash-outline" size={21} color="#B72336" />
+        </Pressable>
       </View>
+      {open && (
+        <View style={s.details}>
+          {hasSizes ? (
+            <View style={s.grid}>
+              {PRODUCT_SIZES.map((size) => {
+                const qty = units(item.stockBySize?.[size]);
+                return (
+                  <View
+                    key={size}
+                    style={[s.cell, compact && { minWidth: "22%" }]}
+                  >
+                    <Text style={s.size}>{size}</Text>
+                    <Text style={[s.qty, !qty && { color: "#B72336" }]}>
+                      {qty}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          ) : (
+            <Text style={s.meta}>
+              Total stock: {total}. No size breakdown available.
+            </Text>
+          )}
+          {!!item.description && <Text style={s.meta}>{item.description}</Text>}
+        </View>
+      )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
-    width: "48%",
-    borderRadius: 22,
-    padding: 10,
-    marginBottom: 18,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-
-  imageContainer: {
-    position: "relative",
-  },
-
-  image: {
-    width: "100%",
-    height: 150,
     borderRadius: 18,
-  },
-
-  priceTag: {
-    position: "absolute",
-    bottom: 10,
-    right: 10,
-    backgroundColor: "#111827",
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-
-  priceText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
-    fontSize: 13,
-  },
-  priceTagContent: { alignItems: "flex-end" },
-  originalPriceText: { color: "#D1D5DB", fontSize: 10, textDecorationLine: "line-through", marginTop: 1 },
-
-  name: {
-    color: "#111827",
-    fontSize: 17,
-    fontWeight: "700",
-    marginTop: 12,
-  },
-
-  badge: {
-    alignSelf: "flex-start",
-    backgroundColor: "#EEF2FF",
-    borderRadius: 12,
-    marginTop: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-
-  badgeText: {
-    color: "#4338CA",
-    fontWeight: "700",
-    fontSize: 12,
-  },
-
-  description: {
-    marginTop: 10,
-    color: "#6B7280",
-    fontSize: 13,
-    lineHeight: 18,
-  },
-
-  stockHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 12,
-  },
-
-  stockTitle: {
-    fontSize: 13,
-    color: "#374151",
-    fontWeight: "600",
-  },
-
-  totalStock: {
-    fontSize: 15,
-    color: "#111827",
-    fontWeight: "800",
-  },
-
-  stockBadge: {
-    backgroundColor: "#F3F4F6",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    marginTop: 8,
-  },
-
-  statusText: {
-    fontWeight: "700",
-    fontSize: 12,
-  },
-
-  sizeHeading: {
-    fontSize: 12,
-    color: "#6B7280",
-    fontWeight: "700",
-    marginTop: 12,
-    marginBottom: 7,
-  },
-
-  sizeGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 5,
-  },
-
-  sizeItem: {
-    width: "30%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 8,
-    paddingVertical: 7,
-    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingTop: 14,
+    backgroundColor: "white",
+    marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: "#E8E9ED",
   },
-
-  sizeLabel: {
-    color: "#6B7280",
-    fontSize: 11,
-    fontWeight: "600",
-  },
-
-  sizeQuantity: {
-    fontSize: 14,
-    fontWeight: "800",
-    marginTop: 2,
-  },
-
-  actionRow: {
+  row: {
     flexDirection: "row",
-    justifyContent: "flex-end",
-    marginTop: 15,
-  },
-
-  iconButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#F3F4F6",
-    justifyContent: "center",
+    gap: 14,
     alignItems: "center",
-    marginLeft: 10,
+    paddingBottom: 12,
   },
-
+  photo: {
+    width: 98,
+    height: 116,
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: "#F1F2F4",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  info: { flex: 1, gap: 4 },
+  name: { fontSize: 17, fontWeight: "700", color: "#151619" },
+  meta: { color: "#606571", fontSize: 13, lineHeight: 19 },
+  priceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 7,
+  },
+  price: { fontSize: 16, fontWeight: "800", color: "#151619" },
+  old: { fontSize: 13, textDecorationLine: "line-through", color: "#686C76" },
+  pill: {
+    alignSelf: "flex-start",
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    borderRadius: 8,
+    fontWeight: "700",
+    fontSize: 12,
+  },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderTopWidth: 1,
+    borderColor: "#EDEEF1",
+  },
+  expand: {
+    flex: 1,
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  label: { fontSize: 13, fontWeight: "700", flexShrink: 1, color: "#22242B" },
   icon: {
-    fontSize: 18,
+    width: 46,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
   },
+  details: { paddingBottom: 14, gap: 10 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 3 },
+  cell: {
+    flexGrow: 1,
+    flexBasis: 0,
+    minWidth: 32,
+    alignItems: "center",
+    backgroundColor: "#F4F5F7",
+    paddingVertical: 8,
+    borderRadius: 7,
+    gap: 4,
+  },
+  size: { fontSize: 11, color: "#555A65", fontWeight: "600" },
+  qty: { fontWeight: "700", color: "#17181B", fontSize: 14 },
 });
