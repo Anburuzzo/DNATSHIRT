@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useContext, useState } from "react";
 import { router } from "expo-router";
 import {
   View,
@@ -15,7 +15,11 @@ import { getOrders } from "../../src/services/orderService";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 
+import { AuthContext } from "../../src/context/AuthContext";
+import SellerShopName from "../../src/components/SellerShopName";
+
 export default function AdminHome() {
+  const { user, accountType } = useContext(AuthContext);
   const [stats, setStats] = useState({ products: 0, orders: 0, revenue: 0, lowStock: 0 });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -57,6 +61,7 @@ export default function AdminHome() {
         Admin dashboard
       </Text>
 
+      {accountType === "admin" && user?.email && <SellerShopName key={user.uid} uid={user.uid} email={user.email} />}
       {loadError ? <Text style={styles.loadError}>{loadError}</Text> : null}
       {loading ? <ActivityIndicator color="#111" style={{ marginBottom: 16 }} /> : null}
 
