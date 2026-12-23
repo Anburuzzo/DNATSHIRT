@@ -23,7 +23,8 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 
-import { useLocalSearchParams } from "expo-router";
+import { auth } from "../../src/config/firebase";
+import { router, useLocalSearchParams } from "expo-router";
 
 import BottomNavigation from "../../src/components/BottomNavigation";
 import { CartContext } from "../../src/context/CartContext";
@@ -164,6 +165,13 @@ export default function ProductDetails() {
   };
 
   const handleAddToCart = () => {
+    if (!auth.currentUser) {
+      Alert.alert("Sign in to add to cart", "Sign in to save items to your account.", [
+        { text: "Keep browsing", style: "cancel" },
+        { text: "Sign in", onPress: () => router.push("/login") },
+      ]);
+      return;
+    }
     if (!selectedSize) {
       Alert.alert("Select Size", "Please select your size first");
       return;

@@ -1,50 +1,22 @@
-import {
-  createContext,
-  useState,
-} from "react";
+import { createContext, useContext, useState } from "react";
+import { AuthContext } from "./AuthContext";
 
-export const WishlistContext =
-  createContext<any>(null);
+export const WishlistContext = createContext<any>(null);
 
-export default function WishlistProvider({
-  children,
-}: any) {
+export default function WishlistProvider({ children }: any) {
+  const { user } = useContext(AuthContext);
+  const owner = user?.uid ?? "guest";
+  const [list, setList] = useState<{ owner: string; items: any[] }>({ owner, items: [] });
+  const wishlistItems = list.owner === owner ? list.items : [];
 
-  const [wishlistItems,
-    setWishlistItems] =
-    useState<any[]>([]);
-
-  // ADD / REMOVE
-  const toggleWishlist = (
-    product: any
-  ) => {
-
-    const exists =
-      wishlistItems.find(
-        (item) =>
-          item.id === product.id
-      );
-
-    if (exists) {
-
-      const filtered =
-        wishlistItems.filter(
-          (item) =>
-            item.id !== product.id
-        );
-
-      setWishlistItems(filtered);
-
-    } else {
-
-      setWishlistItems([
-        ...wishlistItems,
-        product,
-      ]);
-    }
+  const toggleWishlist = (product: any) => {
+    setList(previous => {
+      const items = previous.owner === owner ? previous.items : [];
+      const exists = items.some(item => item.id === product.id);
+      return { owner, items: exists ? items.filter(item => item.id !== product.id) : [...items, product] };
+    });
   };
 
-    // WISHLIST BADGE COUNT
   const wishlistCount = wishlistItems.length;
 
   

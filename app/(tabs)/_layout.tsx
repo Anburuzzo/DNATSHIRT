@@ -1,9 +1,14 @@
+import { AccessGate } from "../../src/components/AccessGate";
 import { Tabs } from "expo-router";
 import BottomNavigation from "../../src/components/BottomNavigation";
 
 export default function TabLayout() {
   return (
     <Tabs
+      screenLayout={({ route, children }) =>
+        ["profile", "orders"].includes(route.name)
+          ? <AccessGate>{children}</AccessGate> : children
+      }
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
