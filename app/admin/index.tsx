@@ -30,7 +30,7 @@ export default function AdminHome() {
       setStats({
         products: products.length,
         orders: orders.length,
-        revenue: orders.reduce((sum: number, order: any) => sum + Number(order.total || 0), 0),
+        revenue: orders.filter(o=>o.status==="Delivered").reduce((sum: number, order: any) => sum + Number(order.total || 0), 0),
         lowStock: products.filter((product: any) => Number(product.stock ?? 0) <= 10).length,
       });
     } catch (error: any) { setLoadError(error?.message || "Store metrics could not be loaded."); }
@@ -51,7 +51,7 @@ export default function AdminHome() {
     }}
     showsVerticalScrollIndicator={false}
   >
-      <Text style={styles.greeting}>STORE MANAGEMENT</Text>
+      <TouchableOpacity style={{paddingVertical:16}} onPress={()=>router.push("/admin/seller-report")}><Text style={{fontWeight:"700"}}>Sales report & size alerts →</Text></TouchableOpacity><TouchableOpacity style={{paddingVertical:12}} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"store"}})}><Text>Store logo, banner & description →</Text></TouchableOpacity><Text style={styles.greeting}>STORE MANAGEMENT</Text>
 
       <Text style={styles.title}>
         DNATSHIRT
@@ -96,7 +96,7 @@ export default function AdminHome() {
           </Text>
 
           <Text style={styles.statsTitle}>
-            Revenue
+            Delivered sales
           </Text>
         </View>
 
@@ -178,7 +178,7 @@ export default function AdminHome() {
         <Text style={styles.arrow}>›</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
+      {user?.uid==="csZYq2Qf9Nf5RihzR4VABKl6MQb2" && <TouchableOpacity
         style={styles.actionCard}
         onPress={() => router.push("/admin/admin-requests")}
       >
@@ -188,7 +188,7 @@ export default function AdminHome() {
           <Text style={styles.actionSubtitle}>Approve or reject new admins</Text>
         </View>
         <Text style={styles.arrow}>›</Text>
-      </TouchableOpacity>
+      </TouchableOpacity>}
 
       <TouchableOpacity
         style={styles.actionCard}

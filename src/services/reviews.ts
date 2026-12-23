@@ -24,27 +24,25 @@ export const checks = [
   "No duplicate listing",
 ];
 export type Decision = "Approved" | "Rejected" | "Changes requested";
-export function useReviewer() {
-  const { user } = useContext(AuthContext);
-  const [allowed, setAllowed] = useState("");
-  useEffect(() => {
-    setAllowed("");
-    if (!user) return;
-    if (user.emailVerified && isApprovedAdminEmail(user.email)) {
-      setAllowed(user.uid);
-      return;
-    }
-    return onSnapshot(
-      doc(db, "productReviewers", user.uid),
-      { includeMetadataChanges: true },
-      (s) =>
-        setAllowed(
-          !s.metadata.fromCache && s.data()?.enabled === true ? user.uid : "",
-        ),
-      () => setAllowed(""),
-    );
-  }, [user]);
-  return !!user && allowed === user.uid;
+export function useReviewerState(){
+ const {user}=useContext(AuthContext)
+ const [attempt,retry]=useState(0)
+ const [state,set]=useState({uid:"",status:"checking"})
+ useEffect(()=>{
+ if(!user)return
+ const update=(status:string)=>set({uid:user.uid,status})
+ if(user.emailVerified&&isApprovedAdminEmail(user.email)){update("allowed");return}
+ update("checking")
+ const timer=setTimeout(()=>update("offline"),10000)
+ const stop=onSnapshot(doc(db,"productReviewers",user.uid),{includeMetadataChanges:true},s=>{
+ if(s.metadata.fromCache)return
+ clearTimeout(timer)
+ update(s.data()?.enabled===true?"allowed":"denied")
+ },()=>{clearTimeout(timer);update("offline")})
+ return ()=>{clearTimeout(timer);stop()}
+ },[user,attempt])
+ const status=user?.uid===state.uid?state.status:"checking"
+ return {allowed:status==="allowed",status,retry:()=>retry(v=>v+1)}
 }
 export function watchPending(
   receive: (p: Product[]) => void,
@@ -135,17 +133,11 @@ export async function decide(
     });
   });
 }
-export async function checkCart(items: { id: string; price: number }[]) {
-  await Promise.all(
-    items.map(async (item) => {
-      const p = (await getDocFromServer(doc(db, "products", item.id))).data();
-      if (
-        !p ||
-        p.status !== "Active" ||
-        (p.reviewState && p.reviewState !== "Approved") ||
-        Number(item.price) !== Number(p.price)
-      )
-        throw Error("A listing changed or is unavailable. Refresh your cart.");
-    }),
-  );
+export async function checkCart(items: CartLine[]){
+ const demand=groupDemand(items)
+ await Promise.all([...demand].map(async ([id,lines])=>{
+ const p=(await getDocFromServer(doc(db,"products",id))).data()
+ validateListing(p,lines)
+ }))
 }
+import {groupDemand,validateListing,type CartLine} from "./inventory"

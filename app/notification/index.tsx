@@ -1,4 +1,4 @@
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {Restock} from "../../src/components/Restock"; import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { openOrderUpdate, useOrderUpdates } from "../../src/context/OrderUpdatesContext";
 
@@ -14,7 +14,7 @@ export default function NotificationScreen() {
       {loading && <ActivityIndicator color="#111" />}
       {error && <Text accessibilityRole="alert" style={styles.emptyText}>{error}</Text>}
       {!loading && <FlatList
-        data={items}
+        ListHeaderComponent={<Restock/>} data={items}
         keyExtractor={(item) => item.id}
         contentContainerStyle={items.length ? styles.list : styles.emptyList}
         ListEmptyComponent={<Text style={styles.emptyTitle}>No order updates yet.</Text>}

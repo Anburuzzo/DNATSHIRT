@@ -27,6 +27,7 @@ import { useLocalSearchParams } from "expo-router";
 
 import BottomNavigation from "../../src/components/BottomNavigation";
 import { CartContext } from "../../src/context/CartContext";
+import {watchSize} from "../../src/components/Restock"; import {Discover} from "../../src/components/Discover";
 import { watchStoreProduct } from "../../src/services/productService";
 
 import { Product, PRODUCT_SIZES, ProductSize } from "../../src/types/Product";
@@ -347,14 +348,14 @@ export default function ProductDetails() {
                 key={size}
                 accessibilityRole="button"
                 accessibilityLabel={`Size ${size}, ${stockState === "checking" ? "stock unconfirmed" : isOutOfStock ? "sold out" : `${stock} in stock`}`}
-                accessibilityState={{ disabled: isOutOfStock, selected: isSelected }}
-                disabled={isOutOfStock}
+                accessibilityState={{ disabled:stockState==="checking",selected:isSelected }}
+                disabled={stockState==="checking"}
                 style={[
                   styles.sizeButton,
                   isSelected && styles.selectedSize,
                   isOutOfStock && styles.disabledSize,
                 ]}
-                onPress={() => setSelectedSize(size)}
+                onPress={() => isOutOfStock?watchSize(product.id,size,product.name):setSelectedSize(size)}
               >
                 <Text
                   style={[
@@ -381,7 +382,7 @@ export default function ProductDetails() {
           })}
         </View>
 
-        {selectedSize && selectedStock > 0 && (
+        <Text style={{color:"#606571",fontSize:12}}>Tap a sold-out size to follow it in Updates.</Text>{selectedSize && selectedStock > 0 && (
           <Text style={styles.selectedText}>Size {selectedSize} · {selectedStock} available</Text>
         )}
 
@@ -389,6 +390,7 @@ export default function ProductDetails() {
           <Text style={styles.description}>{product.description}</Text>
         ) : null}
 
+      <Discover product={product}/>
       </ScrollView>
 
       <Modal visible={sizeGuideVisible} transparent animationType="slide" onRequestClose={() => setSizeGuideVisible(false)}>

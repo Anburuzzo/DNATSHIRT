@@ -1,13 +1,35 @@
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { AuthContext } from "./AuthContext";
 import React, { createContext, useState } from "react";
 import { Alert } from "react-native";
 
 export const CartContext = createContext<any>(null);
 
 export default function CartProvider({ children }: any) {
-  const [cartItems, setCartItems] = useState<any[]>([]);
-
-  // ADD TO CART - Product ID + Size
+  const {user}=React.useContext(AuthContext)
+ const key=user?.uid?"cart:v2:"+user.uid:""
+ const [state,save]=useState<{key:string;items:any[];persist:boolean}>({key:"",items:[],persist:false})
+ const cartItems=state.key===key?state.items:[]
+ React.useEffect(()=>{
+ let current=true
+ if(!key){ save({key:"",items:[],persist:false});return }
+ AsyncStorage.getItem(key).then(raw=>{
+ if(!current)return
+ const items=JSON.parse(raw||"[]")
+ if(!Array.isArray(items))throw Error("Invalid saved cart")
+ save({key,items:items.filter(x=>x?.id&&x.size&&Number.isSafeInteger(x.quantity)&&x.quantity>0),persist:false})
+ }).catch(()=>{if(current){save({key,items:[],persist:false});Alert.alert("Cart unavailable","Could not restore saved items.")}})
+ return ()=>{current=false}
+ },[key])
+ React.useEffect(()=>{
+ if(state.persist&&key&&state.key===key)AsyncStorage.setItem(key,JSON.stringify(state.items)).catch(()=>console.warn("Cart storage unavailable"))
+ },[state,key])
+ const setCartItems=(value:React.SetStateAction<any[]>)=>{
+ if(key!==state.key){Alert.alert("Loading your cart","Try again in a moment.");return}
+ save(prev=>prev.key===key?{key,items:typeof value==="function"?value(prev.items):value,persist:true}:prev)
+ }
+ // ADD TO CART - Product ID + Size
   const addToCart = (product: any) => {
     if (!product.size) {
       Alert.alert("Select Size", "Please select a size");

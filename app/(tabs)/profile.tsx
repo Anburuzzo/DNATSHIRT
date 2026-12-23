@@ -1,4 +1,4 @@
-import {useReviewer} from "../../src/services/reviews";
+import {useReviewerState} from "../../src/services/reviews";
 import { useContext, useState } from "react";
 import {
   ActivityIndicator,
@@ -45,8 +45,9 @@ export default function Profile() {
   const [requestingAdmin, setRequestingAdmin] = useState(false);
   const { accountType } = useContext(AuthContext);
   const user = auth.currentUser;
-  const reviewer=useReviewer();
-  const isAdmin = accountType === "admin";
+  const {allowed:reviewer,status:reviewStatus,retry}=useReviewerState();
+  const isOwner=user?.uid==="csZYq2Qf9Nf5RihzR4VABKl6MQb2";
+ const isAdmin = accountType === "admin";
   const visibleAccountItems = accountItems.filter((item) => isAdmin || !["Store admin", "Admin Dashboard"].includes(item.label));
   const displayName = user?.displayName || user?.email?.split("@")[0] || "there";
 
@@ -151,8 +152,10 @@ export default function Profile() {
 
         <Text style={styles.sectionTitle}>ACCOUNT SETTINGS</Text>
         <View style={styles.settingsList}>
-          {reviewer&&<TouchableOpacity style={styles.adminRequestCard} onPress={()=>router.push("/product-reviews")}><Ionicons name="clipboard-outline" size={22}/><Text style={styles.adminRequestTitle}>  Product reviews</Text></TouchableOpacity>}
-          {visibleAccountItems.map((item, index) => (
+          {reviewStatus==="offline"&&<TouchableOpacity style={styles.adminRequestCard} onPress={retry}><Text>Couldn’t check staff access · Retry</Text></TouchableOpacity>}
+ {reviewer&&<TouchableOpacity style={styles.adminRequestCard} onPress={()=>router.push("/product-reviews")}><Ionicons name="clipboard-outline" size={22}/><Text style={styles.adminRequestTitle}>  Product reviews</Text></TouchableOpacity>}
+          {[["support","Store support"],...(reviewer?[["history","Review activity"]]:[]),...(isOwner?[["owner","Team & moderation"]]:[])].map(([mode,label])=><SettingsRow key={mode} label={label} icon="chatbox-outline" last={false} onPress={()=>router.push({pathname:"/store-tools",params:{mode}})}/>)}
+ {visibleAccountItems.map((item, index) => (
             <SettingsRow
               key={item.label}
               icon={item.icon}
@@ -163,7 +166,7 @@ export default function Profile() {
           ))}
         </View>
 
-        {!isAdmin && (
+        {!isAdmin && !reviewer && (
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.adminRequestCard}

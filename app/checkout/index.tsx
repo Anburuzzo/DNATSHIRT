@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import RazorpayCheckout from "react-native-razorpay";
 
 import { CartContext } from "../../src/context/CartContext";
@@ -47,7 +48,11 @@ export default function Checkout() {
   const [selectedAddressId, setSelectedAddressId] = useState("");
   const [addressModalVisible, setAddressModalVisible] = useState(false);
   const [addressDraft, setAddressDraft] = useState<AddressDraft>(EMPTY_ADDRESS);
-  const isSubmitting = useRef(false);
+  const key="payment-check:"+auth.currentUser?.uid
+ const [pending,remember]=useState("")
+ const [paymentReady,setPaymentReady]=useState(false)
+ useEffect(()=>{let active=true;setPaymentReady(false); AsyncStorage.getItem(key).then(id=>{if(active){remember(id||"");setPaymentReady(true)}}).catch(()=>{if(active)Alert.alert("Payment check unavailable","Reopen checkout to retry.")});return ()=>{active=false}},[key])
+ const isSubmitting = useRef(false);
 
   const selectedAddress = addresses.find((address) => address.id === selectedAddressId) || null;
   const totalAmount = cartItems.reduce(
@@ -99,7 +104,8 @@ export default function Checkout() {
   });
 
   const validateCheckout = () => {
-    if (!cartItems.length) {
+    if(!paymentReady)return false; if(pending){Alert.alert("Check previous payment","Verify your last order before paying again.");return false}
+ if (!cartItems.length) {
       Alert.alert("Cart empty", "Add an item before checking out.");
       return false;
     }
@@ -165,7 +171,8 @@ export default function Checkout() {
         throw new Error(data?.message || "Unable to create payment order.");
       }
 
-      const razorpayKey = process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID;
+      if(data.order.currency!=="INR"||Number(data.order.amount)!==Math.round(totalAmount*100))throw Error("Payment total changed. Check your cart before paying.")
+ const razorpayKey = process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID;
       if (!razorpayKey) throw new Error("Razorpay Key ID is missing.");
 
       const paymentData = await RazorpayCheckout.open({
@@ -185,16 +192,18 @@ export default function Checkout() {
       paymentCaptured = true;
       capturedPaymentId = paymentData.razorpay_payment_id || "";
 
-      await placeOrderWithStock(createOrderData("ONLINE", {
+      if(capturedPaymentId){remember(capturedPaymentId);await AsyncStorage.setItem(key,capturedPaymentId).catch(()=>{})}
+ await placeOrderWithStock(createOrderData("ONLINE", {
         razorpayOrderId: paymentData.razorpay_order_id,
         razorpayPaymentId: paymentData.razorpay_payment_id,
       }));
       clearCart();
-      Alert.alert("Payment successful", "Your order has been placed.", [
+      remember("");void AsyncStorage.removeItem(key).catch(()=>{})
+ Alert.alert("Payment successful", "Your order has been placed.", [
         { text: "View orders", onPress: () => router.replace("/orders") },
       ]);
     } catch (error: any) {
-      if (error?.code === 0 || error?.code === "0") {
+      if (!paymentCaptured && (error?.code === 0 || error?.code === "0")) {
         Alert.alert("Payment cancelled", "You cancelled the payment.");
       } else if (paymentCaptured) {
         Alert.alert(
@@ -279,7 +288,8 @@ export default function Checkout() {
         <Text style={styles.eyebrow}>ALMOST YOURS</Text>
         <Text style={styles.pageTitle}>CHECKOUT</Text>
 
-        <View style={styles.progressRow}>
+        {!!pending&&<View style={{padding:16,backgroundColor:"#FFF1D0",gap:10}}><Text selectable>Check your previous payment before paying again. Reference: {pending}</Text><TouchableOpacity onPress={()=>router.push("/orders")}><Text>View orders →</Text></TouchableOpacity><TouchableOpacity onPress={()=>Alert.alert("Payment resolved?","Only clear this after confirming the order or refund with the store.",[{text:"Keep reminder"},{text:"Resolved",onPress:async()=>{await AsyncStorage.removeItem(key);remember("")}}])}><Text>Mark resolved</Text></TouchableOpacity></View>}
+ <View style={styles.progressRow}>
           <View style={styles.progressStepActive}><Text style={styles.progressNumberActive}>1</Text></View>
           <View style={styles.progressLine} />
           <View style={styles.progressStep}><Text style={styles.progressNumber}>2</Text></View>

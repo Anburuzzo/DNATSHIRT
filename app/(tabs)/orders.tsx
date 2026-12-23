@@ -1,3 +1,4 @@
+import {market} from "../../src/services/market";import {Alert as Confirm} from "react-native"; import {receipt} from "../../src/services/receipt";import {download} from "../../src/services/reports";
 
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -398,15 +399,16 @@ export default function Orders() {
                   Track Order
                 </Text>
               </TouchableOpacity>
+              {item.status==="Placed" && item.paymentMethod==="COD" && item.paymentStatus==="Pending" && <TouchableOpacity style={styles.trackButton} onPress={()=>Confirm.alert("Cancel this order?","All items will be cancelled.",[{text:"Keep order"},{text:"Cancel order",style:"destructive",onPress:async()=>{try{await market("cancelCOD",{order:item.id});await loadOrders()}catch{Confirm.alert("Unable to cancel","Refresh the order or contact store support.")}}}])}><Text style={styles.trackButtonText}>Cancel COD order</Text></TouchableOpacity>}
+ <TouchableOpacity style={styles.trackButton} onPress={()=>download("Order-"+item.id+".pdf","application/pdf",receipt(item as any))}><Text style={styles.trackButtonText}>Save order receipt · PDF</Text></TouchableOpacity>
               {item.status === "Delivered" && Array.isArray(item.items) && item.items.map((product: { id?: string; name?: string; productName?: string; size?: string }, index: number) =>
                 typeof product.id === "string" && product.id && !product.id.includes("/") ? (
-                  <TouchableOpacity
-                    key={index}
+                  <View key={index}><TouchableOpacity style={styles.trackButton} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"rate",order:item.id,product:product.id}})}><Text style={styles.trackButtonText}>Rate · {product.name||product.productName||"Item"}</Text></TouchableOpacity><TouchableOpacity
                     style={styles.trackButton}
                     onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id ?? "", preferredSize: product.size || "" } })}
                   >
                     <Text style={styles.trackButtonText}>Buy again · {product.name || product.productName || "Item"}</Text>
-                  </TouchableOpacity>
+                  </TouchableOpacity></View>
                 ) : null
               )}
               {item.status === "Delivered" && (

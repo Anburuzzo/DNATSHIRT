@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Product reviews · G Boss</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      background: #f3f5f4;
+      font: 15px/1.5 system-ui;
+      color: #182622;
+    }
+    header,
+    main {
+      max-width: 980px;
+      margin: auto;
+      padding: 20px;
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      border-bottom: 1px solid #dbe2dd;
+    }
+    b {
+      letter-spacing: 0.08em;
+    }
+    section,
+    form {
+      padding: 20px;
+      background: white;
+      border-radius: 16px;
+      margin-bottom: 16px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0 0 12px;
+    }
+    small {
+      color: #54635e;
+    }
+    button,
+    input,
+    textarea {
+      font: inherit;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #d1dcd5;
+    }
+    input:not([type="checkbox"]),
+    textarea {
+      width: 100%;
+      margin: 6px 0 14px;
+    }
+    button {
+      background: #173c30;
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    button.alt {
+      background: white;
+      color: #183329;
+    }
+    button.danger {
+      background: #942b32;
+    }
+    label {
+      display: block;
+      padding: 9px 0;
+    }
+    input[type="checkbox"] {
+      accent-color: #164e39;
+      width: 18px;
+      height: 18px;
+      vertical-align: middle;
+      margin-right: 10px;
+    }
+    img {
+      width: 90px;
+      height: 104px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    dialog {
+      border: none;
+      border-radius: 14px;
+      max-width: 95vw;
+    }
+    dialog img {
+      width: auto;
+      max-width: 85vw;
+      height: auto;
+      max-height: 74vh;
+      object-fit: contain;
+      display: block;
+    }
+    .photo {
+      padding: 3px;
+      background: white;
+    }
+    .seen {
+      outline: 3px solid #238759;
+    }
+    #message {
+      white-space: pre-line;
+      color: #763610;
+    }
+    #login {
+      max-width: 460px;
+      margin: 36px auto;
+    }
+    p {
+      overflow-wrap: anywhere;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+  <header>
+    <b>G BOSS · STAFF</b
+    ><button id="logout" class="alt" hidden>Sign out</button>
+  </header>
+  <main>
+    <h1>Product reviews</h1>
+    <p id="message" role="status">Connecting…</p>
+    <form id="login" hidden>
+      <h2>Staff sign in</h2>
+      <label>Email<input type="email" required autocomplete="username" /></label
+      ><label
+        >Password<input
+          type="password"
+          required
+          autocomplete="current-password" /></label
+      ><button>Sign in</button>
+    </form>
+    <div id="queue" hidden>
+      <input
+        type="search"
+        id="find"
+        placeholder="Search by product or seller"
+        aria-label="Search listings"
+      />
+      <p id="count"></p>
+      <div id="cards"></div>
+    </div>
+  </main>
+  <dialog><img alt="Product photo" /><button>Close photo</button></dialog>
+  <script type="module" src="./review.js"></script>
+</html>
