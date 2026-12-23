@@ -1,3 +1,4 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {market} from "../../src/services/market";
 import {Alert as Confirm} from "react-native";
 import {receipt} from "../../src/services/receipt";
@@ -285,13 +286,13 @@ export default function Orders() {
       <StatusBar style="dark" />
 
       {/* HEADER */}
-      <Text style={styles.title}>My Orders 📦</Text>
+      <Text style={styles.title}>My Orders</Text>
 
       {/* DATE FILTER BUTTON */}
       <View style={styles.filterContainer}>
         <TouchableOpacity style={styles.dateButton} onPress={openDatePicker}>
           <Text style={styles.dateButtonText}>
-            📅{" "}
+            <Ionicons name="calendar-outline" size={15} color="#fff" />{" "}
             {selectedStartDate
               ? `${selectedStartDate.toLocaleDateString("en-IN", {
                   day: "2-digit",
@@ -373,19 +374,74 @@ export default function Orders() {
             <View style={styles.card}>
               <View style={styles.headerRow}>
                 <Text style={styles.orderId}>Order ID: {item.id}</Text>
+              </View>
+              <Text style={styles.dateText}>
+                ORDERED · {formatDateTime(item.createdAt)}
+              </Text>
+
+              <Text style={styles.total}>₹{item.total}</Text>
+
+              <Text
+                style={[
+                  styles.status,
+                  item.status?.toLowerCase() === "cancelled" &&
+                    styles.cancelledStatus,
+                ]}
+              >
+                {item.status || "Pending"}
+              </Text>
+              <View style={styles.actions}>
                 <TouchableOpacity
+                  style={styles.action}
                   accessibilityRole="button"
-                  accessibilityLabel={`More actions for order ${item.id}`}
-                  accessibilityState={{ expanded: expandedId === item.id }}
-                  hitSlop={8}
+                  accessibilityLabel="Track order"
+                  onPress={() => router.push(`/tracking/${item.id}`)}
+                >
+                  <Ionicons name="cube-outline" size={21} color="#111" />
+                  <Text style={styles.actionLabel}>Tracking</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.action}
+                  accessibilityRole="button"
+                  accessibilityLabel="Download order report as PDF"
                   onPress={() =>
-                    setExpandedId((id) => (id === item.id ? null : item.id))
+                    download(
+                      "Order-" + item.id + ".pdf",
+                      "application/pdf",
+                      receipt(item as any),
+                    )
                   }
                 >
-                  <Text style={styles.secondaryText}>
-                    {expandedId === item.id ? "Close ×" : "More ⋯"}
-                  </Text>
+                  <Ionicons
+                    name="document-text-outline"
+                    size={21}
+                    color="#111"
+                  />
+                  <Text style={styles.actionLabel}>Report</Text>
                 </TouchableOpacity>
+                {(item.status === "Delivered" ||
+                  (item.status === "Placed" &&
+                    item.paymentMethod === "COD" &&
+                    item.paymentStatus === "Pending")) && (
+                  <TouchableOpacity
+                    style={styles.moreAction}
+                    accessibilityRole="button"
+                    accessibilityLabel={`More actions for order ${item.id}`}
+                    accessibilityState={{ expanded: expandedId === item.id }}
+                    hitSlop={8}
+                    onPress={() =>
+                      setExpandedId((id) => (id === item.id ? null : item.id))
+                    }
+                  >
+                    <Ionicons
+                      name={
+                        expandedId === item.id ? "close" : "ellipsis-horizontal"
+                      }
+                      size={22}
+                      color="#111"
+                    />
+                  </TouchableOpacity>
+                )}
               </View>
               {expandedId === item.id && (
                 <View>
@@ -426,20 +482,6 @@ export default function Orders() {
                         </Text>
                       </TouchableOpacity>
                     )}
-                  <TouchableOpacity
-                    style={styles.secondary}
-                    onPress={() =>
-                      download(
-                        "Order-" + item.id + ".pdf",
-                        "application/pdf",
-                        receipt(item as any),
-                      )
-                    }
-                  >
-                    <Text style={styles.secondaryText}>
-                      Save order receipt · PDF
-                    </Text>
-                  </TouchableOpacity>
                   {item.status === "Delivered" &&
                     Array.isArray(item.items) &&
                     item.items.map(
@@ -476,78 +518,57 @@ export default function Orders() {
                           </TouchableOpacity>
                         ) : null,
                     )}
+                  {item.status === "Delivered" &&
+                    Array.isArray(item.items) &&
+                    item.items.map(
+                      (
+                        product: {
+                          id?: string;
+                          name?: string;
+                          productName?: string;
+                          size?: string;
+                        },
+                        index: number,
+                      ) =>
+                        typeof product.id === "string" &&
+                        product.id &&
+                        !product.id.includes("/") ? (
+                          <TouchableOpacity
+                            key={index}
+                            style={styles.secondary}
+                            onPress={() =>
+                              router.push({
+                                pathname: "/product/[id]",
+                                params: {
+                                  id: product.id ?? "",
+                                  preferredSize: product.size || "",
+                                },
+                              })
+                            }
+                          >
+                            <Text style={styles.secondaryText}>
+                              Buy again ·{" "}
+                              {product.name || product.productName || "Item"}
+                            </Text>
+                          </TouchableOpacity>
+                        ) : null,
+                    )}
+                  {item.status === "Delivered" && (
+                    <TouchableOpacity
+                      style={styles.secondary}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/returns/[id]",
+                          params: { id: item.id },
+                        })
+                      }
+                    >
+                      <Text style={styles.secondaryText}>
+                        Return / Exchange
+                      </Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
-              )}
-
-              <Text style={styles.dateText}>
-                ORDERED · {formatDateTime(item.createdAt)}
-              </Text>
-
-              <Text style={styles.total}>₹{item.total}</Text>
-
-              <Text
-                style={[
-                  styles.status,
-                  item.status?.toLowerCase() === "cancelled" &&
-                    styles.cancelledStatus,
-                ]}
-              >
-                {item.status || "Pending"}
-              </Text>
-
-              <TouchableOpacity
-                style={styles.trackButton}
-                onPress={() => router.push(`/tracking/${item.id}`)}
-              >
-                <Text style={styles.trackButtonText}>Track Order</Text>
-              </TouchableOpacity>
-              {item.status === "Delivered" &&
-                Array.isArray(item.items) &&
-                item.items.map(
-                  (
-                    product: {
-                      id?: string;
-                      name?: string;
-                      productName?: string;
-                      size?: string;
-                    },
-                    index: number,
-                  ) =>
-                    typeof product.id === "string" &&
-                    product.id &&
-                    !product.id.includes("/") ? (
-                      <TouchableOpacity
-                        key={index}
-                        style={styles.trackButton}
-                        onPress={() =>
-                          router.push({
-                            pathname: "/product/[id]",
-                            params: {
-                              id: product.id ?? "",
-                              preferredSize: product.size || "",
-                            },
-                          })
-                        }
-                      >
-                        <Text style={styles.trackButtonText}>
-                          Buy again ·{" "}
-                          {product.name || product.productName || "Item"}
-                        </Text>
-                      </TouchableOpacity>
-                    ) : null,
-                )}
-              {item.status === "Delivered" && (
-                <TouchableOpacity
-                  style={styles.trackButton}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/returns/[id]",
-                      params: { id: item.id },
-                    })
-                  }
-                >
-                  <Text style={styles.trackButtonText}>Return / Exchange</Text>
-                </TouchableOpacity>
               )}
             </View>
           )}
@@ -806,7 +827,7 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "#F4F4F4",
     padding: 15,
     borderRadius: 12,
     marginBottom: 15,
@@ -837,7 +858,7 @@ const styles = StyleSheet.create({
 
   status: {
     marginTop: 10,
-    color: "#16A34A",
+    color: "#111",
     fontWeight: "bold",
   },
 
@@ -845,20 +866,10 @@ const styles = StyleSheet.create({
     color: "#EF4444",
   },
 
-  trackButton: {
-    alignItems: "center",
-    backgroundColor: "#111827",
-    borderRadius: 10,
-    marginTop: 14,
-    paddingVertical: 12,
-  },
-
-  trackButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-
+  actions: { flexDirection: "row", alignItems: "center", marginTop: 12, borderTopWidth: 1, borderColor: "#ddd", paddingTop: 6 },
+  action: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  moreAction: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  actionLabel: { color: "#111", fontSize: 13, fontWeight: "700", flexShrink: 1 },
   message: {
     textAlign: "center",
     marginTop: 40,
@@ -1085,4 +1096,5 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 });
+
 
