@@ -1,8 +1,6 @@
 name: Android preview APK
 on:
-  push:
-    branches: ['preview/once-8df12a3']
-    paths: ['.github/workflows/android-apk.yml']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,7 +11,6 @@ concurrency:
 
 jobs:
   preview:
-    if: github.event.head_commit.message == 'Build approved preview 8df12a3 once'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
