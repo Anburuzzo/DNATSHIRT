@@ -16,6 +16,7 @@ import { auth } from "../src/config/firebase";
 const titles: Record<string, string> = {
   support: "Store support",
   rate: "Review purchase",
+  verification: "Seller verification",
   owner: "Team & moderation",
   store: "Store profile",
   history: "Review activity",
@@ -32,6 +33,9 @@ export default function Tools() {
     product: string;
     customer: string;
   }>();
+  const [business, setBusiness] = useState("");
+  const [region, setRegion] = useState("");
+  const [notes, writeNotes] = useState<Record<string, string>>({});
   const [data, set] = useState<any>(),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
@@ -45,6 +49,13 @@ export default function Tools() {
     [banner, cover] = useState("");
   async function load() {
     if (mode === "rate") return;
+    if (mode === "verification") {
+      const check = await market("sellerCheck");
+      set(check);
+      setBusiness(check.business || "");
+      setRegion(check.region || "");
+      return;
+    }
     const d =
       mode === "owner"
         ? await market("overview")
@@ -113,7 +124,12 @@ export default function Tools() {
     padding: 14,
     color: "#121212",
   };
-  const staffAction = (action: string, enabled: boolean, address = email) => {
+  const staffAction = (
+    action: string,
+    enabled: boolean,
+    address = email,
+    expectedUid?: string,
+  ) => {
     if (!address.trim()) return Alert.alert("Enter the account email");
     Alert.alert(
       action === "reviewer"
@@ -121,8 +137,8 @@ export default function Tools() {
           ? "Grant reviewer access?"
           : "Revoke reviewer access?"
         : enabled
-          ? "Suspend seller?"
-          : "Restore seller?",
+          ? "Suspend seller tools and revoke reviewer access?"
+          : "Restore seller tools only?",
       address,
       [
         { text: "Cancel" },
@@ -130,7 +146,11 @@ export default function Tools() {
           text: "Confirm",
           onPress: () =>
             run(async () => {
-              await market(action, { email: address.trim(), enabled });
+              await market(action, {
+                email: address.trim(),
+                enabled,
+                ...(expectedUid ? { expectedUid } : {}),
+              });
               type("");
               await load();
               Alert.alert("Access updated");
@@ -158,8 +178,129 @@ export default function Tools() {
         {busy && <ActivityIndicator />}
         {!!error && <Text style={{ color: "#922632" }}>{error}</Text>}
         {mode !== "rate" && button("Refresh", load)}
+        {mode === "verification" && data && (
+          <>
+            <Text style={{ fontWeight: "700" }}>
+              Business review · {data.status}
+            </Text>
+            {!!data.note && <Text>Owner feedback · {data.note}</Text>}
+            <Text>
+              Submit public business details for manual owner review. Do not
+              enter ID numbers, bank details or personal documents.
+            </Text>
+            {["Not submitted", "Needs changes"].includes(data.status) && (
+              <>
+                <TextInput
+                  style={input}
+                  placeholder="Registered business name"
+                  accessibilityLabel="Registered business name"
+                  maxLength={90}
+                  value={business}
+                  onChangeText={setBusiness}
+                />
+                <TextInput
+                  style={input}
+                  placeholder="Business country or region"
+                  accessibilityLabel="Business country or region"
+                  maxLength={60}
+                  value={region}
+                  onChangeText={setRegion}
+                />
+                {button("Submit for owner review", async () => {
+                  if (!business.trim() || !region.trim())
+                    throw Error("Complete both fields.");
+                  Alert.alert(
+                    "Confirm public business details",
+                    business + " · " + region,
+                    [
+                      { text: "Cancel" },
+                      {
+                        text: "Submit",
+                        onPress: () =>
+                          run(async () => {
+                            await market("submitSeller", {
+                              business,
+                              region,
+                              confirm: true,
+                            });
+                            await load();
+                          }),
+                      },
+                    ],
+                  );
+                })}
+              </>
+            )}
+          </>
+        )}
         {mode === "owner" && data && (
           <>
+            {data.counts && (
+              <View style={input}>
+                <Text style={{ fontWeight: "800" }}>Marketplace overview</Text>
+                {[
+                  "Products awaiting review",
+                  "Open support tickets",
+                  "Enabled reviewers",
+                  "Seller checks pending",
+                ].map((label, i) => (
+                  <Text key={label} style={{ marginTop: 8 }}>
+                    {label} · {data.counts[i]}
+                  </Text>
+                ))}
+              </View>
+            )}
+            {data.checks?.map((x: any) => (
+              <View key={x.version} style={{ gap: 9 }}>
+                <Text style={{ fontWeight: "700" }}>
+                  {x.business} · {x.region}
+                </Text>
+                <Text selectable>Seller UID · {x.id}</Text>
+                {button("Confirm manual review", async () =>
+                  Alert.alert(
+                    "Business details checked?",
+                    "Confirm only after independently checking the seller and business. This does not grant permissions.",
+                    [
+                      { text: "Cancel" },
+                      {
+                        text: "Confirm",
+                        onPress: () =>
+                          run(async () => {
+                            await market("decideSeller", {
+                              target: x.id,
+                              version: x.version,
+                              approve: true,
+                              checked: true,
+                            });
+                            await load();
+                          }),
+                      },
+                    ],
+                  ),
+                )}
+                <TextInput
+                  style={input}
+                  placeholder="Correction needed"
+                  accessibilityLabel="Correction needed"
+                  value={notes[x.version] || ""}
+                  maxLength={240}
+                  onChangeText={(v) =>
+                    writeNotes((n) => ({ ...n, [x.version]: v }))
+                  }
+                />
+                {button("Request changes", async () => {
+                  if (!notes[x.version]?.trim())
+                    throw Error("Enter the correction first.");
+                  await market("decideSeller", {
+                    target: x.id,
+                    version: x.version,
+                    approve: false,
+                    note: notes[x.version],
+                  });
+                  await load();
+                })}
+              </View>
+            ))}
             <Text>Manage access by verified account email</Text>
             <TextInput
               style={input}
@@ -218,9 +359,17 @@ export default function Tools() {
             )}
             <Text>REVIEWER ACCESS</Text>
             {data.roles.map((x: any) => (
-              <Text key={x.id} style={input}>
-                {x.email || x.id} · {x.enabled ? "Enabled" : "Disabled"}
-              </Text>
+              <View key={x.id} style={input}>
+                <Text>
+                  {x.email || x.id} · {x.enabled ? "Enabled" : "Disabled"}
+                </Text>
+                {!!x.email &&
+                  button(
+                    x.enabled ? "Revoke review access" : "Grant review access",
+                    async () =>
+                      staffAction("reviewer", !x.enabled, x.email, x.id),
+                  )}
+              </View>
             ))}
             <Text>SUPPORT INBOX</Text>
             {data.tickets.map((x: any) =>

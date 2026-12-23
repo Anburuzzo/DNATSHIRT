@@ -42,6 +42,49 @@ export const marketplace = onCall(async (request) => {
       ) === true);
   const audit = db.collection("marketActivity").doc();
   const log = {actor: uid, action, at: now()};
+  if (action === "pushDevice") {
+    const token = field(d.token, 250);
+    if (!/^(Expo|Exponent)PushToken\[[a-zA-Z0-9_-]+\]$/.test(token)) {
+      throw deny();
+    }
+    const device = db.collection("orderPushDevices").doc(hash(token));
+    return db.runTransaction(async (tx) => {
+      const existing = await tx.get(device);
+      if (d.enabled === true) {
+        tx.set(device, {uid, token, updated: now()});
+        return true;
+      }
+      if (existing.get("uid") !== uid) return false;
+      if (d.enabled === false) {
+        tx.delete(device);
+        return false;
+      }
+      return true;
+    });
+  }
+  if (action === "sellerCheck" || action === "submitSeller") {
+    if (!seller || owner) throw deny();
+    const ref = db.collection("sellerChecks").doc(uid);
+    if (action === "sellerCheck") {
+      return (await ref.get()).data() || {status: "Not submitted"};
+    }
+    if (!request.auth.token.email_verified || d.confirm !== true) {
+      throw new HttpsError("failed-precondition", "Verify your email first.");
+    }
+    const business = field(d.business, 90);
+    const region = field(d.region, 60);
+    await db.runTransaction(async (tx) => {
+      const previous = await tx.get(ref);
+      if (previous.exists && previous.get("status") !== "Needs changes") {
+        throw deny();
+      }
+      tx.set(ref, {
+        business, region, version: audit.id, status: "Pending", at: now(),
+      });
+      tx.create(audit, {...log, target: uid});
+    });
+    return true;
+  }
   if (action === "cancelCOD") {
     const ref = db.collection("orders").doc(id(d.order));
     await db.runTransaction(async (tx) => {
@@ -244,6 +287,22 @@ export const marketplace = onCall(async (request) => {
       }));
   }
   if (!owner || blocked) throw deny();
+  if (action === "decideSeller") {
+    const target = id(d.target);
+    if (target === uid || typeof d.approve !== "boolean") throw deny();
+    if (d.approve && d.checked !== true) throw deny();
+    const ref = db.collection("sellerChecks").doc(target);
+    const note = d.approve ? "" : field(d.note, 240);
+    const status = d.approve ? "Reviewed" : "Needs changes";
+    await db.runTransaction(async (tx) => {
+      const current = await tx.get(ref);
+      if (!current.exists || current.get("status") !== "Pending" ||
+        current.get("version") !== id(d.version)) throw deny();
+      tx.update(ref, {status, note, reviewedAt: now(), reviewer: uid});
+      tx.create(audit, {...log, target, status});
+    });
+    return true;
+  }
   if (action === "projection") {
     const rate = Number(d.rate);
     if (
@@ -279,7 +338,7 @@ export const marketplace = onCall(async (request) => {
     };
   }
   if (action === "overview") {
-    const [roles, tickets, reviews] = await Promise.all([
+    const [roles, tickets, reviews, checks, counts] = await Promise.all([
       db.collection("productReviewers").limit(200).get(),
       db
         .collection("marketTickets")
@@ -291,8 +350,21 @@ export const marketplace = onCall(async (request) => {
         .where("status", "==", "Pending")
         .limit(100)
         .get(),
+      db.collection("sellerChecks").where("status", "==", "Pending")
+        .limit(30).get(),
+      Promise.all([
+        db.collection("products").where("status", "==", "Pending"),
+        db.collection("marketTickets").where("status", "==", "Open"),
+        db.collection("productReviewers").where("enabled", "==", true),
+        db.collection("sellerChecks").where("status", "==", "Pending"),
+      ].map(async (query) => (await query.count().get()).data().count)),
     ]);
     return {
+      counts,
+      checks: checks.docs.map((x) => ({
+        id: x.id, business: x.get("business"), region: x.get("region"),
+        version: x.get("version"),
+      })),
       roles: roles.docs.map((x) => ({
         id: x.id,
         enabled: x.get("enabled"),
@@ -328,6 +400,7 @@ export const marketplace = onCall(async (request) => {
   }
   if (action === "reviewer" || action === "block") {
     const target = await getAuth().getUserByEmail(field(d.email));
+    if (d.expectedUid && target.uid !== d.expectedUid) throw deny();
     if (target.uid === uid || typeof d.enabled !== "boolean") throw deny();
     if (
       action === "reviewer" &&
@@ -354,7 +427,15 @@ export const marketplace = onCall(async (request) => {
       ) {
         throw deny();
       }
+      if (action === "reviewer" && d.enabled) {
+        const suspension = db.collection("adminBlocks").doc(target.uid);
+        if ((await tx.get(suspension)).exists) throw deny();
+      }
       if (action === "block" && d.enabled && old.exists) throw deny();
+      if (action === "block" && d.enabled) {
+        tx.set(db.collection("productReviewers").doc(target.uid),
+          {enabled: false, updated: now()}, {merge: true});
+      }
       if (action === "block" && !d.enabled) tx.delete(ref);
       else {
         tx.set(
@@ -400,3 +481,4 @@ export const recordReview = onDocumentUpdated(
       });
   },
 );
+

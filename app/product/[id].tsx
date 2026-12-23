@@ -1,3 +1,4 @@
+import {PhotoZoom} from "../../src/components/PhotoZoom";
 import React, { useContext, useEffect, useRef, useState } from "react";
 
 import {
@@ -450,11 +451,7 @@ export default function ProductDetails() {
           </TouchableOpacity>
 
           {images[activeImage] ? (
-            <Image
-              source={{ uri: images[activeImage] }}
-              style={styles.zoomImage}
-              resizeMode="contain"
-            />
+            <PhotoZoom key={images[activeImage]} uri={images[activeImage]} />
           ) : null}
 
           <Text style={styles.zoomCounterFull}>

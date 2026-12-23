@@ -161,3 +161,5 @@ export const reviewAdminRequest = onCall(async (request) => {
 //   response.send("Hello from Firebase!");
 // });
 export {marketplace, recordReview} from "./market";
+
+export {orderAlerts} from "./orderAlerts";

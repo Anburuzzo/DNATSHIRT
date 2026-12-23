@@ -28,14 +28,36 @@ export function Discover({ product }: { product: Product }) {
       active = false;
     };
   }, [product.id, product.ownerId]);
+  const [variants, variantsFor] = useState<Product[]>([]);
   const [groups, set] = useState<Product[][]>([]);
   useEffect(() => {
     let active = true;
     const key = "recent:" + auth.currentUser?.uid;
     set([]);
+    variantsFor([]);
     Promise.all([AsyncStorage.getItem(key), getAvailableProducts()])
       .then(async ([raw, list]) => {
         if (!active) return;
+        const base = product.name
+          .split(" · ")
+          .slice(0, -1)
+          .join(" · ")
+          .trim()
+          .toLowerCase();
+        if (base && product.ownerId)
+          variantsFor(
+            list.filter(
+              (p) =>
+                p.ownerId === product.ownerId &&
+                p.category === product.category &&
+                p.name
+                  .split(" · ")
+                  .slice(0, -1)
+                  .join(" · ")
+                  .trim()
+                  .toLowerCase() === base,
+            ),
+          );
         const ids: string[] = (JSON.parse(raw || "[]") as string[])
           .filter((id) => id !== product.id)
           .slice(0, 9);
@@ -62,9 +84,46 @@ export function Discover({ product }: { product: Product }) {
     return () => {
       active = false;
     };
-  }, [product.id, product.category, product.price]);
+  }, [
+    product.id,
+    product.name,
+    product.ownerId,
+    product.category,
+    product.price,
+  ]);
   return (
     <>
+      {variants.length > 1 && (
+        <View style={{ marginVertical: 12, gap: 10 }}>
+          <Text style={{ fontWeight: "700" }}>Available colours</Text>
+          <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
+            {variants.map((v) => (
+              <Pressable
+                key={v.id}
+                disabled={v.id === product.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: v.id === product.id }}
+                style={{
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  padding: 12,
+                  backgroundColor: v.id === product.id ? "#111" : "white",
+                }}
+                onPress={() =>
+                  router.replace({
+                    pathname: "/product/[id]",
+                    params: { id: v.id },
+                  })
+                }
+              >
+                <Text style={{ color: v.id === product.id ? "white" : "#111" }}>
+                  {v.name.split(" · ").pop()}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      )}
       {!!shop && (
         <View style={{ gap: 8, paddingVertical: 14 }}>
           {!!shop.banner && (

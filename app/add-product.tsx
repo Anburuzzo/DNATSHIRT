@@ -33,7 +33,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage"
 import {auth} from "../src/config/firebase"
 export default function AddProduct() {
   const draftKey="listing-draft:"+auth.currentUser?.uid
- const [name, setName] = useState("");
+ const [colour,setColour]=useState("");
+  const [name, setName] = useState("");
   const [originalPrice, setOriginalPrice] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
@@ -58,7 +59,7 @@ export default function AddProduct() {
  AsyncStorage.getItem(draftKey).then(raw=>{
  if(!raw)return
  const d=JSON.parse(raw)
- Alert.alert("Saved draft",d.name||"Untitled product",[{text:"Discard",onPress:()=>void AsyncStorage.removeItem(draftKey)},{text:"Restore",onPress:()=>{setName(d.name);setChest(d.chest||{});setImages(d.images);setOriginalPrice(d.originalPrice);setPrice(d.price);setCategory(d.category);setDescription(d.description);setStockBySize(d.stockBySize)}}])
+ Alert.alert("Saved draft",d.name||"Untitled product",[{text:"Discard",onPress:()=>void AsyncStorage.removeItem(draftKey)},{text:"Restore",onPress:()=>{setName(d.name);setColour(d.colour||"");setChest(d.chest||{});setImages(d.images);setOriginalPrice(d.originalPrice);setPrice(d.price);setCategory(d.category);setDescription(d.description);setStockBySize(d.stockBySize)}}])
  }).catch(()=>Alert.alert("Could not load draft"))
  },[draftKey])
  const updateSizeStock = (size: ProductSize, value: string) => {
@@ -167,7 +168,7 @@ export default function AddProduct() {
 
   const handleSave = async () => {
     if (
-      !name.trim() ||
+      !name.trim() || colour.includes("·") ||
       !originalPrice.trim() ||
       !price.trim() ||
       !category.trim() ||
@@ -220,7 +221,7 @@ export default function AddProduct() {
       setSaving(true);
 
       await addProduct({
-        name: name.trim(),
+        name: colour.trim() ? name.trim()+" · "+colour.trim() : name.trim(),
         originalPrice: originalPriceValue,
         price: priceValue,
         category: category.trim(),
@@ -290,7 +291,7 @@ export default function AddProduct() {
           >
             <Ionicons name="arrow-back" size={23} />
           </TouchableOpacity>
-          <Text style={[s.title,{flex:1}]}>Add product</Text><TouchableOpacity disabled={busy} onPress={async()=>{try{await AsyncStorage.setItem(draftKey,JSON.stringify({chest,name,images,originalPrice,price,category,description,stockBySize}));Alert.alert("Draft saved","Saved on this device.")}catch{Alert.alert("Could not save draft")}}}><Text style={s.label}>Save draft</Text></TouchableOpacity>
+          <Text style={[s.title,{flex:1}]}>Add product</Text><TouchableOpacity disabled={busy} onPress={async()=>{try{await AsyncStorage.setItem(draftKey,JSON.stringify({colour,chest,name,images,originalPrice,price,category,description,stockBySize}));Alert.alert("Draft saved","Saved on this device.")}catch{Alert.alert("Could not save draft")}}}><Text style={s.label}>Save draft</Text></TouchableOpacity>
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -356,6 +357,9 @@ export default function AddProduct() {
               value={name}
               onChangeText={setName}
             />
+<Text style={s.label}>Colour (optional)</Text>
+<TextInput {...field} accessibilityLabel="Colour" maxLength={24} placeholder="Black" value={colour} onChangeText={v=>setColour(v.replace(/·/g,""))}/>
+<Text style={{color:"#626262",marginBottom:12}}>Use the same product name and category for each colour. Submit separate photos and stock per colour.</Text>
             <Text style={s.label}>Category</Text>
             <View style={s.wrap}>
               {PRODUCT_CATEGORIES.map((option) => (

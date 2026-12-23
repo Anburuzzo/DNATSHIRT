@@ -20,7 +20,7 @@ import SellerShopName from "../../src/components/SellerShopName";
 
 export default function AdminHome() {
   const { user, accountType } = useContext(AuthContext);
-  const [stats, setStats] = useState({ products: 0, orders: 0, revenue: 0, lowStock: 0 });
+  const [stats, setStats] = useState({ pending:0, fixes:0, placed:0, products: 0, orders: 0, revenue: 0, lowStock: 0 });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const loadStats = useCallback(async () => {
@@ -28,6 +28,9 @@ export default function AdminHome() {
       setLoadError("");
       const [products, orders] = await Promise.all([getProducts(), getOrders()]);
       setStats({
+        pending:products.filter(p=>p.status==="Pending").length,
+        fixes:products.filter(p=>p.status==="Changes requested"||p.status==="Rejected").length,
+        placed:orders.filter(o=>o.status==="Placed").length,
         products: products.length,
         orders: orders.length,
         revenue: orders.filter(o=>o.status==="Delivered").reduce((sum: number, order: any) => sum + Number(order.total || 0), 0),
@@ -51,7 +54,7 @@ export default function AdminHome() {
     }}
     showsVerticalScrollIndicator={false}
   >
-      <TouchableOpacity style={{paddingVertical:16}} onPress={()=>router.push("/admin/seller-report")}><Text style={{fontWeight:"700"}}>Sales report & size alerts →</Text></TouchableOpacity><TouchableOpacity style={{paddingVertical:12}} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"store"}})}><Text>Store logo, banner & description →</Text></TouchableOpacity><Text style={styles.greeting}>STORE MANAGEMENT</Text>
+      <TouchableOpacity style={{paddingVertical:16}} onPress={()=>router.push("/admin/seller-report")}><Text style={{fontWeight:"700"}}>Sales report & size alerts →</Text></TouchableOpacity><TouchableOpacity style={{paddingVertical:12}} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"store"}})}><Text>Store logo, banner & description →</Text></TouchableOpacity>{user?.uid!=="csZYq2Qf9Nf5RihzR4VABKl6MQb2"&&<TouchableOpacity style={{paddingVertical:14}} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"verification"}})}><Text>Seller verification →</Text></TouchableOpacity>}<Text style={styles.greeting}>STORE MANAGEMENT</Text>
 
       <Text style={styles.title}>
         DNATSHIRT
@@ -111,6 +114,11 @@ export default function AdminHome() {
         </View>
       </View>
 
+      {!loading&&!loadError&&<View style={{padding:15,backgroundColor:"#f4f4f4",borderRadius:12}}>
+        <Text style={{fontWeight:"800"}}>Store follow-up</Text>
+        <TouchableOpacity style={{paddingVertical:14}} onPress={()=>router.push("/admin/manage-products")}><Text>{stats.pending} awaiting review · {stats.fixes} need attention →</Text></TouchableOpacity>
+        <TouchableOpacity style={{paddingVertical:10}} onPress={()=>router.push("/admin/orders")}><Text>{stats.placed} new orders to prepare →</Text></TouchableOpacity>
+      </View>}
       <Text style={styles.sectionTitle}>
         Quick Actions
       </Text>

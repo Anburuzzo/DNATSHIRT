@@ -37,6 +37,7 @@ export default function EditProduct() {
   const [updating, setUpdating] = useState(false);
   const [uploading, setUploading] = useState(false);
 
+  const [colour,setColour]=useState("");
   const [name, setName] = useState("");
   const [originalPrice, setOriginalPrice] = useState("");
   const [price, setPrice] = useState("");
@@ -80,7 +81,9 @@ export default function EditProduct() {
         return;
       }
 
-      setName(product.name || "");
+      const parts=(product.name||"").split(" · ");
+      setColour(parts.length>1 ? parts.pop()! : "");
+      setName(parts.join(" · "));
       setOriginalPrice(String(product.originalPrice ?? product.price ?? ""));
       setPrice(String(product.price ?? ""));
       setCategory(product.category || "");
@@ -231,7 +234,7 @@ export default function EditProduct() {
 
   const handleUpdate = async () => {
     if (
-      !name.trim() ||
+      !name.trim() || colour.includes("·") ||
       !originalPrice.trim() ||
       !price.trim() ||
       !category.trim() ||
@@ -273,7 +276,7 @@ export default function EditProduct() {
       setUpdating(true);
 
       await updateProduct(productId!, {
-        name: name.trim(),
+        name: colour.trim() ? name.trim()+" · "+colour.trim() : name.trim(),
         originalPrice: originalPriceValue,
         price: priceValue,
         category: category.trim(),
@@ -380,6 +383,9 @@ export default function EditProduct() {
           style={styles.input}
         />
 
+<Text style={styles.fieldLabel}>Colour (optional)</Text>
+<TextInput style={styles.input} accessibilityLabel="Colour" maxLength={24} placeholder="Black" value={colour} onChangeText={v=>setColour(v.replace(/·/g,""))}/>
+<Text style={{color:"#626262",marginBottom:12}}>Use the same product name and category for each colour. Submit separate photos and stock per colour.</Text>
         <View style={styles.priceRow}>
           <View style={styles.priceField}>
             <Text style={styles.fieldLabel}>ACTUAL PRICE</Text>
