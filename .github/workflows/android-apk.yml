@@ -1,7 +1,5 @@
 name: Android preview APK
 on:
-  push:
-    branches: [main, ui/add-product-mobile]
   workflow_dispatch:
 
 permissions:
