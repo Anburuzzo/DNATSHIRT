@@ -1,4 +1,7 @@
-import {market} from "../../src/services/market";import {Alert as Confirm} from "react-native"; import {receipt} from "../../src/services/receipt";import {download} from "../../src/services/reports";
+import {market} from "../../src/services/market";
+import {Alert as Confirm} from "react-native";
+import {receipt} from "../../src/services/receipt";
+import {download} from "../../src/services/reports";
 
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -62,6 +65,7 @@ const isSameDate = (date1: Date, date2: Date) =>
   date1.getDate() === date2.getDate();
 
 export default function Orders() {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [selectedStartDate, setSelectedStartDate] = useState<Date | null>(() => {
     const today = new Date();
@@ -285,21 +289,21 @@ export default function Orders() {
 
       {/* DATE FILTER BUTTON */}
       <View style={styles.filterContainer}>
-        <TouchableOpacity
-          style={styles.dateButton}
-          onPress={openDatePicker}
-        >
+        <TouchableOpacity style={styles.dateButton} onPress={openDatePicker}>
           <Text style={styles.dateButtonText}>
-            📅 {selectedStartDate
+            📅{" "}
+            {selectedStartDate
               ? `${selectedStartDate.toLocaleDateString("en-IN", {
                   day: "2-digit",
                   month: "short",
-                })} – ${selectedEndDate?.toLocaleDateString("en-IN", {
-                  day: "2-digit",
-                  month: "short",
-                }) || "Today"}`
+                })} – ${
+                  selectedEndDate?.toLocaleDateString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                  }) || "Today"
+                }`
               : "All Dates"}
-        </Text>
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -367,17 +371,119 @@ export default function Orders() {
           }
           renderItem={({ item }) => (
             <View style={styles.card}>
-              <Text style={styles.orderId}>
-                Order ID: {item.id}
-              </Text>
+              <View style={styles.headerRow}>
+                <Text style={styles.orderId}>Order ID: {item.id}</Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`More actions for order ${item.id}`}
+                  accessibilityState={{ expanded: expandedId === item.id }}
+                  hitSlop={8}
+                  onPress={() =>
+                    setExpandedId((id) => (id === item.id ? null : item.id))
+                  }
+                >
+                  <Text style={styles.secondaryText}>
+                    {expandedId === item.id ? "Close ×" : "More ⋯"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              {expandedId === item.id && (
+                <View>
+                  {item.status === "Placed" &&
+                    item.paymentMethod === "COD" &&
+                    item.paymentStatus === "Pending" && (
+                      <TouchableOpacity
+                        style={styles.secondary}
+                        onPress={() =>
+                          Confirm.alert(
+                            "Cancel this order?",
+                            "All items will be cancelled.",
+                            [
+                              { text: "Keep order" },
+                              {
+                                text: "Cancel order",
+                                style: "destructive",
+                                onPress: async () => {
+                                  try {
+                                    await market("cancelCOD", {
+                                      order: item.id,
+                                    });
+                                    await loadOrders();
+                                  } catch {
+                                    Confirm.alert(
+                                      "Unable to cancel",
+                                      "Refresh the order or contact store support.",
+                                    );
+                                  }
+                                },
+                              },
+                            ],
+                          )
+                        }
+                      >
+                        <Text style={styles.secondaryText}>
+                          Cancel COD order
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  <TouchableOpacity
+                    style={styles.secondary}
+                    onPress={() =>
+                      download(
+                        "Order-" + item.id + ".pdf",
+                        "application/pdf",
+                        receipt(item as any),
+                      )
+                    }
+                  >
+                    <Text style={styles.secondaryText}>
+                      Save order receipt · PDF
+                    </Text>
+                  </TouchableOpacity>
+                  {item.status === "Delivered" &&
+                    Array.isArray(item.items) &&
+                    item.items.map(
+                      (
+                        product: {
+                          id?: string;
+                          name?: string;
+                          productName?: string;
+                          size?: string;
+                        },
+                        index: number,
+                      ) =>
+                        typeof product.id === "string" &&
+                        product.id &&
+                        !product.id.includes("/") ? (
+                          <TouchableOpacity
+                            key={index}
+                            style={styles.secondary}
+                            onPress={() =>
+                              router.push({
+                                pathname: "/store-tools",
+                                params: {
+                                  mode: "rate",
+                                  order: item.id,
+                                  product: product.id,
+                                },
+                              })
+                            }
+                          >
+                            <Text style={styles.secondaryText}>
+                              Rate ·{" "}
+                              {product.name || product.productName || "Item"}
+                            </Text>
+                          </TouchableOpacity>
+                        ) : null,
+                    )}
+                </View>
+              )}
 
               <Text style={styles.dateText}>
                 ORDERED · {formatDateTime(item.createdAt)}
               </Text>
 
-              <Text style={styles.total}>
-                ₹{item.total}
-              </Text>
+              <Text style={styles.total}>₹{item.total}</Text>
 
               <Text
                 style={[
@@ -391,30 +497,54 @@ export default function Orders() {
 
               <TouchableOpacity
                 style={styles.trackButton}
-                onPress={() =>
-                  router.push(`/tracking/${item.id}`)
-                }
+                onPress={() => router.push(`/tracking/${item.id}`)}
               >
-                <Text style={styles.trackButtonText}>
-                  Track Order
-                </Text>
+                <Text style={styles.trackButtonText}>Track Order</Text>
               </TouchableOpacity>
-              {item.status==="Placed" && item.paymentMethod==="COD" && item.paymentStatus==="Pending" && <TouchableOpacity style={styles.trackButton} onPress={()=>Confirm.alert("Cancel this order?","All items will be cancelled.",[{text:"Keep order"},{text:"Cancel order",style:"destructive",onPress:async()=>{try{await market("cancelCOD",{order:item.id});await loadOrders()}catch{Confirm.alert("Unable to cancel","Refresh the order or contact store support.")}}}])}><Text style={styles.trackButtonText}>Cancel COD order</Text></TouchableOpacity>}
- <TouchableOpacity style={styles.trackButton} onPress={()=>download("Order-"+item.id+".pdf","application/pdf",receipt(item as any))}><Text style={styles.trackButtonText}>Save order receipt · PDF</Text></TouchableOpacity>
-              {item.status === "Delivered" && Array.isArray(item.items) && item.items.map((product: { id?: string; name?: string; productName?: string; size?: string }, index: number) =>
-                typeof product.id === "string" && product.id && !product.id.includes("/") ? (
-                  <View key={index}><TouchableOpacity style={styles.trackButton} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"rate",order:item.id,product:product.id}})}><Text style={styles.trackButtonText}>Rate · {product.name||product.productName||"Item"}</Text></TouchableOpacity><TouchableOpacity
-                    style={styles.trackButton}
-                    onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id ?? "", preferredSize: product.size || "" } })}
-                  >
-                    <Text style={styles.trackButtonText}>Buy again · {product.name || product.productName || "Item"}</Text>
-                  </TouchableOpacity></View>
-                ) : null
-              )}
+              {item.status === "Delivered" &&
+                Array.isArray(item.items) &&
+                item.items.map(
+                  (
+                    product: {
+                      id?: string;
+                      name?: string;
+                      productName?: string;
+                      size?: string;
+                    },
+                    index: number,
+                  ) =>
+                    typeof product.id === "string" &&
+                    product.id &&
+                    !product.id.includes("/") ? (
+                      <TouchableOpacity
+                        key={index}
+                        style={styles.trackButton}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/product/[id]",
+                            params: {
+                              id: product.id ?? "",
+                              preferredSize: product.size || "",
+                            },
+                          })
+                        }
+                      >
+                        <Text style={styles.trackButtonText}>
+                          Buy again ·{" "}
+                          {product.name || product.productName || "Item"}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null,
+                )}
               {item.status === "Delivered" && (
                 <TouchableOpacity
                   style={styles.trackButton}
-                  onPress={() => router.push({ pathname: "/returns/[id]", params: { id: item.id } })}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/returns/[id]",
+                      params: { id: item.id },
+                    })
+                  }
                 >
                   <Text style={styles.trackButtonText}>Return / Exchange</Text>
                 </TouchableOpacity>
@@ -433,33 +563,47 @@ export default function Orders() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.calendarContainer}>
-
             <Text style={styles.rangeTitle}>SELECT DATE RANGE</Text>
 
             <View style={styles.dateInputs}>
               <TouchableOpacity
-                style={[styles.dateInput, activeDateField === "start" && styles.activeDateInput]}
+                style={[
+                  styles.dateInput,
+                  activeDateField === "start" && styles.activeDateInput,
+                ]}
                 onPress={() => setActiveDateField("start")}
               >
-                <Text style={styles.dateInputText}>{formatDateInput(draftStartDate)}</Text>
+                <Text style={styles.dateInputText}>
+                  {formatDateInput(draftStartDate)}
+                </Text>
               </TouchableOpacity>
               <Text style={styles.dateSeparator}>–</Text>
               <TouchableOpacity
-                style={[styles.dateInput, activeDateField === "end" && styles.activeDateInput]}
+                style={[
+                  styles.dateInput,
+                  activeDateField === "end" && styles.activeDateInput,
+                ]}
                 onPress={() => setActiveDateField("end")}
               >
-                <Text style={styles.dateInputText}>{formatDateInput(draftEndDate)}</Text>
+                <Text style={styles.dateInputText}>
+                  {formatDateInput(draftEndDate)}
+                </Text>
               </TouchableOpacity>
             </View>
 
             <View style={styles.presetRow}>
-              {([
-                ["Last week", "week"],
-                ["Last month", "month"],
-                ["Last 3 months", "threeMonths"],
-                ["Last year", "year"],
-              ] as const).map(([label, preset]) => (
-                <TouchableOpacity key={preset} onPress={() => selectPreset(preset)}>
+              {(
+                [
+                  ["Last week", "week"],
+                  ["Last month", "month"],
+                  ["Last 3 months", "threeMonths"],
+                  ["Last year", "year"],
+                ] as const
+              ).map(([label, preset]) => (
+                <TouchableOpacity
+                  key={preset}
+                  onPress={() => selectPreset(preset)}
+                >
                   <Text style={styles.presetText}>{label}</Text>
                 </TouchableOpacity>
               ))}
@@ -491,33 +635,35 @@ export default function Orders() {
 
             {/* WEEK DAYS */}
             <View style={styles.weekRow}>
-              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
-                (day) => (
-                  <Text key={day} style={styles.weekDay}>
-                    {day}
-                  </Text>
-                )
-              )}
+              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+                <Text key={day} style={styles.weekDay}>
+                  {day}
+                </Text>
+              ))}
             </View>
 
             {/* CALENDAR DATES */}
             <View style={styles.daysGrid}>
               {calendarDays.map((date, index) => {
                 if (!date) {
-                  return (
-                    <View
-                      key={`empty-${index}`}
-                      style={styles.dayCell}
-                    />
-                  );
+                  return <View key={`empty-${index}`} style={styles.dayCell} />;
                 }
 
-                const isRangeStart = !!draftStartDate && isSameDate(date, draftStartDate);
-                const isRangeEnd = !!draftEndDate && isSameDate(date, draftEndDate);
-                const rangeStart = draftStartDate ? startOfDay(draftStartDate) : null;
-                const rangeEnd = draftEndDate ? endOfDay(draftEndDate) : rangeStart;
-                const isInRange = !!rangeStart && !!rangeEnd &&
-                  date >= rangeStart && date <= rangeEnd;
+                const isRangeStart =
+                  !!draftStartDate && isSameDate(date, draftStartDate);
+                const isRangeEnd =
+                  !!draftEndDate && isSameDate(date, draftEndDate);
+                const rangeStart = draftStartDate
+                  ? startOfDay(draftStartDate)
+                  : null;
+                const rangeEnd = draftEndDate
+                  ? endOfDay(draftEndDate)
+                  : rangeStart;
+                const isInRange =
+                  !!rangeStart &&
+                  !!rangeEnd &&
+                  date >= rangeStart &&
+                  date <= rangeEnd;
                 const isToday = isSameDate(date, new Date());
                 const isFuture = startOfDay(date) > startOfDay(new Date());
 
@@ -553,21 +699,20 @@ export default function Orders() {
 
             {/* CALENDAR FOOTER */}
             <View style={styles.calendarFooter}>
-              <TouchableOpacity
-                onPress={() => setShowCalendar(false)}
-              >
+              <TouchableOpacity onPress={() => setShowCalendar(false)}>
                 <Text style={styles.footerCancel}>Cancel</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={styles.applyButton} onPress={applyDateRange}>
+              <TouchableOpacity
+                style={styles.applyButton}
+                onPress={applyDateRange}
+              >
                 <Text style={styles.applyButtonText}>Apply</Text>
               </TouchableOpacity>
             </View>
-
           </View>
         </View>
       </Modal>
-
     </SafeAreaView>
   );
 }
@@ -667,7 +812,11 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
 
+  headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  secondary: { minHeight: 44, justifyContent: "center" },
+  secondaryText: { color: "#374151", fontSize: 14, fontWeight: "600", paddingVertical: 4 },
   orderId: {
+    flex: 1,
     fontSize: 16,
     fontWeight: "bold",
     color: "#111827",
@@ -936,3 +1085,4 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 });
+
