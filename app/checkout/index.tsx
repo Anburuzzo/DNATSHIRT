@@ -19,6 +19,7 @@ import { StatusBar } from "expo-status-bar";
 import RazorpayCheckout from "react-native-razorpay";
 
 import { CartContext } from "../../src/context/CartContext";
+import {checkCart} from "../../src/services/reviews";
 import { placeOrderWithStock } from "../../src/services/orderService";
 import { Address, AddressType, getAddresses, saveAddress } from "../../src/services/addressService";
 import { auth } from "../../src/config/firebase";
@@ -114,6 +115,7 @@ export default function Checkout() {
     isSubmitting.current = true;
     setLoading(true);
     try {
+      await checkCart(cartItems);
       await placeOrderWithStock(createOrderData("COD"));
       clearCart();
       Alert.alert("Order placed", "Your Cash on Delivery order has been placed.", [
@@ -137,6 +139,7 @@ export default function Checkout() {
     try {
       const currentUser = auth.currentUser;
       if (!currentUser) throw new Error("Please sign in again before paying.");
+      await checkCart(cartItems);
       const firebaseToken = await currentUser.getIdToken();
 
       const response = await fetch(
@@ -619,3 +622,4 @@ const styles = StyleSheet.create({
   saveAddressButton: { minHeight: 49, backgroundColor: colors.black, borderRadius: 5, alignItems: "center", justifyContent: "center", marginTop: 8 },
   saveAddressText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", letterSpacing: 0.7 },
 });
+

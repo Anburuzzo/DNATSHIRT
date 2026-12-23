@@ -199,7 +199,7 @@ export const cancelOrderAndRestoreStock = async (orderId: string) => {
         ref: doc(db, "products", productId),
         stockBySize,
         totalStock,
-        status: totalStock > 0 ? "Active" : "Out of Stock",
+        status: product.reviewState && product.reviewState!=="Approved" ? product.reviewState : totalStock > 0 ? "Active" : "Out of Stock",
       });
     }
 
@@ -241,3 +241,4 @@ export const updateOrderStatus = async (
     });
   });
 };
+

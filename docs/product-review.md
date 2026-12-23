@@ -1,0 +1,9 @@
+# Product review rollout
+
+The preview uses the same Firebase project as the store. Test with isolated data first. The rules fragment is not deployed automatically.
+
+1. Export current Firestore rules. Integrate product-review.rules inside the documents block. Remove conflicting grants on products and productReviewers, including wildcard writes. Keep unrelated rules. Validate with the emulator before publishing. A signed-in seller with admin claim must only submit pending listings. Test denial of direct publication, staff self-approval and non-owner seller edits.
+2. Grant each trusted reviewer a productReviewers/{Firebase Auth UID} document with enabled set to boolean true using a trusted Firebase console. Delete it to revoke. No seller claim is required. The verified bootstrap owner is also a reviewer. Profile → Product reviews. Never allow client writes to this membership collection.
+3. Existing Active listings remain available until edited. Upgrade legacy seller apps before enforcing pending-only writes. For old carts also enforce status Active and reviewState Approved (or missing for legacy listings) inside both payment backend endpoints before charging and again inside the stock transaction. Never reset moderation status during inventory changes. The separate payment backend is not deployed here.
+4. The fragment deliberately excludes direct customer stock updates. Merge the existing validated cancellation policy only if it preserves moderation and permits solely verified stock restoration, or move restoration to a trusted backend. Test cancellation before rollout. Review metadata on approved products is readable with the listing. Do not enter private information.
+5. Verify a test submission is hidden, another reviewer can request changes, the seller sees the note, and resubmission requires fresh review. Check rejection, zero stock approval, a concurrent edit and a revoked reviewer.

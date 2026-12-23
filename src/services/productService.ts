@@ -15,6 +15,11 @@ import {
 import { auth, db } from "../config/firebase";
 import { Product } from "../types/Product";
 
+async function submission(product:Partial<Product>){
+ const ownerId=productOwnerId()
+ const seller=await getDoc(doc(db,"sellerConversations",ownerId)).catch(()=>null)
+ return {...product,ownerId,sellerName:seller?.data()?.shopName||"",status:"Pending",reviewState:"Pending",submissionId:doc(collection(db,"products")).id,reviewNote:"",reviewedBy:null,reviewedAt:null,checksComplete:false}
+}
 function productOwnerId() {
   const uid = auth.currentUser?.uid;
   if (!uid) throw new Error("Sign in again before managing products.");
@@ -28,11 +33,12 @@ export async function getProducts(): Promise<Product[]> {
 }
 
 const hasAvailableStock = (product: Product) => {
+  if (product.reviewState && product.reviewState!=="Approved") return false;
   if (product.stockBySize && Object.keys(product.stockBySize).length > 0) return Object.values(product.stockBySize).some((value) => Number(value) > 0);
   return Number(product.stock) > 0;
 };
 
-const toProduct = (item: { id: string; data: () => Record<string, unknown> }) => ({ id: item.id, ...item.data() }) as Product;
+const toProduct = (item: { id: string; data: () => Record<string, unknown> }) => ({ ...item.data(), id: item.id }) as Product;
 
 function availableProductsQuery(ownerId?: string) {
   const products = collection(db, "products");
@@ -58,7 +64,7 @@ export const watchStoreProduct = (
 ) => onSnapshot(
   query(collection(db, "products"), where("status", "==", "Active"), where(documentId(), "==", id)),
   { includeMetadataChanges: true },
-  (snapshot) => onProduct(snapshot.empty ? null : toProduct(snapshot.docs[0]), snapshot.metadata.fromCache),
+  (snapshot) => onProduct(snapshot.empty || !hasAvailableStock(toProduct(snapshot.docs[0])) ? null : toProduct(snapshot.docs[0]), snapshot.metadata.fromCache),
   onError,
 );
 
@@ -79,7 +85,7 @@ export const deleteProduct =
 
     await addDoc(
       collection(db, "products"),
-      { ...product, ownerId: productOwnerId() }
+      await submission(product)
     );
   };
 
@@ -110,7 +116,7 @@ export const updateProduct =
 
     await updateDoc(
       doc(db, "products", id),
-      product
+      await submission(product)
     );
   };
 
@@ -139,3 +145,4 @@ export const updateProduct =
     stock: newStock,
   });
 };
+

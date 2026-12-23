@@ -1,3 +1,4 @@
+import {useReviewer} from "../../src/services/reviews";
 import { useContext, useState } from "react";
 import {
   ActivityIndicator,
@@ -44,6 +45,7 @@ export default function Profile() {
   const [requestingAdmin, setRequestingAdmin] = useState(false);
   const { accountType } = useContext(AuthContext);
   const user = auth.currentUser;
+  const reviewer=useReviewer();
   const isAdmin = accountType === "admin";
   const visibleAccountItems = accountItems.filter((item) => isAdmin || !["Store admin", "Admin Dashboard"].includes(item.label));
   const displayName = user?.displayName || user?.email?.split("@")[0] || "there";
@@ -149,6 +151,7 @@ export default function Profile() {
 
         <Text style={styles.sectionTitle}>ACCOUNT SETTINGS</Text>
         <View style={styles.settingsList}>
+          {reviewer&&<TouchableOpacity style={styles.adminRequestCard} onPress={()=>router.push("/product-reviews")}><Ionicons name="clipboard-outline" size={22}/><Text style={styles.adminRequestTitle}>  Product reviews</Text></TouchableOpacity>}
           {visibleAccountItems.map((item, index) => (
             <SettingsRow
               key={item.label}
@@ -291,3 +294,4 @@ const styles = StyleSheet.create({
   logoutButton: { minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider, marginTop: 17, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   logoutText: { color: colors.black, fontSize: 12, fontWeight: "800", letterSpacing: 0.8 },
 });
+

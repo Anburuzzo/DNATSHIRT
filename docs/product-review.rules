@@ -1,0 +1,45 @@
+// Merge inside match /databases/{database}/documents in the existing
+// ruleset. Replace overlapping product grants, including broad wildcards.
+// Do not replace unrelated production rules with this fragment.
+function productReviewer() {
+  return request.auth != null && (
+    (request.auth.token.get('email_verified', false) == true
+      && request.auth.token.get('email','') == 'anbu9767@gmail.com')
+    || (exists(/databases/$(database)/documents/productReviewers/$(request.auth.uid))
+      && get(/databases/$(database)/documents/productReviewers/$(request.auth.uid)).data.enabled == true));
+}
+match /productReviewers/{uid} {
+  allow get: if request.auth != null && request.auth.uid == uid;
+  allow write: if false;
+}
+match /products/{id} {
+  function seller(d) {
+    return request.auth != null && request.auth.token.get('admin',false) == true
+      && d.ownerId == request.auth.uid;
+  }
+  function pending(d) {
+    return seller(d) && d.status == 'Pending' && d.reviewState == 'Pending'
+      && d.submissionId is string && d.submissionId.size() == 20
+      && d.reviewedAt == null && d.reviewedBy == null && d.reviewNote == ''
+      && d.checksComplete == false;
+  }
+  function decision(d) {
+    return productReviewer() && resource.data.ownerId != request.auth.uid
+      && resource.data.status == 'Pending' && resource.data.reviewState == 'Pending'
+      && d.diff(resource.data).affectedKeys().hasOnly(['status','reviewState',
+        'reviewNote','reviewedBy','reviewedAt','checksComplete'])
+      && d.reviewedBy == request.auth.uid && d.reviewedAt == request.time
+      && ((d.reviewState == 'Approved' && d.checksComplete == true
+        && d.reviewNote == '' && d.stock >= 0
+        && d.status == (d.stock > 0 ? 'Active' : 'Out of Stock'))
+      || (d.reviewState in ['Rejected','Changes requested'] && d.status == d.reviewState
+        && d.checksComplete == false && d.reviewNote is string
+        && d.reviewNote.size() <= 500 && d.reviewNote.size() > 0));
+  }
+  allow read: if resource.data.status == 'Active' || seller(resource.data) || productReviewer();
+  allow create: if pending(request.resource.data);
+  allow update: if (seller(resource.data) && pending(request.resource.data)
+    && request.resource.data.submissionId != resource.data.get('submissionId',''))
+    || decision(request.resource.data);
+  allow delete: if seller(resource.data);
+}

@@ -230,7 +230,7 @@ export default function AddProduct() {
         createdAt: new Date().toISOString(),
       });
 
-      Alert.alert("Success", "Product Added Successfully 🎉", [
+      Alert.alert("Success", "Submitted for staff review. Only approved products go live.", [
         {
           text: "OK",
           onPress: () => router.back(),
@@ -419,7 +419,7 @@ export default function AddProduct() {
             </View>
             {total === 0 && (
               <Text style={s.note}>
-                This product will be listed as out of stock.
+                After approval this product will be out of stock.
               </Text>
             )}
           </View>
@@ -448,7 +448,7 @@ export default function AddProduct() {
                 ? "Saving…"
                 : uploading
                   ? "Uploading photos…"
-                  : "Save product"}
+                  : "Submit for review"}
             </Text>
           </TouchableOpacity>
         </View>
@@ -552,3 +552,4 @@ const s = StyleSheet.create({
     alignSelf: "center",
   },
 });
+

@@ -290,7 +290,7 @@ export default function EditProduct() {
         status: newTotalStock > 0 ? "Active" : "Out of Stock",
       });
 
-      Alert.alert("Success", "Product Updated Successfully 🎉", [
+      Alert.alert("Success", "Submitted for staff review.", [
         {
           text: "OK",
           onPress: () => router.replace("/admin/manage-products"),
@@ -322,7 +322,7 @@ export default function EditProduct() {
       >
         <Text style={styles.eyebrow}>DNATSHIRT · STORE</Text>
         <Text style={styles.title}>Edit product</Text>
-        <Text style={styles.subtitle}>Update the details for your product.</Text>
+        <Text style={styles.subtitle}>Submitting hides this listing until staff approve it again.</Text>
 
         {/* MULTIPLE IMAGE PREVIEW */}
         <View style={styles.sectionHeader}>
@@ -464,7 +464,7 @@ export default function EditProduct() {
           onPress={handleUpdate}
           activeOpacity={0.85}
         >
-          <Text style={styles.updateText}>{updating ? "SAVING CHANGES…" : "SAVE PRODUCT CHANGES"}</Text>
+          <Text style={styles.updateText}>{updating ? "SAVING CHANGES…" : "SUBMIT FOR REVIEW"}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -666,3 +666,4 @@ const styles = StyleSheet.create({
   stockSummary: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderColor: "#E5E5E5", paddingTop: 15, marginTop: 5 },
   stockSummaryLabel: { color: "#737373", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
 });
+

@@ -254,17 +254,44 @@ function Catalog({ uid }: { uid: string }) {
           )
         }
         renderItem={({ item }) => (
-          <AdminProductCard
-            item={item}
-            disabled={deleting}
-            onEdit={() =>
-              router.push({
-                pathname: "/edit-product/[id]",
-                params: { id: item.id },
-              })
-            }
-            onDelete={() => confirmDelete(item)}
-          />
+          <View>
+            {!!item.reviewState && (
+              <View
+                style={{
+                  padding: 10,
+                  backgroundColor: "#FFF",
+                  borderRadius: 10,
+                  marginBottom: 3,
+                }}
+              >
+                <Text
+                  style={{
+                    fontWeight: "700",
+                    color:
+                      item.reviewState === "Approved" ? "#126342" : "#904212",
+                  }}
+                >
+                  {item.reviewState === "Pending"
+                    ? "Pending staff review"
+                    : item.reviewState}
+                </Text>
+                {!!item.reviewNote && (
+                  <Text style={{ color: "#712232" }}>{item.reviewNote}</Text>
+                )}
+              </View>
+            )}
+            <AdminProductCard
+              item={item}
+              disabled={deleting}
+              onEdit={() =>
+                router.push({
+                  pathname: "/edit-product/[id]",
+                  params: { id: item.id },
+                })
+              }
+              onDelete={() => confirmDelete(item)}
+            />
+          </View>
         )}
       />
     </SafeAreaView>

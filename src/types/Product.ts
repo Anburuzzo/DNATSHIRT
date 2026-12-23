@@ -41,7 +41,12 @@ export interface Product {
   stockBySize?: StockBySize;
   chestBySizeInches?: Partial<Record<ProductSize, number>>;
 
-  status: "Active" | "Out of Stock";
+  status: "Active" | "Out of Stock" | "Pending" | "Rejected" | "Changes requested";
+  reviewState?: "Pending" | "Approved" | "Rejected" | "Changes requested";
+  reviewNote?: string;
+  submissionId?: string;
+  sellerName?: string;
 
   createdAt?: string;
 }
+
