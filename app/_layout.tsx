@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-
+import { AccessGate } from "../src/components/AccessGate";
 import AuthProvider from "../src/context/AuthContext";
 import OrderUpdatesProvider from "../src/context/OrderUpdatesContext";
 import CartProvider from "../src/context/CartContext";
@@ -17,9 +17,11 @@ export default function RootLayout() {
 
             <OrderUpdatesProvider>
             <Stack
-              screenOptions={{
-                headerShown: false,
-              }}
+              screenOptions={{ headerShown: false }}
+              screenLayout={({ route, children }) =>
+                ["index", "(tabs)", "(auth)", "product"].includes(route.name.split("/")[0])
+                  ? children : <AccessGate>{children}</AccessGate>
+              }
             />
             </OrderUpdatesProvider>
 

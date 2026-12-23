@@ -37,6 +37,7 @@ export default function EditProduct() {
   const [updating, setUpdating] = useState(false);
   const [uploading, setUploading] = useState(false);
 
+  const [colour,setColour]=useState("");
   const [name, setName] = useState("");
   const [originalPrice, setOriginalPrice] = useState("");
   const [price, setPrice] = useState("");
@@ -46,7 +47,8 @@ export default function EditProduct() {
   // Multiple product images
   const [images, setImages] = useState<string[]>([]);
 
-  const [stockBySize, setStockBySize] = useState<Record<ProductSize, string>>({
+  const [chest,setChest]=useState<Record<string,string>>({});
+ const [stockBySize, setStockBySize] = useState<Record<ProductSize, string>>({
     XS: "0",
     S: "0",
     M: "0",
@@ -79,11 +81,13 @@ export default function EditProduct() {
         return;
       }
 
-      setName(product.name || "");
+      const parts=(product.name||"").split(" · ");
+      setColour(parts.length>1 ? parts.pop()! : "");
+      setName(parts.join(" · "));
       setOriginalPrice(String(product.originalPrice ?? product.price ?? ""));
       setPrice(String(product.price ?? ""));
       setCategory(product.category || "");
-      setDescription(product.description || "");
+      setChest(Object.fromEntries(Object.entries(product.chestBySizeInches||{}).map(([k,v])=>[k,String(v)])));setDescription(product.description || "");
 
       // Load multiple images; old products use image field
       const existingImages =
@@ -230,7 +234,7 @@ export default function EditProduct() {
 
   const handleUpdate = async () => {
     if (
-      !name.trim() ||
+      !name.trim() || colour.includes("·") ||
       !originalPrice.trim() ||
       !price.trim() ||
       !category.trim() ||
@@ -272,7 +276,7 @@ export default function EditProduct() {
       setUpdating(true);
 
       await updateProduct(productId!, {
-        name: name.trim(),
+        name: colour.trim() ? name.trim()+" · "+colour.trim() : name.trim(),
         originalPrice: originalPriceValue,
         price: priceValue,
         category: category.trim(),
@@ -284,7 +288,7 @@ export default function EditProduct() {
         // Save all images
         images: images,
 
-        stockBySize: formattedStock,
+        chestBySizeInches:Object.fromEntries(Object.entries(chest).filter(([,v])=>Number(v)>0).map(([k,v])=>[k,Number(v)])),stockBySize: formattedStock,
         stock: newTotalStock,
 
         status: newTotalStock > 0 ? "Active" : "Out of Stock",
@@ -379,6 +383,9 @@ export default function EditProduct() {
           style={styles.input}
         />
 
+<Text style={styles.fieldLabel}>Colour (optional)</Text>
+<TextInput style={styles.input} accessibilityLabel="Colour" maxLength={24} placeholder="Black" value={colour} onChangeText={v=>setColour(v.replace(/·/g,""))}/>
+<Text style={{color:"#626262",marginBottom:12}}>Use the same product name and category for each colour. Submit separate photos and stock per colour.</Text>
         <View style={styles.priceRow}>
           <View style={styles.priceField}>
             <Text style={styles.fieldLabel}>ACTUAL PRICE</Text>
@@ -445,8 +452,7 @@ export default function EditProduct() {
                 onChangeText={(value) => updateSizeStock(size, value)}
                 placeholder="Quantity"
                 keyboardType="number-pad"
-                style={styles.stockInput}
-              />
+                style={styles.stockInput}/><TextInput accessibilityLabel={"Chest in inches for "+size} placeholder="Chest in" placeholderTextColor="#737780" keyboardType="decimal-pad" style={{borderWidth:1,borderColor:"#ddd",borderRadius:8,padding:7,minHeight:44,textAlign:"center",color:"#111"}} value={chest[size]||""} onChangeText={v=>{if(/^\d{0,3}(\.\d{0,2})?$/.test(v))setChest({...chest,[size]:v})}}/>
             </View>
           ))}
 

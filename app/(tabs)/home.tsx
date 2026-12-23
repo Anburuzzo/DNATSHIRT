@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
+  Keyboard, ActivityIndicator,
   FlatList,
   Modal,
   Pressable,
@@ -38,6 +38,7 @@ export default function Home() {
   const ownerId = accountType === "admin" ? user?.uid as string | undefined : undefined;
   const listRef = useRef<FlatList<Product> | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const [suggest,showSuggestions]=useState(false);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(true);
@@ -122,7 +123,7 @@ export default function Home() {
           placeholder="Search t-shirts, hoodies..."
           placeholderTextColor="#9CA3AF"
           value={search}
-          onChangeText={setSearch}
+          onChangeText={v=>{setSearch(v);showSuggestions(true)}} onSubmitEditing={()=>showSuggestions(false)}
           style={styles.searchInput}
         />
         {search.length > 0 && (
@@ -136,6 +137,10 @@ export default function Home() {
         )}
       </View>
 
+      {suggest && !!search.trim() && <ScrollView horizontal keyboardShouldPersistTaps="handled" style={{flexGrow:0}} contentContainerStyle={{gap:8,paddingHorizontal:18}}>
+        {Array.from(new Set(filteredProducts.map(p=>p.name))).slice(0,5).map(name=>
+          <Pressable key={name} accessibilityRole="button" onPress={()=>{setSearch(name);showSuggestions(false);Keyboard.dismiss()}} style={{padding:12,borderRadius:18,backgroundColor:"#F2F2F2"}}><Text>{name}</Text></Pressable>)}
+      </ScrollView>}
       <BannerSlider
         onSelectCategory={(category) => {
           setSelectedCategory(category);
@@ -203,6 +208,7 @@ export default function Home() {
       ) : (
         <FlatList
           ref={listRef}
+          keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

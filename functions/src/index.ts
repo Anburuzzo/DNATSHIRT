@@ -47,7 +47,8 @@ const requireAdmin = (request: CallableRequest<unknown>) => {
   const isBootstrapAdmin = request.auth.token.email?.toLowerCase() ===
     bootstrapAdminEmail;
   const isApprovedAdmin = request.auth.token.admin === true;
-  if (!isBootstrapAdmin && (!verified || !isApprovedAdmin)) {
+  if (!verified || !isBootstrapAdmin || !isApprovedAdmin ||
+      request.auth.uid !== "csZYq2Qf9Nf5RihzR4VABKl6MQb2") {
     throw new HttpsError("permission-denied", "Admin approval is required.");
   }
   return request.auth.uid as string;
@@ -159,3 +160,6 @@ export const reviewAdminRequest = onCall(async (request) => {
 //   logger.info("Hello logs!", {structuredData: true});
 //   response.send("Hello from Firebase!");
 // });
+export {marketplace, recordReview} from "./market";
+
+export {orderAlerts} from "./orderAlerts";

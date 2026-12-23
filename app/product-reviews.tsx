@@ -18,7 +18,7 @@ import { router } from "expo-router";
 import {
   checks,
   decide,
-  useReviewer,
+  useReviewerState,
   watchPending,
   validProduct,
   type Decision,
@@ -27,7 +27,7 @@ import { PRODUCT_SIZES, type Product } from "../src/types/Product";
 import { auth } from "../src/config/firebase";
 
 export default function Reviews() {
-  const allowed = useReviewer();
+  const {allowed,status,retry}=useReviewerState();
   const [items, setItems] = useState<Product[]>([]);
   const [selected, select] = useState("");
   const [message, setMessage] = useState("Loading submissions…");
@@ -60,7 +60,7 @@ export default function Reviews() {
         </Pressable>
       </View>
       {!allowed ? (
-        <Text style={s.card}>Reviewer access required.</Text>
+        <Pressable onPress={retry}><Text style={s.card}>{status==="checking"?"Checking access…":status==="offline"?"Access unavailable · Retry":"Reviewer access required · Retry"}</Text></Pressable>
       ) : p ? (
         <Details
           key={p.id + p.submissionId + JSON.stringify(p.stockBySize)}

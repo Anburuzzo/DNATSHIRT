@@ -29,7 +29,11 @@ const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/ues5tn61/image/upload";
 
 const UPLOAD_PRESET = "dnatshirt_upload";
 
+import AsyncStorage from "@react-native-async-storage/async-storage"
+import {auth} from "../src/config/firebase"
 export default function AddProduct() {
+  const draftKey="listing-draft:"+auth.currentUser?.uid
+ const [colour,setColour]=useState("");
   const [name, setName] = useState("");
   const [originalPrice, setOriginalPrice] = useState("");
   const [price, setPrice] = useState("");
@@ -40,7 +44,8 @@ export default function AddProduct() {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [stockBySize, setStockBySize] = useState<Record<ProductSize, string>>({
+  const [chest,setChest]=useState<Record<string,string>>({});
+ const [stockBySize, setStockBySize] = useState<Record<ProductSize, string>>({
     XS: "",
     S: "",
     M: "",
@@ -50,7 +55,14 @@ export default function AddProduct() {
     XXXL: "",
   });
 
-  const updateSizeStock = (size: ProductSize, value: string) => {
+  React.useEffect(()=>{
+ AsyncStorage.getItem(draftKey).then(raw=>{
+ if(!raw)return
+ const d=JSON.parse(raw)
+ Alert.alert("Saved draft",d.name||"Untitled product",[{text:"Discard",onPress:()=>void AsyncStorage.removeItem(draftKey)},{text:"Restore",onPress:()=>{setName(d.name);setColour(d.colour||"");setChest(d.chest||{});setImages(d.images);setOriginalPrice(d.originalPrice);setPrice(d.price);setCategory(d.category);setDescription(d.description);setStockBySize(d.stockBySize)}}])
+ }).catch(()=>Alert.alert("Could not load draft"))
+ },[draftKey])
+ const updateSizeStock = (size: ProductSize, value: string) => {
     if (!/^\d*$/.test(value)) return;
 
     setStockBySize((previous) => ({
@@ -156,7 +168,7 @@ export default function AddProduct() {
 
   const handleSave = async () => {
     if (
-      !name.trim() ||
+      !name.trim() || colour.includes("·") ||
       !originalPrice.trim() ||
       !price.trim() ||
       !category.trim() ||
@@ -209,7 +221,7 @@ export default function AddProduct() {
       setSaving(true);
 
       await addProduct({
-        name: name.trim(),
+        name: colour.trim() ? name.trim()+" · "+colour.trim() : name.trim(),
         originalPrice: originalPriceValue,
         price: priceValue,
         category: category.trim(),
@@ -222,7 +234,7 @@ export default function AddProduct() {
 
         description: description.trim(),
 
-        stockBySize: formattedStock,
+        chestBySizeInches:Object.fromEntries(Object.entries(chest).filter(([,v])=>Number(v)>0).map(([k,v])=>[k,Number(v)])),stockBySize: formattedStock,
         stock: totalStock,
 
         status: totalStock > 0 ? "Active" : "Out of Stock",
@@ -230,7 +242,7 @@ export default function AddProduct() {
         createdAt: new Date().toISOString(),
       });
 
-      Alert.alert("Success", "Submitted for staff review. Only approved products go live.", [
+      void AsyncStorage.removeItem(draftKey).catch(()=>{}); Alert.alert("Success", "Submitted for staff review. Only approved products go live.", [
         {
           text: "OK",
           onPress: () => router.back(),
@@ -279,7 +291,7 @@ export default function AddProduct() {
           >
             <Ionicons name="arrow-back" size={23} />
           </TouchableOpacity>
-          <Text style={s.title}>Add product</Text>
+          <Text style={[s.title,{flex:1}]}>Add product</Text><TouchableOpacity disabled={busy} onPress={async()=>{try{await AsyncStorage.setItem(draftKey,JSON.stringify({colour,chest,name,images,originalPrice,price,category,description,stockBySize}));Alert.alert("Draft saved","Saved on this device.")}catch{Alert.alert("Could not save draft")}}}><Text style={s.label}>Save draft</Text></TouchableOpacity>
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -345,6 +357,9 @@ export default function AddProduct() {
               value={name}
               onChangeText={setName}
             />
+<Text style={s.label}>Colour (optional)</Text>
+<TextInput {...field} accessibilityLabel="Colour" maxLength={24} placeholder="Black" value={colour} onChangeText={v=>setColour(v.replace(/·/g,""))}/>
+<Text style={{color:"#626262",marginBottom:12}}>Use the same product name and category for each colour. Submit separate photos and stock per colour.</Text>
             <Text style={s.label}>Category</Text>
             <View style={s.wrap}>
               {PRODUCT_CATEGORIES.map((option) => (
@@ -413,7 +428,7 @@ export default function AddProduct() {
                       s.field,
                       { paddingHorizontal: 2, textAlign: "center" },
                     ]}
-                  />
+                  /><TextInput accessibilityLabel={"Chest in inches for "+size} placeholder="Chest in" placeholderTextColor="#737780" keyboardType="decimal-pad" style={{borderWidth:1,borderColor:"#ddd",borderRadius:8,padding:7,minHeight:44,textAlign:"center",color:"#111"}} value={chest[size]||""} onChangeText={v=>{if(/^\d{0,3}(\.\d{0,2})?$/.test(v))setChest({...chest,[size]:v})}}/>
                 </View>
               ))}
             </View>

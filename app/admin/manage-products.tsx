@@ -22,7 +22,7 @@ import AdminProductCard, {
 } from "../../src/components/AdminProductCard";
 import type { Product } from "../../src/types/Product";
 
-const filters = ["All", "In stock", "Low stock", "Out of stock"] as const;
+const filters = ["All","Pending","Approved","Changes requested","Rejected", "In stock", "Low stock", "Out of stock"] as const;
 export default function AdminProducts() {
   const { user } = useContext(AuthContext);
   const uid: string = user.uid;
@@ -106,7 +106,7 @@ function Catalog({ uid }: { uid: string }) {
     if (status === "Low stock") low++;
     if (status === "Out of stock") out++;
     return (
-      (filter === "All" || status === filter) &&
+      (filter === "All" || status === filter || item.reviewState===filter) &&
       [item.name, item.category].some((value) =>
         (value || "").toLowerCase().includes(query),
       )

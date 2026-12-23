@@ -1,3 +1,4 @@
+import {auth} from "../../src/config/firebase";import {Redirect} from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useFocusEffect, router } from "expo-router";
@@ -5,7 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { AdminRequest, getPendingAdminRequests, reviewAdminRequest } from "../../src/services/adminAccessService";
 
-export default function AdminRequestsScreen() {
+export default function AdminRequestsScreen(){return auth.currentUser?.uid==="csZYq2Qf9Nf5RihzR4VABKl6MQb2"?<OwnerRequests/>:<Redirect href="/profile"/>}
+function OwnerRequests(){
   const [requests, setRequests] = useState<AdminRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);

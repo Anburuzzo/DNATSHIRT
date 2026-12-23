@@ -1,3 +1,8 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import {market} from "../../src/services/market";
+import {Alert as Confirm} from "react-native";
+import {receipt} from "../../src/services/receipt";
+import {download} from "../../src/services/reports";
 
 import React, { useEffect, useMemo, useState } from "react";
 
@@ -61,6 +66,7 @@ const isSameDate = (date1: Date, date2: Date) =>
   date1.getDate() === date2.getDate();
 
 export default function Orders() {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [selectedStartDate, setSelectedStartDate] = useState<Date | null>(() => {
     const today = new Date();
@@ -280,25 +286,25 @@ export default function Orders() {
       <StatusBar style="dark" />
 
       {/* HEADER */}
-      <Text style={styles.title}>My Orders 📦</Text>
+      <Text style={styles.title}>My Orders</Text>
 
       {/* DATE FILTER BUTTON */}
       <View style={styles.filterContainer}>
-        <TouchableOpacity
-          style={styles.dateButton}
-          onPress={openDatePicker}
-        >
+        <TouchableOpacity style={styles.dateButton} onPress={openDatePicker}>
           <Text style={styles.dateButtonText}>
-            📅 {selectedStartDate
+            <Ionicons name="calendar-outline" size={15} color="#fff" />{" "}
+            {selectedStartDate
               ? `${selectedStartDate.toLocaleDateString("en-IN", {
                   day: "2-digit",
                   month: "short",
-                })} – ${selectedEndDate?.toLocaleDateString("en-IN", {
-                  day: "2-digit",
-                  month: "short",
-                }) || "Today"}`
+                })} – ${
+                  selectedEndDate?.toLocaleDateString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                  }) || "Today"
+                }`
               : "All Dates"}
-        </Text>
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -366,17 +372,14 @@ export default function Orders() {
           }
           renderItem={({ item }) => (
             <View style={styles.card}>
-              <Text style={styles.orderId}>
-                Order ID: {item.id}
-              </Text>
-
+              <View style={styles.headerRow}>
+                <Text style={styles.orderId}>Order ID: {item.id}</Text>
+              </View>
               <Text style={styles.dateText}>
                 ORDERED · {formatDateTime(item.createdAt)}
               </Text>
 
-              <Text style={styles.total}>
-                ₹{item.total}
-              </Text>
+              <Text style={styles.total}>₹{item.total}</Text>
 
               <Text
                 style={[
@@ -387,35 +390,185 @@ export default function Orders() {
               >
                 {item.status || "Pending"}
               </Text>
-
-              <TouchableOpacity
-                style={styles.trackButton}
-                onPress={() =>
-                  router.push(`/tracking/${item.id}`)
-                }
-              >
-                <Text style={styles.trackButtonText}>
-                  Track Order
-                </Text>
-              </TouchableOpacity>
-              {item.status === "Delivered" && Array.isArray(item.items) && item.items.map((product: { id?: string; name?: string; productName?: string; size?: string }, index: number) =>
-                typeof product.id === "string" && product.id && !product.id.includes("/") ? (
-                  <TouchableOpacity
-                    key={index}
-                    style={styles.trackButton}
-                    onPress={() => router.push({ pathname: "/product/[id]", params: { id: product.id ?? "", preferredSize: product.size || "" } })}
-                  >
-                    <Text style={styles.trackButtonText}>Buy again · {product.name || product.productName || "Item"}</Text>
-                  </TouchableOpacity>
-                ) : null
-              )}
-              {item.status === "Delivered" && (
+              <View style={styles.actions}>
                 <TouchableOpacity
-                  style={styles.trackButton}
-                  onPress={() => router.push({ pathname: "/returns/[id]", params: { id: item.id } })}
+                  style={styles.action}
+                  accessibilityRole="button"
+                  accessibilityLabel="Track order"
+                  onPress={() => router.push(`/tracking/${item.id}`)}
                 >
-                  <Text style={styles.trackButtonText}>Return / Exchange</Text>
+                  <Ionicons name="cube-outline" size={21} color="#111" />
+                  <Text style={styles.actionLabel}>Tracking</Text>
                 </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.action}
+                  accessibilityRole="button"
+                  accessibilityLabel="Download order report as PDF"
+                  onPress={() =>
+                    download(
+                      "Order-" + item.id + ".pdf",
+                      "application/pdf",
+                      receipt(item as any),
+                    )
+                  }
+                >
+                  <Ionicons
+                    name="document-text-outline"
+                    size={21}
+                    color="#111"
+                  />
+                  <Text style={styles.actionLabel}>Report</Text>
+                </TouchableOpacity>
+                {(item.status === "Delivered" ||
+                  (item.status === "Placed" &&
+                    item.paymentMethod === "COD" &&
+                    item.paymentStatus === "Pending")) && (
+                  <TouchableOpacity
+                    style={styles.moreAction}
+                    accessibilityRole="button"
+                    accessibilityLabel={`More actions for order ${item.id}`}
+                    accessibilityState={{ expanded: expandedId === item.id }}
+                    hitSlop={8}
+                    onPress={() =>
+                      setExpandedId((id) => (id === item.id ? null : item.id))
+                    }
+                  >
+                    <Ionicons
+                      name={
+                        expandedId === item.id ? "close" : "ellipsis-horizontal"
+                      }
+                      size={22}
+                      color="#111"
+                    />
+                  </TouchableOpacity>
+                )}
+              </View>
+              {expandedId === item.id && (
+                <View>
+                  {item.status === "Placed" &&
+                    item.paymentMethod === "COD" &&
+                    item.paymentStatus === "Pending" && (
+                      <TouchableOpacity
+                        style={styles.secondary}
+                        onPress={() =>
+                          Confirm.alert(
+                            "Cancel this order?",
+                            "All items will be cancelled.",
+                            [
+                              { text: "Keep order" },
+                              {
+                                text: "Cancel order",
+                                style: "destructive",
+                                onPress: async () => {
+                                  try {
+                                    await market("cancelCOD", {
+                                      order: item.id,
+                                    });
+                                    await loadOrders();
+                                  } catch {
+                                    Confirm.alert(
+                                      "Unable to cancel",
+                                      "Refresh the order or contact store support.",
+                                    );
+                                  }
+                                },
+                              },
+                            ],
+                          )
+                        }
+                      >
+                        <Text style={styles.secondaryText}>
+                          Cancel COD order
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  {item.status === "Delivered" &&
+                    Array.isArray(item.items) &&
+                    item.items.map(
+                      (
+                        product: {
+                          id?: string;
+                          name?: string;
+                          productName?: string;
+                          size?: string;
+                        },
+                        index: number,
+                      ) =>
+                        typeof product.id === "string" &&
+                        product.id &&
+                        !product.id.includes("/") ? (
+                          <TouchableOpacity
+                            key={index}
+                            style={styles.secondary}
+                            onPress={() =>
+                              router.push({
+                                pathname: "/store-tools",
+                                params: {
+                                  mode: "rate",
+                                  order: item.id,
+                                  product: product.id,
+                                },
+                              })
+                            }
+                          >
+                            <Text style={styles.secondaryText}>
+                              Rate ·{" "}
+                              {product.name || product.productName || "Item"}
+                            </Text>
+                          </TouchableOpacity>
+                        ) : null,
+                    )}
+                  {item.status === "Delivered" &&
+                    Array.isArray(item.items) &&
+                    item.items.map(
+                      (
+                        product: {
+                          id?: string;
+                          name?: string;
+                          productName?: string;
+                          size?: string;
+                        },
+                        index: number,
+                      ) =>
+                        typeof product.id === "string" &&
+                        product.id &&
+                        !product.id.includes("/") ? (
+                          <TouchableOpacity
+                            key={index}
+                            style={styles.secondary}
+                            onPress={() =>
+                              router.push({
+                                pathname: "/product/[id]",
+                                params: {
+                                  id: product.id ?? "",
+                                  preferredSize: product.size || "",
+                                },
+                              })
+                            }
+                          >
+                            <Text style={styles.secondaryText}>
+                              Buy again ·{" "}
+                              {product.name || product.productName || "Item"}
+                            </Text>
+                          </TouchableOpacity>
+                        ) : null,
+                    )}
+                  {item.status === "Delivered" && (
+                    <TouchableOpacity
+                      style={styles.secondary}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/returns/[id]",
+                          params: { id: item.id },
+                        })
+                      }
+                    >
+                      <Text style={styles.secondaryText}>
+                        Return / Exchange
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               )}
             </View>
           )}
@@ -431,33 +584,47 @@ export default function Orders() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.calendarContainer}>
-
             <Text style={styles.rangeTitle}>SELECT DATE RANGE</Text>
 
             <View style={styles.dateInputs}>
               <TouchableOpacity
-                style={[styles.dateInput, activeDateField === "start" && styles.activeDateInput]}
+                style={[
+                  styles.dateInput,
+                  activeDateField === "start" && styles.activeDateInput,
+                ]}
                 onPress={() => setActiveDateField("start")}
               >
-                <Text style={styles.dateInputText}>{formatDateInput(draftStartDate)}</Text>
+                <Text style={styles.dateInputText}>
+                  {formatDateInput(draftStartDate)}
+                </Text>
               </TouchableOpacity>
               <Text style={styles.dateSeparator}>–</Text>
               <TouchableOpacity
-                style={[styles.dateInput, activeDateField === "end" && styles.activeDateInput]}
+                style={[
+                  styles.dateInput,
+                  activeDateField === "end" && styles.activeDateInput,
+                ]}
                 onPress={() => setActiveDateField("end")}
               >
-                <Text style={styles.dateInputText}>{formatDateInput(draftEndDate)}</Text>
+                <Text style={styles.dateInputText}>
+                  {formatDateInput(draftEndDate)}
+                </Text>
               </TouchableOpacity>
             </View>
 
             <View style={styles.presetRow}>
-              {([
-                ["Last week", "week"],
-                ["Last month", "month"],
-                ["Last 3 months", "threeMonths"],
-                ["Last year", "year"],
-              ] as const).map(([label, preset]) => (
-                <TouchableOpacity key={preset} onPress={() => selectPreset(preset)}>
+              {(
+                [
+                  ["Last week", "week"],
+                  ["Last month", "month"],
+                  ["Last 3 months", "threeMonths"],
+                  ["Last year", "year"],
+                ] as const
+              ).map(([label, preset]) => (
+                <TouchableOpacity
+                  key={preset}
+                  onPress={() => selectPreset(preset)}
+                >
                   <Text style={styles.presetText}>{label}</Text>
                 </TouchableOpacity>
               ))}
@@ -489,33 +656,35 @@ export default function Orders() {
 
             {/* WEEK DAYS */}
             <View style={styles.weekRow}>
-              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(
-                (day) => (
-                  <Text key={day} style={styles.weekDay}>
-                    {day}
-                  </Text>
-                )
-              )}
+              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+                <Text key={day} style={styles.weekDay}>
+                  {day}
+                </Text>
+              ))}
             </View>
 
             {/* CALENDAR DATES */}
             <View style={styles.daysGrid}>
               {calendarDays.map((date, index) => {
                 if (!date) {
-                  return (
-                    <View
-                      key={`empty-${index}`}
-                      style={styles.dayCell}
-                    />
-                  );
+                  return <View key={`empty-${index}`} style={styles.dayCell} />;
                 }
 
-                const isRangeStart = !!draftStartDate && isSameDate(date, draftStartDate);
-                const isRangeEnd = !!draftEndDate && isSameDate(date, draftEndDate);
-                const rangeStart = draftStartDate ? startOfDay(draftStartDate) : null;
-                const rangeEnd = draftEndDate ? endOfDay(draftEndDate) : rangeStart;
-                const isInRange = !!rangeStart && !!rangeEnd &&
-                  date >= rangeStart && date <= rangeEnd;
+                const isRangeStart =
+                  !!draftStartDate && isSameDate(date, draftStartDate);
+                const isRangeEnd =
+                  !!draftEndDate && isSameDate(date, draftEndDate);
+                const rangeStart = draftStartDate
+                  ? startOfDay(draftStartDate)
+                  : null;
+                const rangeEnd = draftEndDate
+                  ? endOfDay(draftEndDate)
+                  : rangeStart;
+                const isInRange =
+                  !!rangeStart &&
+                  !!rangeEnd &&
+                  date >= rangeStart &&
+                  date <= rangeEnd;
                 const isToday = isSameDate(date, new Date());
                 const isFuture = startOfDay(date) > startOfDay(new Date());
 
@@ -551,21 +720,20 @@ export default function Orders() {
 
             {/* CALENDAR FOOTER */}
             <View style={styles.calendarFooter}>
-              <TouchableOpacity
-                onPress={() => setShowCalendar(false)}
-              >
+              <TouchableOpacity onPress={() => setShowCalendar(false)}>
                 <Text style={styles.footerCancel}>Cancel</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={styles.applyButton} onPress={applyDateRange}>
+              <TouchableOpacity
+                style={styles.applyButton}
+                onPress={applyDateRange}
+              >
                 <Text style={styles.applyButtonText}>Apply</Text>
               </TouchableOpacity>
             </View>
-
           </View>
         </View>
       </Modal>
-
     </SafeAreaView>
   );
 }
@@ -659,13 +827,17 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "#F4F4F4",
     padding: 15,
     borderRadius: 12,
     marginBottom: 15,
   },
 
+  headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  secondary: { minHeight: 44, justifyContent: "center" },
+  secondaryText: { color: "#374151", fontSize: 14, fontWeight: "600", paddingVertical: 4 },
   orderId: {
+    flex: 1,
     fontSize: 16,
     fontWeight: "bold",
     color: "#111827",
@@ -686,7 +858,7 @@ const styles = StyleSheet.create({
 
   status: {
     marginTop: 10,
-    color: "#16A34A",
+    color: "#111",
     fontWeight: "bold",
   },
 
@@ -694,20 +866,10 @@ const styles = StyleSheet.create({
     color: "#EF4444",
   },
 
-  trackButton: {
-    alignItems: "center",
-    backgroundColor: "#111827",
-    borderRadius: 10,
-    marginTop: 14,
-    paddingVertical: 12,
-  },
-
-  trackButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-
+  actions: { flexDirection: "row", alignItems: "center", marginTop: 12, borderTopWidth: 1, borderColor: "#ddd", paddingTop: 6 },
+  action: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  moreAction: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  actionLabel: { color: "#111", fontSize: 13, fontWeight: "700", flexShrink: 1 },
   message: {
     textAlign: "center",
     marginTop: 40,
@@ -934,3 +1096,5 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 });
+
+

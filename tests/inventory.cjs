@@ -1,0 +1,39 @@
+const assert = require("node:assert/strict");
+const {
+  groupDemand,
+  validateListing,
+} = require("../.test-output/services/inventory");
+const { receipt } = require("../.test-output/services/receipt");
+const line = { id: "tee", size: "M", quantity: 2, price: 499 };
+const item = {
+  name: "Tee",
+  price: 499,
+  status: "Active",
+  reviewState: "Approved",
+  stockBySize: { M: 3, S: 3 },
+};
+assert.throws(() => groupDemand([{ ...line, quantity: -1 }]));
+assert.throws(() => groupDemand([{ ...line, size: "XXXS" }]));
+assert.throws(() =>
+  validateListing(item, groupDemand([line, line]).get("tee")),
+);
+assert.doesNotThrow(() =>
+  validateListing(item, [line, { ...line, size: "S" }]),
+);
+for (const patch of [
+  { reviewState: "Pending" },
+  { status: "Inactive" },
+  { price: 599 },
+  { stockBySize: { M: 0 } },
+  { deletedAt: 1 },
+])
+  assert.throws(() => validateListing({ ...item, ...patch }, [line]));
+const pdf = receipt({
+  id: "ORDER",
+  status: "Delivered",
+  total: 998,
+  items: Array(25).fill({ ...line, name: "(cotton) tee" }),
+});
+assert.match(pdf, /\/Count 2 /);
+require("node:fs").writeFileSync(".test-output/receipt.pdf", pdf);
+console.log("Inventory and PDF checks passed");
