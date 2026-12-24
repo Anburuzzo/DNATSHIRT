@@ -286,13 +286,13 @@ export default function Orders() {
       <StatusBar style="dark" />
 
       {/* HEADER */}
-      <Text style={styles.title}>My Orders</Text>
+      <Text style={styles.title}>My Orders 📦</Text>
 
       {/* DATE FILTER BUTTON */}
       <View style={styles.filterContainer}>
         <TouchableOpacity style={styles.dateButton} onPress={openDatePicker}>
           <Text style={styles.dateButtonText}>
-            <Ionicons name="calendar-outline" size={15} color="#fff" />{" "}
+            📅{" "}
             {selectedStartDate
               ? `${selectedStartDate.toLocaleDateString("en-IN", {
                   day: "2-digit",
@@ -374,6 +374,24 @@ export default function Orders() {
             <View style={styles.card}>
               <View style={styles.headerRow}>
                 <Text style={styles.orderId}>Order ID: {item.id}</Text>
+                  <TouchableOpacity
+                    style={styles.moreAction}
+                    accessibilityRole="button"
+                    accessibilityLabel={`More actions for order ${item.id}`}
+                    accessibilityState={{ expanded: expandedId === item.id }}
+                    hitSlop={10}
+                    onPress={() =>
+                      setExpandedId((id) => (id === item.id ? null : item.id))
+                    }
+                  >
+                    <Ionicons
+                      name={
+                        expandedId === item.id ? "close" : "ellipsis-horizontal"
+                      }
+                      size={18}
+                      color="#111"
+                    />
+                  </TouchableOpacity>
               </View>
               <Text style={styles.dateText}>
                 ORDERED · {formatDateTime(item.createdAt)}
@@ -384,24 +402,80 @@ export default function Orders() {
               <Text
                 style={[
                   styles.status,
+                  item.status === "Delivered" && styles.delivered,
                   item.status?.toLowerCase() === "cancelled" &&
                     styles.cancelledStatus,
                 ]}
               >
                 {item.status || "Pending"}
               </Text>
-              <View style={styles.actions}>
-                <TouchableOpacity
-                  style={styles.action}
-                  accessibilityRole="button"
-                  accessibilityLabel="Track order"
-                  onPress={() => router.push(`/tracking/${item.id}`)}
-                >
-                  <Ionicons name="cube-outline" size={21} color="#111" />
-                  <Text style={styles.actionLabel}>Tracking</Text>
+              <TouchableOpacity style={styles.track} accessibilityRole="button"
+                onPress={() => router.push(`/tracking/${item.id}`)}>
+                <Ionicons name="navigate-outline" size={16} color="white" />
+                <Text style={styles.trackText}>Track order</Text>
+                <Ionicons name="chevron-forward" size={16} color="white" />
+              </TouchableOpacity>
+              {item.status === "Delivered" && (
+                <View style={styles.actions}>
+                  {
+                    Array.isArray(item.items) &&
+                    item.items.map(
+                      (
+                        product: {
+                          id?: string;
+                          name?: string;
+                          productName?: string;
+                          size?: string;
+                        },
+                        index: number,
+                      ) =>
+                        typeof product.id === "string" &&
+                        product.id &&
+                        !product.id.includes("/") ? (
+                          <TouchableOpacity
+                            key={index}
+                            style={styles.action} accessibilityRole="button"
+                            onPress={() =>
+                              router.push({
+                                pathname: "/product/[id]",
+                                params: {
+                                  id: product.id ?? "",
+                                  preferredSize: product.size || "",
+                                },
+                              })
+                            }
+                          >
+                            <Ionicons name="bag-add-outline" size={16} color="#374151" />
+                        <View style={{flexShrink:1}}>
+                          <Text style={styles.actionLabel}>Buy again</Text>
+                          <Text numberOfLines={1} style={styles.itemName}>{product.name || product.productName || "Item"}</Text>
+                        </View>
+                          </TouchableOpacity>
+                        ) : null,
+                    )}
+                    <TouchableOpacity
+                      style={styles.action} accessibilityRole="button"
+                      onPress={() =>
+                        router.push({
+                          pathname: "/returns/[id]",
+                          params: { id: item.id },
+                        })
+                      }
+                    >
+                  <Ionicons name="swap-horizontal-outline" size={16} color="#374151" />
+                  <Text style={styles.actionLabel}>Return / Exchange</Text>
                 </TouchableOpacity>
+                </View>
+              )}
+              <TouchableOpacity style={[styles.action,{marginTop:8,flexBasis:"auto",flexGrow:0}]} accessibilityRole="button"
+                onPress={() => router.push({pathname:"/store-tools",params:{mode:"support",order:item.id}})}>
+                <Ionicons name="help-circle-outline" size={16} color="#374151" />
+                <Text style={styles.actionLabel}>Report issue</Text>
+              </TouchableOpacity>
+              {expandedId === item.id && (
+                <View>
                 <TouchableOpacity
-                  style={styles.action}
+                  style={styles.secondary}
                   accessibilityRole="button"
                   accessibilityLabel="Download order report as PDF"
                   onPress={() =>
@@ -412,39 +486,9 @@ export default function Orders() {
                     )
                   }
                 >
-                  <Ionicons
-                    name="document-text-outline"
-                    size={21}
-                    color="#111"
-                  />
-                  <Text style={styles.actionLabel}>Report</Text>
+                  
+                  <Text style={styles.actionLabel}>Save order receipt · PDF</Text>
                 </TouchableOpacity>
-                {(item.status === "Delivered" ||
-                  (item.status === "Placed" &&
-                    item.paymentMethod === "COD" &&
-                    item.paymentStatus === "Pending")) && (
-                  <TouchableOpacity
-                    style={styles.moreAction}
-                    accessibilityRole="button"
-                    accessibilityLabel={`More actions for order ${item.id}`}
-                    accessibilityState={{ expanded: expandedId === item.id }}
-                    hitSlop={8}
-                    onPress={() =>
-                      setExpandedId((id) => (id === item.id ? null : item.id))
-                    }
-                  >
-                    <Ionicons
-                      name={
-                        expandedId === item.id ? "close" : "ellipsis-horizontal"
-                      }
-                      size={22}
-                      color="#111"
-                    />
-                  </TouchableOpacity>
-                )}
-              </View>
-              {expandedId === item.id && (
-                <View>
                   {item.status === "Placed" &&
                     item.paymentMethod === "COD" &&
                     item.paymentStatus === "Pending" && (
@@ -518,56 +562,6 @@ export default function Orders() {
                           </TouchableOpacity>
                         ) : null,
                     )}
-                  {item.status === "Delivered" &&
-                    Array.isArray(item.items) &&
-                    item.items.map(
-                      (
-                        product: {
-                          id?: string;
-                          name?: string;
-                          productName?: string;
-                          size?: string;
-                        },
-                        index: number,
-                      ) =>
-                        typeof product.id === "string" &&
-                        product.id &&
-                        !product.id.includes("/") ? (
-                          <TouchableOpacity
-                            key={index}
-                            style={styles.secondary}
-                            onPress={() =>
-                              router.push({
-                                pathname: "/product/[id]",
-                                params: {
-                                  id: product.id ?? "",
-                                  preferredSize: product.size || "",
-                                },
-                              })
-                            }
-                          >
-                            <Text style={styles.secondaryText}>
-                              Buy again ·{" "}
-                              {product.name || product.productName || "Item"}
-                            </Text>
-                          </TouchableOpacity>
-                        ) : null,
-                    )}
-                  {item.status === "Delivered" && (
-                    <TouchableOpacity
-                      style={styles.secondary}
-                      onPress={() =>
-                        router.push({
-                          pathname: "/returns/[id]",
-                          params: { id: item.id },
-                        })
-                      }
-                    >
-                      <Text style={styles.secondaryText}>
-                        Return / Exchange
-                      </Text>
-                    </TouchableOpacity>
-                  )}
                 </View>
               )}
             </View>
@@ -827,7 +821,7 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#F4F4F4",
+    backgroundColor: "#F3F4F6",
     padding: 15,
     borderRadius: 12,
     marginBottom: 15,
@@ -866,10 +860,14 @@ const styles = StyleSheet.create({
     color: "#EF4444",
   },
 
-  actions: { flexDirection: "row", alignItems: "center", marginTop: 12, borderTopWidth: 1, borderColor: "#ddd", paddingTop: 6 },
-  action: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  moreAction: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
-  actionLabel: { color: "#111", fontSize: 13, fontWeight: "700", flexShrink: 1 },
+  delivered: {color:"#16A34A"},
+  track: {marginTop:12, minHeight:46, padding:8, borderRadius:9, backgroundColor:"#111827",flexDirection:"row",alignItems:"center",justifyContent:"center",gap:7},
+  trackText:{fontSize:15,fontWeight:"700",color:"#fff"},
+  actions:{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:8},
+  action:{flexGrow:1,flexBasis:132,minHeight:46,paddingHorizontal:6,paddingVertical:5,borderWidth:1,borderColor:"#d1d5db",borderRadius:8,backgroundColor:"white",flexDirection:"row",alignItems:"center",justifyContent:"center",gap:6},
+  moreAction:{width:32,alignItems:"center"},
+  actionLabel:{color:"#111827",fontWeight:"700",fontSize:12,flexShrink:1},
+  itemName:{color:"#4b5563",fontSize:11,marginTop:1},
   message: {
     textAlign: "center",
     marginTop: 40,

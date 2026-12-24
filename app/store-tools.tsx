@@ -33,6 +33,8 @@ export default function Tools() {
     product: string;
     customer: string;
   }>();
+  const orderTag = mode === "support" && !customer && typeof order === "string" && order
+    ? "Order " + order.slice(0, 128) + " · " : "";
   const [business, setBusiness] = useState("");
   const [region, setRegion] = useState("");
   const [notes, writeNotes] = useState<Record<string, string>>({});
@@ -473,19 +475,20 @@ export default function Tools() {
         )}
         {["support", "rate", "store"].includes(mode) && (
           <>
+            {!!orderTag && <Text style={{fontWeight:"700"}}>Report issue · Order {order}</Text>}
             <TextInput
               multiline
               style={{ ...input, minHeight: 100 }}
               value={text}
               onChangeText={write}
-              maxLength={mode === "support" ? 1500 : 500}
+              maxLength={mode === "support" ? 1500 - orderTag.length : 500}
               placeholderTextColor="#676C70"
               placeholder={
                 mode === "store"
                   ? "About your store"
                   : mode === "rate"
                     ? "How was the fit and quality?"
-                    : "Message · include your order ID if needed"
+                    : orderTag ? "Describe the issue with your order" : "Message · include your order ID if needed"
               }
             />
             {button(
@@ -500,7 +503,7 @@ export default function Tools() {
                 if (mode === "support") {
                   await market(
                     "support",
-                    customer ? { customer, text } : { text },
+                    customer ? { customer, text } : { text: orderTag + text.trim() },
                   );
                   write("");
                   await load();
