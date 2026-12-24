@@ -1,3 +1,4 @@
+import { useIsFocused } from "@react-navigation/native";
 import { useEffect, useRef, useState } from "react";
 import {
   ImageBackground,
@@ -47,6 +48,7 @@ type BannerSliderProps = {
 };
 
 export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
+  const focused = useIsFocused();
   const scrollRef = useRef<ScrollView>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [banners, setBanners] = useState<Banner[]>(fallbackBanners);
@@ -55,12 +57,13 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
 
   useEffect(() => watchStoreBanners((items) => {
     const active = items.filter((banner) => banner.isActive && banner.image);
-    setBanners(items.length === 0 ? fallbackBanners : active);
-    setCurrentIndex(0);
+    const next = items.length === 0 ? fallbackBanners : active;
+    setBanners(next);
+    setCurrentIndex(index => Math.min(index, Math.max(0, next.length - 1)));
   }), []);
 
   useEffect(() => {
-    if (banners.length < 2) return;
+    if (!focused || banners.length < 2) return;
     const interval = setInterval(() => {
       setCurrentIndex((current) => {
         const next = (current + 1) % banners.length;
@@ -69,7 +72,7 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
       });
     }, 4500);
     return () => clearInterval(interval);
-  }, [cardWidth, banners.length]);
+  }, [focused, cardWidth, banners.length]);
 
   const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!banners.length) return;

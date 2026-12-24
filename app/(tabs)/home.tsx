@@ -220,7 +220,7 @@ export default function Home() {
           data={filteredProducts}
           numColumns={2}
           keyExtractor={(item) => item.id}
-          ListHeaderComponent={renderHeader}
+          ListHeaderComponent={renderHeader()}
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Ionicons
