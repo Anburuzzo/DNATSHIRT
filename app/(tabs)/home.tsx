@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
 
 import { AuthContext } from "../../src/context/AuthContext";
 import BannerSlider from "../../src/components/BannerSlider";
@@ -104,9 +105,19 @@ export default function Home() {
   const renderHeader = () => (
     <View style={styles.headerContent}>
       <View style={styles.topBar}>
-        <View>
-          <Text style={styles.welcome}>Welcome back</Text>
-          <Text style={styles.title}>DNATSHIRT</Text>
+        <View accessibilityLabel="DNA TSHIRT">
+          <Svg width={118} height={46} viewBox="0 0 118 46">
+            <Defs>
+              <SvgLinearGradient id="dnaA" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#FF8A00" />
+                <Stop offset="1" stopColor="#FF2E7E" />
+              </SvgLinearGradient>
+            </Defs>
+            <SvgText x="0" y="38" fontSize="44" fontWeight="900" fill="#0B1226">
+              DN<TSpan fill="url(#dnaA)">A</TSpan>
+            </SvgText>
+          </Svg>
+          <Text style={styles.logoSub}>T S H I R T</Text>
         </View>
 
         <Pressable
@@ -312,17 +323,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
 
-  welcome: {
-    color: "#6B7280",
-    fontSize: 15,
-    fontWeight: "500",
-  },
-
-  title: {
-    color: "#111827",
-    fontSize: 30,
+  logoSub: {
+    color: "#0B1226",
+    fontSize: 14,
     fontWeight: "800",
-    marginTop: 2,
+    letterSpacing: 5,
+    marginTop: -2,
   },
 
   iconButton: {

@@ -221,7 +221,7 @@ export default function AddProduct() {
     try {
       setSaving(true);
 
-      await addProduct({
+      const liveStatus = await addProduct({
         name: colour.trim() ? name.trim()+" · "+colour.trim() : name.trim(),
         originalPrice: originalPriceValue,
         price: priceValue,
@@ -243,7 +243,7 @@ export default function AddProduct() {
         createdAt: new Date().toISOString(),
       });
 
-      void AsyncStorage.removeItem(draftKey).catch(()=>{}); Alert.alert("Success", "Submitted for staff review. Only approved products go live.", [
+      void AsyncStorage.removeItem(draftKey).catch(()=>{}); Alert.alert("Success", liveStatus === "Pending" ? "Submitted for staff review. Only approved products go live." : "Product is live in the store.", [
         {
           text: "OK",
           onPress: () => router.back(),

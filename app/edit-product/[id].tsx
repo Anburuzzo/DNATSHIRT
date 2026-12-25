@@ -276,7 +276,7 @@ export default function EditProduct() {
     try {
       setUpdating(true);
 
-      await updateProduct(productId!, {
+      const liveStatus = await updateProduct(productId!, {
         name: colour.trim() ? name.trim()+" · "+colour.trim() : name.trim(),
         originalPrice: originalPriceValue,
         price: priceValue,
@@ -295,7 +295,7 @@ export default function EditProduct() {
         status: newTotalStock > 0 ? "Active" : "Out of Stock",
       });
 
-      Alert.alert("Success", "Submitted for staff review.", [
+      Alert.alert("Success", liveStatus === "Pending" ? "Submitted for staff review." : "Product updated and live in the store.", [
         {
           text: "OK",
           onPress: () => router.replace("/admin/manage-products"),

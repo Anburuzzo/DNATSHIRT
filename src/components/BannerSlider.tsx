@@ -12,6 +12,7 @@ import {
   View,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { LinearGradient } from "expo-linear-gradient";
 import { watchStoreBanners, type StoreBanner } from "../services/bannerService";
 
 type Banner = Omit<StoreBanner, "id" | "sortOrder" | "isActive">;
@@ -100,7 +101,10 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
           >
             <View style={styles.shade} />
             <View style={styles.copy}>
-              <Text style={styles.eyebrow}>{banner.eyebrow}</Text>
+              <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saleBadge}>
+                <Ionicons name="flash" size={12} color="#FFFFFF" />
+                <Text style={styles.saleBadgeText}>FLASH SALE</Text>
+              </LinearGradient>
               <Text style={styles.headline}>{banner.title}</Text>
               <Text style={styles.detail}>{banner.detail}</Text>
               <Pressable
@@ -132,7 +136,8 @@ const styles = StyleSheet.create({
   photo: { borderRadius: 7 },
   shade: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.43)" },
   copy: { paddingHorizontal: 19, paddingBottom: 19, paddingTop: 18, alignItems: "flex-start" },
-  eyebrow: { color: "#FFFFFF", fontSize: 9, fontWeight: "800", letterSpacing: 1.6, marginBottom: 9 },
+  saleBadge: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 10 },
+  saleBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 },
   headline: { color: "#FFFFFF", fontSize: 27, lineHeight: 29, fontWeight: "900", letterSpacing: -0.6 },
   detail: { color: "#F0F0F0", fontSize: 11, marginTop: 7, marginBottom: 13 },
   action: { minHeight: 34, paddingHorizontal: 12, backgroundColor: "#FFFFFF", borderRadius: 3, flexDirection: "row", alignItems: "center", gap: 8 },

@@ -10,15 +10,27 @@ import {
   onSnapshot,
   query,
   where,
+  serverTimestamp,
 } from "firebase/firestore";
 
 import { auth, db } from "../config/firebase";
 import { Product } from "../types/Product";
+import { isApprovedAdminEmail } from "../config/accountRoles";
+import { productLiveState } from "./productLiveState";
+
+function isVerifiedAdmin() {
+  const user = auth.currentUser;
+  return !!(user?.emailVerified && isApprovedAdminEmail(user.email));
+}
 
 async function submission(product:Partial<Product>){
  const ownerId=productOwnerId()
  const seller=await getDoc(doc(db,"sellerConversations",ownerId)).catch(()=>null)
- return {...product,ownerId,sellerName:seller?.data()?.shopName||"",status:"Pending",reviewState:"Pending",submissionId:doc(collection(db,"products")).id,reviewNote:"",reviewedBy:null,reviewedAt:null,checksComplete:false}
+ // Verified approved admins (the store owner) go live immediately; other
+ // sellers wait for staff review as before.
+ const admin=isVerifiedAdmin()
+ const live=productLiveState(admin,product.stock)
+ return {...product,ownerId,sellerName:seller?.data()?.shopName||"",...live,submissionId:doc(collection(db,"products")).id,reviewNote:"",reviewedBy:admin?ownerId:null,reviewedAt:admin?serverTimestamp():null}
 }
 function productOwnerId() {
   const uid = auth.currentUser?.uid;
@@ -83,10 +95,12 @@ export const deleteProduct =
   export const addProduct =
   async (product: any) => {
 
+    const data = await submission(product);
     await addDoc(
       collection(db, "products"),
-      await submission(product)
+      data
     );
+    return data.status;
   };
 
   export const getProductById =
@@ -114,10 +128,12 @@ export const updateProduct =
     product: any
   ) => {
 
+    const data = await submission(product);
     await updateDoc(
       doc(db, "products", id),
-      await submission(product)
+      data
     );
+    return data.status;
   };
 
   export const reduceProductStock = async (
