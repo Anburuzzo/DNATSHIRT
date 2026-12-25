@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { getProducts } from "../../src/services/productService";
+import { getAllProducts } from "../../src/services/productService";
 import { getOrders } from "../../src/services/orderService";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -26,7 +26,7 @@ export default function AdminHome() {
   const loadStats = useCallback(async () => {
     try {
       setLoadError("");
-      const [products, orders] = await Promise.all([getProducts(), getOrders()]);
+      const [products, orders] = await Promise.all([getAllProducts(), getOrders()]);
       setStats({
         pending:products.filter(p=>p.status==="Pending").length,
         fixes:products.filter(p=>p.status==="Changes requested"||p.status==="Rejected").length,

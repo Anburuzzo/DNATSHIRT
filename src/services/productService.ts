@@ -30,7 +30,7 @@ async function submission(product:Partial<Product>){
  // sellers wait for staff review as before.
  const admin=isVerifiedAdmin()
  const live=productLiveState(admin,product.stock)
- return {...product,ownerId,sellerName:seller?.data()?.shopName||"",...live,submissionId:doc(collection(db,"products")).id,reviewNote:"",reviewedBy:admin?ownerId:null,reviewedAt:admin?serverTimestamp():null}
+ return {...product,ownerId,sellerName:seller?.data()?.shopName||"",sellerEmail:auth.currentUser?.email||"",...live,submissionId:doc(collection(db,"products")).id,reviewNote:"",reviewedBy:admin?ownerId:null,reviewedAt:admin?serverTimestamp():null}
 }
 function productOwnerId() {
   const uid = auth.currentUser?.uid;
@@ -41,6 +41,13 @@ function productOwnerId() {
 export async function getProducts(): Promise<Product[]> {
   const products = collection(db, "products");
   const snapshot = await getDocs(query(products, where("ownerId", "==", productOwnerId())));
+  return snapshot.docs.map(toProduct);
+}
+
+// Owner/admin view: every seller's products, including Pending ones waiting
+// for staff review. Firestore rules must allow admin/reviewer reads.
+export async function getAllProducts(): Promise<Product[]> {
+  const snapshot = await getDocs(collection(db, "products"));
   return snapshot.docs.map(toProduct);
 }
 

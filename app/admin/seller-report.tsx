@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { getProducts } from "../../src/services/productService";
+import { getAllProducts } from "../../src/services/productService";
 import { getOrders, type OrderRecord } from "../../src/services/orderService";
 import { PRODUCT_SIZES, type Product } from "../../src/types/Product";
 import { salesCsv, download } from "../../src/services/reports";
@@ -20,7 +20,7 @@ export default function Report() {
   const [error, fail] = useState(false);
   useEffect(() => {
     let active = true;
-    Promise.all([getOrders(), getProducts()])
+    Promise.all([getOrders(), getAllProducts()])
       .then(([orders, products]) => {
         if (active) set({ orders, products });
       })

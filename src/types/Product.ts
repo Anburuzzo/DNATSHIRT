@@ -46,6 +46,7 @@ export interface Product {
   reviewNote?: string;
   submissionId?: string;
   sellerName?: string;
+  sellerEmail?: string;
 
   createdAt?: string;
 }

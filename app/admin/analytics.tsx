@@ -12,7 +12,7 @@ import {
 } from "react-native";
 
 import {
-  getProducts,
+  getAllProducts,
 } from "../../src/services/productService";
 
 import {
@@ -67,7 +67,7 @@ const loadAnalytics = async () => {
     setLoading(true);
 
     const productData =
-      await getProducts();
+      await getAllProducts();
 
     const orderData =
       await getOrders();

@@ -16,7 +16,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "../../src/config/firebase";
 import { AuthContext } from "../../src/context/AuthContext";
-import { getProducts, deleteProduct } from "../../src/services/productService";
+import { getAllProducts, deleteProduct } from "../../src/services/productService";
 import AdminProductCard, {
   inventory,
 } from "../../src/components/AdminProductCard";
@@ -43,7 +43,7 @@ function Catalog({ uid }: { uid: string }) {
     setLoading(true);
     setError(false);
     try {
-      const data = await getProducts();
+      const data = await getAllProducts();
       if (request.current === id) setProducts(data);
     } catch {
       if (request.current === id) setError(true);
@@ -107,7 +107,7 @@ function Catalog({ uid }: { uid: string }) {
     if (status === "Out of stock") out++;
     return (
       (filter === "All" || status === filter || item.reviewState===filter) &&
-      [item.name, item.category].some((value) =>
+      [item.name, item.category, item.sellerName, item.sellerEmail].some((value) =>
         (value || "").toLowerCase().includes(query),
       )
     );
@@ -255,6 +255,24 @@ function Catalog({ uid }: { uid: string }) {
         }
         renderItem={({ item }) => (
           <View>
+            <View
+              style={{
+                padding: 10,
+                backgroundColor: "#FFF",
+                borderRadius: 10,
+                marginBottom: 3,
+              }}
+            >
+              <Text style={{ fontWeight: "700", color: "#151619" }}>
+                Seller:{" "}
+                {item.sellerName ||
+                  item.sellerEmail ||
+                  (item.ownerId ? "Seller " + item.ownerId.slice(0, 8) : "Owner")}
+              </Text>
+              {!!item.sellerName && !!item.sellerEmail && (
+                <Text style={{ color: "#606571" }}>{item.sellerEmail}</Text>
+              )}
+            </View>
             {!!item.reviewState && (
               <View
                 style={{
