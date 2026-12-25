@@ -19,6 +19,7 @@ import { db } from "../../src/config/firebase";
 import BottomNavigation from "../../src/components/BottomNavigation";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
+import { orderStatusColors } from "../../src/utils/orderStatusColors";
 
 const steps = [
   { title: "Order placed", status: "Placed", detail: "We’ve received your order." },
@@ -172,8 +173,8 @@ export default function OrderTracking() {
             <Text style={styles.cardLabel}>YOUR ORDER</Text>
             <Text style={styles.orderId} numberOfLines={1}>{isReturned ? "Returned to store" : isCancelled ? "Cancelled order" : currentStep.title}</Text>
           </View>
-          <View style={[styles.statusChip, isClosed && styles.statusChipClosed, normalizedStatus === "delivered" && styles.statusChipDelivered]}>
-            <Text style={[styles.statusChipText, isClosed && styles.statusChipTextClosed, normalizedStatus === "delivered" && styles.statusChipTextDelivered]}>
+          <View style={[styles.statusChip, { backgroundColor: orderStatusColors(isReturned ? "Returned" : isCancelled ? "Cancelled" : currentStatus).backgroundColor }]}>
+            <Text style={[styles.statusChipText, { color: orderStatusColors(isReturned ? "Returned" : isCancelled ? "Cancelled" : currentStatus).color }]}>
               {isReturned ? "Returned" : isCancelled ? "Cancelled" : currentStatus}
             </Text>
           </View>
@@ -269,11 +270,7 @@ const styles = StyleSheet.create({
   cardLabel: { color: "#B04A6B", fontSize: 10, fontWeight: "800", letterSpacing: 1.1, marginBottom: 4 },
   orderId: { color: colors.black, fontSize: 15, fontWeight: "800" },
   statusChip: { backgroundColor: "#FFF1E6", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  statusChipClosed: { backgroundColor: "#FEE2E2" },
-  statusChipDelivered: { backgroundColor: "#DCFCE7" },
   statusChipText: { color: "#9A4A00", fontSize: 11, fontWeight: "800" },
-  statusChipTextClosed: { color: "#B91C1C" },
-  statusChipTextDelivered: { color: "#166534" },
   courierCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, marginTop: 14, padding: 18 },
   courierName: { color: colors.black, fontSize: 15, fontWeight: "800" },
   trackingNumber: { color: colors.gray, marginTop: 5, fontSize: 14, fontWeight: "700" },
