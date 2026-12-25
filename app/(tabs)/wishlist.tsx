@@ -16,6 +16,7 @@ import ProductCard from "../../src/components/ProductCard";
 import { WishlistContext } from "../../src/context/WishlistContext";
 import { watchAvailableProducts } from "../../src/services/productService";
 import GradientBackground from "../../src/components/GradientBackground";
+import YouMayAlsoLike from "../../src/components/YouMayAlsoLike";
 import { LinearGradient } from "expo-linear-gradient";
 import { ActivityIndicator } from "react-native";
 
@@ -125,6 +126,7 @@ export default function Wishlist() {
               <Text style={styles.emptyText}>Saved products are currently unavailable.</Text>
             </View>
           ) : (
+            <View>
             <View style={styles.emptyState}>
               <View style={styles.emptyIcon}>
                 <Ionicons name="heart-outline" size={27} color="#FF2E7E" />
@@ -145,6 +147,8 @@ export default function Wishlist() {
                   <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
                 </LinearGradient>
               </TouchableOpacity>
+            </View>
+            <YouMayAlsoLike products={catalog ? Array.from(catalog.values()) : []} excludeIds={wishlistItems.map((i: any) => i.id)} />
             </View>
           )
         }
@@ -233,14 +237,12 @@ const styles = StyleSheet.create({
   columns: { justifyContent: "space-between" },
   emptyListContent: { flexGrow: 1, paddingBottom: 126 },
   emptyState: {
-    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#FFFFFF",
     borderRadius: 20,
     paddingHorizontal: 20,
     paddingVertical: 36,
-    marginBottom: 110,
     elevation: 2,
     shadowColor: "#0B1226",
     shadowOffset: { width: 0, height: 6 },
