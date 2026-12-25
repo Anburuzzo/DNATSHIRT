@@ -21,6 +21,7 @@ import {
 
 import { Dimensions } from "react-native";
 import { BarChart } from "react-native-chart-kit";
+import { logger } from "../../src/utils/logger";
 export default function Analytics() {
 //Part 2 - State
 
@@ -190,7 +191,7 @@ setAverageOrder(
 
   } catch (error) {
 
-    console.log(error);
+    logger.error(error);
 
   } finally {
 

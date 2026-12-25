@@ -20,6 +20,7 @@ import { StatusBar } from "expo-status-bar";
 import { getOrdersForUser } from "../../src/services/orderService";
 import { auth } from "../../src/config/firebase";
 import { router } from "expo-router";
+import { logger } from "../../src/utils/logger";
 
 const getLastThreeMonthsStart = () => {
   const today = new Date();
@@ -117,7 +118,7 @@ export default function Orders() {
 
       setOrders(sortedOrders);
     } catch (error) {
-      console.log("Load Orders Error:", error);
+      logger.error("Load Orders Error:", error);
     } finally {
       setLoading(false);
     }

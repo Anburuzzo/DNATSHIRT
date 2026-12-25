@@ -24,6 +24,7 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 
 import { WishlistContext } from "../context/WishlistContext";
+import { logger } from "../utils/logger";
 
 export default function ProductCard({ item }: any) {
   const { wishlistItems, toggleWishlist } =
@@ -105,7 +106,7 @@ export default function ProductCard({ item }: any) {
           Haptics.ImpactFeedbackStyle.Medium
         );
       } catch (error) {
-        console.log("Haptics unavailable:", error);
+        logger.warn("Haptics unavailable:", error);
       }
     }
 

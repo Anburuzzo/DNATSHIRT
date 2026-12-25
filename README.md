@@ -1,50 +1,84 @@
-# Welcome to your Expo app 👋
+# G Boss (DNATSHIRT)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+G Boss is a t-shirt e-commerce app for Android, iOS, and web, built with
+Expo / React Native and TypeScript. Customers can browse products, manage a
+cart and wishlist, check out with Cash on Delivery or Razorpay (INR), track
+orders, request returns, and write reviews. Store admins get product, order,
+analytics, and store-management tools inside the same app.
 
-## Get started
+## Features
 
-1. Install dependencies
+- Email, Google, and Apple sign-in
+- Product catalog with size-level stock, cart, and wishlist
+- Checkout with saved addresses, COD, and Razorpay payments (INR)
+- Order tracking, returns, and product reviews
+- Push-notification token registration for order alerts
+- Admin area: products, orders, analytics, settings, seller/store tools
 
-   ```bash
-   npm install
-   ```
+## Tech stack
 
-2. Start the app
+- **App:** Expo SDK 54, React Native 0.81, React 19, TypeScript, Expo Router
+- **Backend:** Firebase (Auth, Firestore, Cloud Functions in `functions/`)
+- **Images:** Cloudinary uploads (see `src/services/cloudinary.ts`)
+- **Payments:** Razorpay, with order creation/saving handled by a separate
+  payment backend (not in this repo). The Razorpay key secret must only ever
+  live on that backend — never in this app or repo.
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Getting started
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env   # then fill in your own values
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Environment variables are listed by name in `.env.example`
+(`EXPO_PUBLIC_RAZORPAY_KEY_ID`, Google client ids, EAS project id, optional
+iOS bundle id). `EXPO_PUBLIC_*` values are embedded in the app bundle, so
+only public-safe values belong there.
 
-## Learn more
+> **Security:** never commit a real `.env` file. It is gitignored; keep it
+> that way. For EAS builds, set values as EAS environment variables/secrets.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Scripts
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| Command | What it does |
+| --- | --- |
+| `npm start` | Start the Expo dev server |
+| `npm run android` / `npm run ios` / `npm run web` | Run on a platform |
+| `npm run lint` | Lint with the Expo ESLint config |
+| `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
+| `npm test` | Compile inventory/receipt services and run `tests/` checks |
 
-## Join the community
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, and tests on every
+push and pull request.
 
-Join our community of developers creating universal apps.
+## Project structure
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- `app/` — screens and navigation (Expo Router file-based routing)
+- `src/` — components, context providers, services, config, types, utils
+- `functions/` — Firebase Cloud Functions (own `package.json`)
+- `tests/` — Node test scripts run by `npm test`
+- `docs/` — rollout and review notes (marketplace, login, product review)
+- `web-admin/` — small web admin surface
+
+## Builds and release
+
+EAS profiles are defined in `eas.json`:
+
+```bash
+eas build --profile preview --platform android     # internal APK
+eas build --profile production --platform android  # Play Store app bundle
+```
+
+Run `eas init` once to link the EAS project, and set the `EXPO_PUBLIC_*`
+values as EAS environment variables before building. A manual GitHub Actions
+workflow (`.github/workflows/android-apk.yml`) also builds a preview APK.
+
+## Notes for contributors
+
+- Currency is INR everywhere (prices, checkout, settings).
+- Prices are never trusted from the client: order saving sends only product
+  id, size, and quantity, and the backend re-prices.
+- See `docs/marketplace-rollout.md` before deploying Functions, Firestore
+  rules, or marketplace features — several rollout steps are still pending.

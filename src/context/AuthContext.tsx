@@ -11,6 +11,7 @@ import {
 
 import { auth } from "../config/firebase";
 import type { AccountType } from "../config/accountRoles";
+import { logger } from "../utils/logger";
 
 export const AuthContext =
   createContext<any>(null);
@@ -42,7 +43,7 @@ export default function AuthProvider({
         const token = await currentUser.getIdTokenResult(true);
         if (token.claims.admin === true) nextAccountType = "admin";
       } catch (error) {
-        console.warn("Could not load account claims:", error);
+        logger.warn("Could not load account claims:", error);
       }
 
       if (!active || auth.currentUser?.uid !== currentUser.uid) return;
