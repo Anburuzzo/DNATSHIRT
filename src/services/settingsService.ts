@@ -17,7 +17,7 @@ export const defaultSettings: Settings = {
   address: "",
   logo: "",
 
-  currency: "AED",
+  currency: "INR",
 
   cashOnDelivery: true,
   onlinePayment: false,
