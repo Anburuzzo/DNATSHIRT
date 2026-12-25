@@ -23,6 +23,7 @@ import {
   updateOrderStatus,
 } from "../../src/services/orderService";
 import { logger } from "../../src/utils/logger";
+import { orderStatusColors } from "../../src/utils/orderStatusColors";
 
 type Order = {
   id: string;
@@ -325,25 +326,11 @@ export default function OrdersScreen() {
        <View
   style={[
     styles.statusBadge,
-
-    item.status === "Delivered" &&
-      styles.deliveredBadge,
-
-    item.status === "Shipped" &&
-      styles.shippedBadge,
-
-    item.status === "Packed" &&
-      styles.packedBadge,
-
-    item.status === "Placed" &&
-      styles.placedBadge,
-
-    item.status === "Out For Delivery" &&
-      styles.outForDeliveryBadge,
+    { backgroundColor: orderStatusColors(item.status).backgroundColor },
   ]}
 >
 
-<Text style={styles.statusText}>
+<Text style={[styles.statusText, { color: orderStatusColors(item.status).color }]}>
   {item.status}
 </Text>
 
@@ -655,24 +642,9 @@ summaryTitle: {
   color: "#5B5566",
 },
 
-placedBadge: {
-  backgroundColor: "#DBEAFE",
-},
 
-packedBadge: {
-  backgroundColor: "#FEF3C7",
-},
 
-shippedBadge: {
-  backgroundColor: "#EDE9FE",
-},
 
-deliveredBadge: {
-  backgroundColor: "#DCFCE7",
-},
 
-outForDeliveryBadge: {
-  backgroundColor: "#FFE4F0",
-},
 
 });

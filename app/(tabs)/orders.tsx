@@ -18,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 
 import { getOrdersForUser } from "../../src/services/orderService";
+import { orderStatusColors } from "../../src/utils/orderStatusColors";
 import { auth } from "../../src/config/firebase";
 import { router } from "expo-router";
 import { logger } from "../../src/utils/logger";
@@ -423,15 +424,13 @@ export default function Orders() {
                 <View
                   style={[
                     styles.statusChip,
-                    item.status === "Delivered" && styles.statusChipDelivered,
-                    item.status?.toLowerCase() === "cancelled" && styles.statusChipCancelled,
+                    { backgroundColor: orderStatusColors(item.status).backgroundColor },
                   ]}
                 >
                   <Text
                     style={[
                       styles.status,
-                      item.status === "Delivered" && styles.delivered,
-                      item.status?.toLowerCase() === "cancelled" && styles.cancelledStatus,
+                      { color: orderStatusColors(item.status).color },
                     ]}
                   >
                     {item.status || "Pending"}
@@ -888,8 +887,6 @@ const styles = StyleSheet.create({
   },
   totalRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 12 },
   statusChip: { backgroundColor: "#FFF1E6", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  statusChipDelivered: { backgroundColor: "#DCFCE7" },
-  statusChipCancelled: { backgroundColor: "#FEE2E2" },
   stateCard: { alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#FFFFFF", borderRadius: 20, paddingHorizontal: 22, paddingVertical: 34, marginTop: 12, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
   emptyIcon: { width: 62, height: 62, borderRadius: 31, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center" },
   emptyTitle: { color: "#0B1226", fontSize: 17, fontWeight: "900", textAlign: "center" },
@@ -922,11 +919,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
 
-  cancelledStatus: {
-    color: "#B91C1C",
-  },
 
-  delivered: {color:"#166534"},
   track: {marginTop:14, borderRadius:999, overflow:"hidden"},
   trackInner: {minHeight:50, borderRadius:999, flexDirection:"row",alignItems:"center",justifyContent:"center",gap:7,paddingHorizontal:16},
   trackText:{fontSize:15,fontWeight:"700",color:"#fff"},
