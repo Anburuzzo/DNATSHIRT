@@ -1,17 +1,39 @@
-import { useContext, useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { useContext, useEffect, useRef, useState } from "react";
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
+import { useVideoPlayer, VideoView } from "expo-video";
 import GradientBackground from "../src/components/GradientBackground";
 import { router, useRootNavigationState } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AuthContext } from "../src/context/AuthContext";
 
+// Dress-drop splash video (4s). The MP4 is uploaded separately to
+// assets/videos/dna-dress-drop-splash.mp4 (binary, via GitHub web upload).
+const SPLASH_VIDEO = require("../assets/videos/dna-dress-drop-splash.mp4");
+// Hard cap so the app can never hang on the splash, even if the video
+// stalls or fails to load.
+const SPLASH_TIMEOUT_MS = 4500;
+// If the video errors, fall back to the logo splash for about as long as
+// the old splash showed before redirecting.
+const FALLBACK_MIN_MS = 1750;
+
 export default function Index() {
   const { user, loading: authLoading } = useContext(AuthContext);
   const rootNavigationState = useRootNavigationState();
   const opacity = useRef(new Animated.Value(0)).current;
+  const screenOpacity = useRef(new Animated.Value(1)).current;
   const scale = useRef(new Animated.Value(0.86)).current;
   const nameOpacity = useRef(new Animated.Value(0)).current;
+  const [videoDone, setVideoDone] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const startedAt = useRef(Date.now()).current;
+  const navigated = useRef(false);
+
+  const player = useVideoPlayer(SPLASH_VIDEO, (videoPlayer) => {
+    videoPlayer.loop = false;
+    videoPlayer.muted = true;
+    videoPlayer.play();
+  });
 
   useEffect(() => {
     const animation = Animated.parallel([
@@ -25,26 +47,53 @@ export default function Index() {
   }, [opacity, scale, nameOpacity]);
 
   useEffect(() => {
-    // Wait for auth resolution and a mounted root navigator before replacing
-    // the initial route; otherwise the nested (tabs) navigator may not exist yet.
-    if (authLoading || !rootNavigationState?.key) return;
+    const endSubscription = player.addListener("playToEnd", () => setVideoDone(true));
+    const statusSubscription = player.addListener("statusChange", ({ status }) => {
+      if (status === "error") setVideoFailed(true);
+    });
+    const timeout = setTimeout(() => setVideoDone(true), SPLASH_TIMEOUT_MS);
+
+    return () => {
+      endSubscription.remove();
+      statusSubscription.remove();
+      clearTimeout(timeout);
+    };
+  }, [player]);
+
+  useEffect(() => {
+    // Wait for auth resolution, a mounted root navigator, and the splash
+    // video (or tap-to-skip / timeout / error fallback) before replacing
+    // the initial route; otherwise the nested (tabs) navigator may not
+    // exist yet.
+    if (authLoading || !rootNavigationState?.key || navigated.current) return;
+    if (!videoDone && !videoFailed) return;
+
+    const elapsed = Date.now() - startedAt;
+    const wait = videoFailed && !videoDone ? Math.max(0, FALLBACK_MIN_MS - elapsed) : 0;
     const redirectTimer = setTimeout(() => {
-      Animated.timing(opacity, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(({ finished }) => {
+      if (navigated.current) return;
+      navigated.current = true;
+      Animated.timing(screenOpacity, { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(({ finished }) => {
         if (finished) router.replace(user ? "/home" : "/login");
       });
-    }, 1750);
+    }, wait);
 
     return () => clearTimeout(redirectTimer);
-  }, [authLoading, opacity, rootNavigationState?.key, user]);
+  }, [authLoading, rootNavigationState?.key, screenOpacity, startedAt, user, videoDone, videoFailed]);
 
   return (
     <GradientBackground>
-      <View style={styles.screen}>
+      <Animated.View style={[styles.screen, { opacity: screenOpacity }]}>
+      <Pressable
+        accessibilityLabel="DNA TSHIRT"
+        accessibilityHint="Tap to skip"
+        onPress={() => setVideoDone(true)}
+        style={styles.screen}
+      >
         <StatusBar style="dark" />
-        <Animated.View
-          accessibilityLabel="DNA TSHIRT"
-          style={[styles.brand, { opacity, transform: [{ scale }] }]}
-        >
+        {/* Logo splash stays underneath as the fallback if the video
+            cannot play. */}
+        <Animated.View style={[styles.brand, { opacity, transform: [{ scale }] }]}>
           <Svg width={196} height={78} viewBox="0 0 118 46">
             <Defs>
               <SvgLinearGradient id="dnaASplash" x1="0" y1="0" x2="0" y2="1">
@@ -60,7 +109,16 @@ export default function Index() {
             <Text style={styles.name}>T S H I R T</Text>
           </Animated.View>
         </Animated.View>
-      </View>
+        {!videoFailed ? (
+          <VideoView
+            player={player}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            nativeControls={false}
+          />
+        ) : null}
+      </Pressable>
+      </Animated.View>
     </GradientBackground>
   );
 }
