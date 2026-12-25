@@ -114,7 +114,7 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
                 onPress={() => onSelectCategory?.(banner.category)}
               >
                 <Text style={styles.actionText}>{banner.action}</Text>
-                <Ionicons name="arrow-forward" size={15} color="#111111" />
+                <Ionicons name="arrow-forward" size={15} color="#0B1226" />
               </Pressable>
             </View>
             <Text style={styles.slideNumber}>0{currentIndex + 1} / 0{banners.length}</Text>
@@ -132,18 +132,18 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
 }
 
 const styles = StyleSheet.create({
-  slide: { height: 220, overflow: "hidden", justifyContent: "flex-end", backgroundColor: "#333333" },
-  photo: { borderRadius: 7 },
+  slide: { height: 220, overflow: "hidden", justifyContent: "flex-end", backgroundColor: "#333333", borderRadius: 20 },
+  photo: { borderRadius: 20 },
   shade: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.43)" },
   copy: { paddingHorizontal: 19, paddingBottom: 19, paddingTop: 18, alignItems: "flex-start" },
   saleBadge: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 10 },
   saleBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 },
   headline: { color: "#FFFFFF", fontSize: 27, lineHeight: 29, fontWeight: "900", letterSpacing: -0.6 },
-  detail: { color: "#F0F0F0", fontSize: 11, marginTop: 7, marginBottom: 13 },
-  action: { minHeight: 34, paddingHorizontal: 12, backgroundColor: "#FFFFFF", borderRadius: 3, flexDirection: "row", alignItems: "center", gap: 8 },
-  actionText: { color: "#111111", fontSize: 9, fontWeight: "900", letterSpacing: 0.5 },
+  detail: { color: "#F0F0F0", fontSize: 12, lineHeight: 16, marginTop: 7, marginBottom: 13 },
+  action: { minHeight: 44, paddingHorizontal: 16, backgroundColor: "#FFFFFF", borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 8 },
+  actionText: { color: "#0B1226", fontSize: 10, fontWeight: "900", letterSpacing: 0.5 },
   slideNumber: { position: "absolute", right: 16, top: 15, color: "#FFFFFF", fontSize: 9, fontWeight: "800", letterSpacing: 1 },
-  pagination: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, paddingTop: 2 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: "#C9C9C9" },
-  activeDot: { width: 19, backgroundColor: "#111111" },
+  pagination: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, paddingTop: 10 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(11,18,38,0.25)" },
+  activeDot: { width: 20, backgroundColor: "#FF2E7E" },
 });

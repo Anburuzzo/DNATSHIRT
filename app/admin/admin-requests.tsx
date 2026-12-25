@@ -5,6 +5,8 @@ import { useFocusEffect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { AdminRequest, getPendingAdminRequests, reviewAdminRequest } from "../../src/services/adminAccessService";
+import GradientBackground from "../../src/components/GradientBackground";
+import { LinearGradient } from "expo-linear-gradient";
 
 export default function AdminRequestsScreen(){return auth.currentUser?.uid==="csZYq2Qf9Nf5RihzR4VABKl6MQb2"?<OwnerRequests/>:<Redirect href="/profile"/>}
 function OwnerRequests(){
@@ -54,64 +56,69 @@ function OwnerRequests(){
   };
 
   return (
+    <GradientBackground>
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <View style={styles.header}>
         <TouchableOpacity accessibilityLabel="Go back" style={styles.back} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={20} color="#111111" />
+          <Ionicons name="arrow-back" size={22} color="#0B1226" />
         </TouchableOpacity>
-        <View style={styles.headerCopy}><Text style={styles.eyebrow}>STORE MANAGEMENT</Text><Text style={styles.title}>ADMIN REQUESTS</Text></View>
+        <View style={styles.headerCopy}><Text style={styles.eyebrow}>STORE MANAGEMENT</Text><Text style={styles.title}>Admin requests</Text></View>
       </View>
       <ScrollView
         contentContainerStyle={requests.length ? styles.list : styles.emptyList}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadRequests(true)} tintColor="#111111" colors={["#111111"]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadRequests(true)} tintColor="#FF3D8A" colors={["#FF3D8A"]} />}
       >
-        {loading ? <ActivityIndicator color="#111111" /> : error ? <Text style={styles.error}>{error}</Text> : requests.length === 0 ? (
-          <View style={styles.empty}><Text style={styles.emptyTitle}>ALL CAUGHT UP</Text><Text style={styles.emptyText}>New admin access requests will appear here.</Text></View>
+        {loading ? <View style={styles.empty}><ActivityIndicator color="#FF3D8A" size="large" /><Text style={styles.emptyText}>Loading requests…</Text></View> : error ? <Text style={styles.error}>{error}</Text> : requests.length === 0 ? (
+          <View style={styles.empty}><Text style={styles.emptyTitle}>All caught up</Text><Text style={styles.emptyText}>New admin access requests will appear here.</Text></View>
         ) : requests.map((item) => (
           <View key={item.uid} style={styles.card}>
-            <View style={styles.cardHeading}><View style={styles.avatar}><Ionicons name="person-outline" size={19} color="#111111" /></View><View style={styles.details}><Text style={styles.email}>{item.email}</Text><Text style={styles.meta}>{item.createdAt ? `Requested ${new Date(item.createdAt).toLocaleDateString("en-IN")}` : "Admin access requested"}</Text><Text style={[styles.meta, item.emailVerified ? styles.verified : styles.unverified]}>{item.emailVerified ? "EMAIL VERIFIED" : "EMAIL VERIFICATION REQUIRED"}</Text></View><View style={styles.pending}><Text style={styles.pendingText}>PENDING</Text></View></View>
+            <View style={styles.cardHeading}><View style={styles.avatar}><Ionicons name="person-outline" size={20} color="#B23A6B" /></View><View style={styles.details}><Text style={styles.email}>{item.email}</Text><Text style={styles.meta}>{item.createdAt ? `Requested ${new Date(item.createdAt).toLocaleDateString("en-IN")}` : "Admin access requested"}</Text><Text style={[styles.meta, item.emailVerified ? styles.verified : styles.unverified]}>{item.emailVerified ? "EMAIL VERIFIED" : "EMAIL VERIFICATION REQUIRED"}</Text></View><View style={styles.pending}><Text style={styles.pendingText}>PENDING</Text></View></View>
             <Text style={styles.note}>Approving grants this account access to store orders, products and settings.</Text>
             <View style={styles.actions}>
-              <TouchableOpacity style={styles.rejectButton} onPress={() => review(item, "reject")} disabled={busyUid !== null}><Text style={styles.rejectText}>REJECT</Text></TouchableOpacity>
-              <TouchableOpacity style={[styles.approveButton, !item.emailVerified && styles.disabledButton]} onPress={() => review(item, "approve")} disabled={busyUid !== null || !item.emailVerified}>
-                {busyUid === item.uid ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.approveText}>APPROVE</Text>}
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={"Reject " + item.email} style={styles.rejectButton} onPress={() => review(item, "reject")} disabled={busyUid !== null}><Text style={styles.rejectText}>Reject</Text></TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={"Approve " + item.email} style={[styles.approveButton, !item.emailVerified && styles.disabledButton]} onPress={() => review(item, "approve")} disabled={busyUid !== null || !item.emailVerified}>
+                <LinearGradient colors={item.emailVerified ? ["#FF8A3D", "#FF3D8A"] : ["#C9C2CE", "#C9C2CE"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.approveGradient}>
+                  {busyUid === item.uid ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.approveText}>Approve</Text>}
+                </LinearGradient>
               </TouchableOpacity>
             </View>
           </View>
         ))}
       </ScrollView>
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FFFFFF" },
-  header: { flexDirection: "row", alignItems: "center", gap: 13, paddingHorizontal: 20, paddingVertical: 17, borderBottomWidth: 1, borderColor: "#EEEEEE" },
-  back: { width: 38, height: 38, borderRadius: 19, backgroundColor: "#F2F2F2", alignItems: "center", justifyContent: "center" },
+  screen: { flex: 1 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" },
   headerCopy: { flex: 1 },
-  eyebrow: { fontSize: 9, fontWeight: "800", letterSpacing: 1.4, color: "#737373" },
-  title: { marginTop: 4, fontSize: 21, fontWeight: "900", color: "#111111", letterSpacing: -0.4 },
-  list: { padding: 17, gap: 12 },
+  eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.4, color: "#B23A6B" },
+  title: { marginTop: 2, fontSize: 22, fontWeight: "800", color: "#0B1226" },
+  list: { padding: 16, gap: 12, paddingBottom: 32 },
   emptyList: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  card: { borderWidth: 1, borderColor: "#E7E7E7", borderRadius: 7, padding: 15 },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 16, shadowColor: "#7A4A6B", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   cardHeading: { flexDirection: "row", alignItems: "center" },
-  avatar: { width: 39, height: 39, borderRadius: 20, backgroundColor: "#F2F2F2", alignItems: "center", justifyContent: "center", marginRight: 11 },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFE4F0", alignItems: "center", justifyContent: "center", marginRight: 11 },
   details: { flex: 1 },
-  email: { color: "#111111", fontSize: 14, fontWeight: "800" },
-  meta: { color: "#737373", fontSize: 11, marginTop: 4 },
-  pending: { paddingHorizontal: 8, paddingVertical: 5, backgroundColor: "#F2F2F2", borderRadius: 3 },
-  pendingText: { color: "#555555", fontSize: 8, fontWeight: "900", letterSpacing: 0.7 },
-  note: { color: "#737373", fontSize: 12, lineHeight: 17, marginTop: 14 },
-  verified: { color: "#15803D", fontWeight: "800" },
-  unverified: { color: "#B45309", fontWeight: "800" },
+  email: { color: "#0B1226", fontSize: 15, fontWeight: "800" },
+  meta: { color: "#606571", fontSize: 12, marginTop: 4 },
+  pending: { paddingHorizontal: 10, paddingVertical: 5, backgroundColor: "#FFF1D6", borderRadius: 999 },
+  pendingText: { color: "#904212", fontSize: 10, fontWeight: "900", letterSpacing: 0.7 },
+  note: { color: "#606571", fontSize: 13, lineHeight: 19, marginTop: 14 },
+  verified: { color: "#126342", fontWeight: "800" },
+  unverified: { color: "#904212", fontWeight: "800" },
   actions: { flexDirection: "row", gap: 9, marginTop: 15 },
-  rejectButton: { flex: 1, minHeight: 43, borderWidth: 1, borderColor: "#D8D8D8", borderRadius: 4, alignItems: "center", justifyContent: "center" },
-  rejectText: { color: "#111111", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 },
-  approveButton: { flex: 1, minHeight: 43, backgroundColor: "#111111", borderRadius: 4, alignItems: "center", justifyContent: "center" },
-  disabledButton: { backgroundColor: "#A3A3A3" },
-  approveText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 0.8 },
-  empty: { alignItems: "center" },
-  emptyTitle: { color: "#111111", fontSize: 18, fontWeight: "900", letterSpacing: 0.7 },
-  emptyText: { color: "#737373", fontSize: 13, marginTop: 8, textAlign: "center" },
-  error: { color: "#B91C1C", textAlign: "center" },
+  rejectButton: { flex: 1, minHeight: 50, borderWidth: 1.5, borderColor: "#F3B8C2", backgroundColor: "#FFFFFF", borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  rejectText: { color: "#B32135", fontSize: 14, fontWeight: "800" },
+  approveButton: { flex: 1, minHeight: 50, borderRadius: 16, overflow: "hidden" },
+  approveGradient: { flex: 1, minHeight: 50, alignItems: "center", justifyContent: "center" },
+  disabledButton: { opacity: 0.6 },
+  approveText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  empty: { alignItems: "center", backgroundColor: "#FFFFFF", borderRadius: 20, padding: 28, gap: 8, shadowColor: "#7A4A6B", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  emptyTitle: { color: "#0B1226", fontSize: 18, fontWeight: "800" },
+  emptyText: { color: "#606571", fontSize: 13, marginTop: 4, textAlign: "center", lineHeight: 19 },
+  error: { color: "#B32135", backgroundColor: "#FFE8EA", borderRadius: 14, padding: 14, textAlign: "center", fontWeight: "700", overflow: "hidden" },
 });

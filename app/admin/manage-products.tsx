@@ -21,6 +21,8 @@ import AdminProductCard, {
   inventory,
 } from "../../src/components/AdminProductCard";
 import type { Product } from "../../src/types/Product";
+import GradientBackground from "../../src/components/GradientBackground";
+import { LinearGradient } from "expo-linear-gradient";
 
 const filters = ["All","Pending","Approved","Changes requested","Rejected", "In stock", "Low stock", "Out of stock"] as const;
 export default function AdminProducts() {
@@ -118,6 +120,7 @@ function Catalog({ uid }: { uid: string }) {
     ["Out of stock", out, "#BE2436"],
   ] as const;
   return (
+    <GradientBackground>
     <SafeAreaView style={s.page}>
       <View style={s.header}>
         <Pressable
@@ -128,7 +131,7 @@ function Catalog({ uid }: { uid: string }) {
             router.canGoBack() ? router.back() : router.replace("/admin")
           }
         >
-          <Ionicons name="arrow-back" size={22} />
+          <Ionicons name="arrow-back" size={22} color="#0B1226" />
         </Pressable>
         <View style={{ flex: 1 }}>
           {!!shop && (
@@ -141,15 +144,20 @@ function Catalog({ uid }: { uid: string }) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Add product"
-          style={s.add}
           onPress={() => router.push("/add-product")}
         >
-          <Ionicons name="add" size={19} color="white" />
-          <Text style={s.white}>Add</Text>
+          <LinearGradient
+            colors={["#FF8A3D", "#FF3D8A"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={s.add}
+          >
+            <Ionicons name="add" size={19} color="white" />
+            <Text style={s.white}>Add</Text>
+          </LinearGradient>
         </Pressable>
       </View>
       <FlatList
-        style={{ backgroundColor: "#F3F4F6" }}
         contentContainerStyle={s.body}
         data={visible}
         keyExtractor={(item) => item.id}
@@ -174,7 +182,7 @@ function Catalog({ uid }: { uid: string }) {
               <TextInput
                 style={s.input}
                 accessibilityLabel="Search products"
-                placeholder="Search by name or category"
+                placeholder="Search name, category or seller"
                 placeholderTextColor="#696E78"
                 autoCorrect={false}
                 value={search}
@@ -220,24 +228,28 @@ function Catalog({ uid }: { uid: string }) {
             {deleting && (
               <ActivityIndicator
                 accessibilityLabel="Deleting product"
-                color="#17181B"
+                color="#FF3D8A"
               />
             )}
           </View>
         }
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator color="#17181B" />
-          ) : error ? null : (
             <View style={s.empty}>
-              <Ionicons name="shirt-outline" size={36} color="#696E78" />
+              <ActivityIndicator color="#FF3D8A" size="large" />
+              <Text style={s.caption}>Loading products…</Text>
+            </View>
+          ) : error ? null : (
+            <View style={s.emptyCard}>
+              <Ionicons name="shirt-outline" size={36} color="#FF3D8A" />
               <Text style={s.title}>
                 {products.length ? "No matching products" : "No products yet"}
               </Text>
               {products.length ? (
                 <Pressable
                   accessibilityRole="button"
-                  style={s.add}
+                  accessibilityLabel="Clear filters"
+                  style={[s.add, { backgroundColor: "#FF3D8A" }]}
                   onPress={() => {
                     setSearch("");
                     setFilter("All");
@@ -255,39 +267,28 @@ function Catalog({ uid }: { uid: string }) {
         }
         renderItem={({ item }) => (
           <View>
-            <View
-              style={{
-                padding: 10,
-                backgroundColor: "#FFF",
-                borderRadius: 10,
-                marginBottom: 3,
-              }}
-            >
-              <Text style={{ fontWeight: "700", color: "#151619" }}>
-                Seller:{" "}
-                {item.sellerName ||
-                  item.sellerEmail ||
-                  (item.ownerId ? "Seller " + item.ownerId.slice(0, 8) : "Owner")}
-              </Text>
-              {!!item.sellerName && !!item.sellerEmail && (
-                <Text style={{ color: "#606571" }}>{item.sellerEmail}</Text>
-              )}
+            <View style={s.sellerCard}>
+              <Ionicons name="storefront-outline" size={16} color="#B23A6B" />
+              <View style={{ flex: 1 }}>
+                <Text style={s.sellerName}>
+                  {item.sellerName || item.sellerEmail || "Seller"}
+                </Text>
+                {!!item.sellerName && !!item.sellerEmail && (
+                  <Text style={s.sellerEmail}>{item.sellerEmail}</Text>
+                )}
+              </View>
             </View>
             {!!item.reviewState && (
-              <View
-                style={{
-                  padding: 10,
-                  backgroundColor: "#FFF",
-                  borderRadius: 10,
-                  marginBottom: 3,
-                }}
-              >
+              <View style={s.reviewCard}>
                 <Text
-                  style={{
-                    fontWeight: "700",
-                    color:
-                      item.reviewState === "Approved" ? "#126342" : "#904212",
-                  }}
+                  style={[
+                    s.reviewChip,
+                    item.reviewState === "Approved"
+                      ? s.chipApproved
+                      : item.reviewState === "Pending"
+                        ? s.chipPending
+                        : s.chipAttention,
+                  ]}
                 >
                   {item.reviewState === "Pending"
                     ? "Pending staff review"
@@ -313,10 +314,11 @@ function Catalog({ uid }: { uid: string }) {
         )}
       />
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "white" },
+  page: { flex: 1 },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -328,19 +330,20 @@ const s = StyleSheet.create({
   icon: {
     width: 44,
     height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.85)",
     alignItems: "center",
     justifyContent: "center",
   },
-  shop: { fontSize: 12, color: "#606571", fontWeight: "600", marginBottom: 2 },
-  title: { fontWeight: "800", fontSize: 20, color: "#151619" },
+  shop: { fontSize: 12, color: "#B23A6B", fontWeight: "700", marginBottom: 2 },
+  title: { fontWeight: "800", fontSize: 22, color: "#0B1226" },
   add: {
     flexDirection: "row",
     gap: 4,
-    backgroundColor: "#151619",
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 13,
-    borderRadius: 12,
+    paddingHorizontal: 16,
+    borderRadius: 999,
     minHeight: 44,
   },
   white: { color: "white", fontWeight: "700" },
@@ -354,11 +357,16 @@ const s = StyleSheet.create({
   stats: {
     flexDirection: "row",
     backgroundColor: "white",
-    borderRadius: 16,
+    borderRadius: 20,
     paddingVertical: 16,
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
   metric: { alignItems: "center", flex: 1, gap: 4, paddingHorizontal: 3 },
-  divider: { borderLeftWidth: 1, borderColor: "#E7E8EB" },
+  divider: { borderLeftWidth: 1, borderColor: "#F3E2EC" },
   number: { fontSize: 25, fontWeight: "800" },
   caption: { color: "#565B66", fontSize: 12, textAlign: "center" },
   search: {
@@ -366,21 +374,78 @@ const s = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "white",
     paddingLeft: 12,
-    borderRadius: 13,
+    borderRadius: 16,
     gap: 8,
-    borderWidth: 1,
-    borderColor: "#E4E5EA",
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
-  input: { flex: 1, minHeight: 48, color: "#17181B", fontSize: 15 },
+  input: { flex: 1, minHeight: 52, color: "#0B1226", fontSize: 15 },
   chip: {
-    borderRadius: 24,
-    backgroundColor: "white",
-    paddingHorizontal: 13,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    paddingHorizontal: 14,
     minHeight: 44,
     justifyContent: "center",
   },
-  dark: { backgroundColor: "#151619" },
+  dark: { backgroundColor: "#FF3D8A" },
   label: { fontWeight: "600", color: "#252833", fontSize: 13 },
-  error: { color: "#A32233", padding: 12, textAlign: "center" },
+  error: { color: "#B32135", backgroundColor: "#FFE8EA", borderRadius: 14, padding: 14, textAlign: "center", fontWeight: "700", overflow: "hidden" },
   empty: { paddingVertical: 40, alignItems: "center", gap: 14 },
+  emptyCard: {
+    backgroundColor: "white",
+    borderRadius: 20,
+    padding: 28,
+    alignItems: "center",
+    gap: 14,
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  sellerCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: "#FFF",
+    borderRadius: 16,
+    marginBottom: 8,
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  sellerName: { fontWeight: "700", color: "#0B1226" },
+  sellerEmail: { color: "#606571", fontSize: 13 },
+  reviewCard: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    backgroundColor: "#FFF",
+    borderRadius: 16,
+    marginBottom: 8,
+    gap: 6,
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  reviewChip: {
+    alignSelf: "flex-start",
+    fontWeight: "800",
+    fontSize: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    overflow: "hidden",
+  },
+  chipApproved: { color: "#126342", backgroundColor: "#E5F6EE" },
+  chipPending: { color: "#904212", backgroundColor: "#FFF1D6" },
+  chipAttention: { color: "#B32135", backgroundColor: "#FFE8EA" },
 });

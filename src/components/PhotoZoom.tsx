@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { View, Image, Pressable, Text, PanResponder } from "react-native";
+import { View, Image, Pressable, Text, PanResponder, StyleSheet } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 
 export function PhotoZoom({ uri }: { uri: string }) {
   const [size, measure] = useState({ width: 0, height: 0 });
@@ -40,7 +41,7 @@ export function PhotoZoom({ uri }: { uri: string }) {
           }}
         />
       </View>
-      <View style={{ flexDirection: "row", justifyContent: "center" }}>
+      <View style={{ flexDirection: "row", justifyContent: "center", gap: 10, paddingVertical: 10 }}>
         {[1, 2, 3].map((n) => (
           <Pressable
             key={n}
@@ -51,16 +52,32 @@ export function PhotoZoom({ uri }: { uri: string }) {
               zoom(n);
               move({ x: 0, y: 0 });
             }}
-            style={{
-              padding: 14,
-              borderRadius: 20,
-              backgroundColor: scale === n ? "white" : "#222",
-            }}
+            style={styles.zoomChip}
           >
-            <Text style={{ color: scale === n ? "black" : "white" }}>{n}×</Text>
+            <LinearGradient
+              colors={scale === n ? ["#FF8A00", "#FF2E7E"] : ["#222222", "#222222"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.zoomChipInner}
+            >
+              <Text style={styles.zoomChipText}>{n}×</Text>
+            </LinearGradient>
           </Pressable>
         ))}
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  zoomChip: { borderRadius: 999, overflow: "hidden" },
+  zoomChipInner: {
+    minWidth: 52,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    borderRadius: 999,
+  },
+  zoomChipText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14 },
+});

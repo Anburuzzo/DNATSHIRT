@@ -64,7 +64,7 @@ export default function Reviews() {
           onPress={() => (selected ? select("") : router.back())}
           hitSlop={10}
         >
-          <Ionicons name="arrow-back" size={22} color="#151619" />
+          <Ionicons name="arrow-back" size={22} color="#0B1226" />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={s.headerTitle}>
@@ -365,7 +365,7 @@ function Details({ p, close }: { p: Product; close: () => void }) {
       </ScrollView>
       <Modal visible={!!photo} onRequestClose={() => zoom("")}>
         <SafeAreaView style={{ flex: 1, backgroundColor: "#111" }}>
-          <Pressable style={s.button} onPress={() => zoom("")}>
+          <Pressable style={s.button} accessibilityRole="button" accessibilityLabel="Close photo" onPress={() => zoom("")}>
             <Text style={{ color: "white" }}>Close photo ✕</Text>
           </Pressable>
           {!!photo && (
@@ -402,14 +402,14 @@ const s = StyleSheet.create({
     paddingVertical: 12,
   },
   backBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: "rgba(255,255,255,0.85)",
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: { fontSize: 22, fontWeight: "800", color: "#151619" },
+  headerTitle: { fontSize: 22, fontWeight: "800", color: "#0B1226" },
   headerSub: { fontSize: 13, color: "#5B5566", marginTop: 2 },
   body: { padding: 14, gap: 12, paddingBottom: 28 },
   card: {
@@ -519,6 +519,8 @@ const s = StyleSheet.create({
   },
   button: {
     padding: 16,
+    minHeight: 52,
+    justifyContent: "center",
     backgroundColor: "#111",
     borderRadius: 12,
     alignItems: "center",

@@ -18,6 +18,8 @@ import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { Address, AddressType, deleteAddress, getAddresses, saveAddress } from "../../src/services/addressService";
+import GradientBackground from "../../src/components/GradientBackground";
+import { LinearGradient } from "expo-linear-gradient";
 
 type Draft = Omit<Address, "id">;
 const emptyDraft: Draft = {
@@ -103,6 +105,7 @@ export default function AddressScreen() {
   };
 
   return (
+    <GradientBackground>
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
@@ -110,36 +113,42 @@ export default function AddressScreen() {
           <Ionicons name="arrow-back" size={20} color={colors.black} />
         </TouchableOpacity>
         <Text style={styles.wordmark}>DNA TSHIRT</Text>
-        <View style={styles.backButton} />
+        <View style={styles.headerSpacer} />
       </View>
 
       <View style={styles.headingRow}>
         <View>
           <Text style={styles.eyebrow}>DELIVERY DETAILS</Text>
           <Text style={styles.title}>YOUR ADDRESSES</Text>
+          {!loading && addresses.length > 0 && (
+            <Text style={styles.subtitle}>{addresses.length} saved {addresses.length === 1 ? "address" : "addresses"}</Text>
+          )}
         </View>
         <TouchableOpacity
+          accessibilityRole="button"
           accessibilityLabel="Add an address"
           style={styles.addIcon}
           onPress={() => { setDraft(emptyDraft); setModalVisible(true); }}
         >
-          <Ionicons name="add" size={24} color="#FFFFFF" />
+          <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.addIconInner}>
+            <Ionicons name="add" size={24} color="#FFFFFF" />
+          </LinearGradient>
         </TouchableOpacity>
       </View>
 
       {loading ? (
-        <View style={styles.loading}><ActivityIndicator color={colors.black} /></View>
+        <View style={styles.loading}><View style={styles.stateCard}><ActivityIndicator size="large" color="#FF2E7E" /><Text style={styles.stateText}>Loading your addresses…</Text></View></View>
       ) : addresses.length ? (
         <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
           {addresses.map((address) => (
             <View key={address.id} style={styles.addressCard}>
               <View style={styles.cardTop}>
                 <View style={styles.typeBadge}>
-                  <Ionicons name={address.type === "HOME" ? "home-outline" : "briefcase-outline"} size={14} color={colors.black} />
+                  <Ionicons name={address.type === "HOME" ? "home-outline" : "briefcase-outline"} size={14} color="#9A4A00" />
                   <Text style={styles.typeText}>{address.type}</Text>
                 </View>
-                <TouchableOpacity accessibilityLabel={`Remove ${address.type.toLowerCase()} address`} onPress={() => confirmDelete(address)}>
-                  <Ionicons name="trash-outline" size={18} color={colors.gray} />
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${address.type.toLowerCase()} address for ${address.name}`} style={styles.deleteButton} onPress={() => confirmDelete(address)}>
+                  <Ionicons name="trash-outline" size={18} color="#C81E5B" />
                 </TouchableOpacity>
               </View>
               <Text style={styles.personName}>{address.name}</Text>
@@ -152,11 +161,14 @@ export default function AddressScreen() {
         </ScrollView>
       ) : (
         <View style={styles.emptyState}>
-          <View style={styles.emptyIcon}><Ionicons name="location-outline" size={27} color={colors.black} /></View>
+          <View style={styles.emptyIcon}><Ionicons name="location-outline" size={27} color="#FF2E7E" /></View>
           <Text style={styles.emptyTitle}>NO SAVED ADDRESSES</Text>
           <Text style={styles.emptyText}>Add an address for a faster checkout next time.</Text>
-          <TouchableOpacity style={styles.emptyButton} onPress={() => setModalVisible(true)}>
-            <Text style={styles.emptyButtonText}>ADD YOUR FIRST ADDRESS</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add your first address" style={styles.emptyButton} onPress={() => setModalVisible(true)}>
+            <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.emptyButtonInner}>
+              <Text style={styles.emptyButtonText}>ADD YOUR FIRST ADDRESS</Text>
+              <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+            </LinearGradient>
           </TouchableOpacity>
         </View>
       )}
@@ -167,13 +179,13 @@ export default function AddressScreen() {
             <View style={styles.modalHandle} />
             <View style={styles.modalHeader}>
               <View><Text style={styles.eyebrow}>DELIVERY DETAILS</Text><Text style={styles.modalTitle}>ADD ADDRESS</Text></View>
-              <TouchableOpacity style={styles.closeButton} onPress={() => setModalVisible(false)}><Ionicons name="close" size={20} color={colors.black} /></TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close add address" style={styles.closeButton} onPress={() => setModalVisible(false)}><Ionicons name="close" size={20} color={colors.black} /></TouchableOpacity>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <Text style={styles.fieldLabel}>SAVE ADDRESS AS</Text>
               <View style={styles.typeRow}>
                 {(["HOME", "OFFICE"] as AddressType[]).map((type) => (
-                  <TouchableOpacity key={type} style={[styles.typeChoice, draft.type === type && styles.typeChoiceActive]} onPress={() => setDraft((current) => ({ ...current, type }))}>
+                  <TouchableOpacity key={type} accessibilityRole="radio" accessibilityLabel={`Save address as ${type.toLowerCase()}`} accessibilityState={{ selected: draft.type === type }} style={[styles.typeChoice, draft.type === type && styles.typeChoiceActive]} onPress={() => setDraft((current) => ({ ...current, type }))}>
                     <Text style={[styles.typeChoiceText, draft.type === type && styles.typeChoiceTextActive]}>{type}</Text>
                   </TouchableOpacity>
                 ))}
@@ -186,59 +198,72 @@ export default function AddressScreen() {
               <Field label="STATE / EMIRATE" value={draft.emirate} onChangeText={(value) => updateDraft("emirate", value)} placeholder="State or emirate" />
               <Field label="POSTAL CODE (OPTIONAL)" value={draft.postalCode || ""} onChangeText={(value) => updateDraft("postalCode", value)} placeholder="Postal code" />
             </ScrollView>
-            <TouchableOpacity style={styles.saveButton} onPress={saveNewAddress} disabled={saving}>
-              {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveButtonText}>SAVE ADDRESS</Text>}
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save address" accessibilityState={{ disabled: saving, busy: saving }} style={[styles.saveButton, saving && styles.buttonDisabled]} onPress={saveNewAddress} disabled={saving}>
+              <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveButtonInner}>
+                {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveButtonText}>SAVE ADDRESS</Text>}
+              </LinearGradient>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 function Field({ label, ...props }: React.ComponentProps<typeof TextInput> & { label: string }) {
-  return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><TextInput {...props} style={styles.input} placeholderTextColor="#999999" autoCorrect={false} /></View>;
+  return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><TextInput {...props} accessibilityLabel={label.toLowerCase()} style={styles.input} placeholderTextColor="#9CA3AF" autoCorrect={false} /></View>;
 }
 
-const colors = { black: "#111111", gray: "#737373", light: "#F3F3F3", border: "#E5E5E5" };
+const colors = { black: "#0B1226", gray: "#5B6478", light: "#FFF1E6", border: "#F3E4EC" };
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FFFFFF", paddingHorizontal: 20 },
-  header: { height: 50, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4, marginBottom: 28 },
-  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.light, alignItems: "center", justifyContent: "center" },
+  screen: { flex: 1, backgroundColor: "transparent", paddingHorizontal: 18 },
+  header: { minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4, marginBottom: 22 },
+  backButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 1, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 8 },
+  headerSpacer: { width: 44 },
   wordmark: { color: colors.black, fontSize: 15, fontWeight: "900", letterSpacing: 0.5 },
-  headingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 20 },
-  eyebrow: { color: colors.gray, fontSize: 10, fontWeight: "800", letterSpacing: 1.4, marginBottom: 5 },
-  title: { color: colors.black, fontSize: 27, fontWeight: "900", letterSpacing: -0.6 },
-  addIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.black, alignItems: "center", justifyContent: "center" },
-  loading: { flex: 1, alignItems: "center", justifyContent: "center" },
+  headingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 20, gap: 12 },
+  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.4, marginBottom: 5 },
+  title: { color: colors.black, fontSize: 28, fontWeight: "900", letterSpacing: -0.6 },
+  subtitle: { color: colors.gray, fontSize: 13, marginTop: 5 },
+  addIcon: { borderRadius: 24, overflow: "hidden" },
+  addIconInner: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  loading: { flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 60 },
+  stateCard: { backgroundColor: "#FFFFFF", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, borderRadius: 20, alignItems: "center", gap: 12, paddingHorizontal: 28, paddingVertical: 32 },
+  stateText: { color: colors.gray, fontSize: 14 },
   list: { paddingBottom: 30 },
-  addressCard: { borderWidth: 1, borderColor: colors.border, borderRadius: 7, padding: 15, marginBottom: 12 },
-  cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
-  typeBadge: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.light, paddingHorizontal: 9, paddingVertical: 6 },
-  typeText: { color: colors.black, fontSize: 9, fontWeight: "900", letterSpacing: 0.7 },
-  personName: { color: colors.black, fontSize: 15, fontWeight: "800", marginBottom: 5 },
-  addressLine: { color: "#4B4B4B", fontSize: 12, lineHeight: 19 },
-  phone: { color: colors.black, fontSize: 12, fontWeight: "700", marginTop: 7 },
-  emptyState: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 22, paddingBottom: 60 },
-  emptyIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.light, alignItems: "center", justifyContent: "center", marginBottom: 17 },
-  emptyTitle: { color: colors.black, fontSize: 16, fontWeight: "900", letterSpacing: 0.5 },
+  addressCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, padding: 18, marginBottom: 12 },
+  cardTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
+  typeBadge: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#FFF1E6", borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
+  typeText: { color: "#9A4A00", fontSize: 10, fontWeight: "900", letterSpacing: 0.7 },
+  deleteButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center" },
+  personName: { color: colors.black, fontSize: 16, fontWeight: "800", marginBottom: 5 },
+  addressLine: { color: "#3D465E", fontSize: 13, lineHeight: 20 },
+  phone: { color: colors.black, fontSize: 13, fontWeight: "700", marginTop: 8 },
+  emptyState: { backgroundColor: "#FFFFFF", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, borderRadius: 20, alignItems: "center", paddingHorizontal: 24, paddingVertical: 36, marginTop: 8 },
+  emptyIcon: { width: 62, height: 62, borderRadius: 31, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center", marginBottom: 17 },
+  emptyTitle: { color: colors.black, fontSize: 16, fontWeight: "900", letterSpacing: 0.5, textAlign: "center" },
   emptyText: { color: colors.gray, fontSize: 13, lineHeight: 19, textAlign: "center", marginTop: 8 },
-  emptyButton: { backgroundColor: colors.black, paddingHorizontal: 19, paddingVertical: 14, borderRadius: 4, marginTop: 20 },
-  emptyButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
-  modalOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
-  modalCard: { maxHeight: "92%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24 },
-  modalHandle: { width: 38, height: 4, borderRadius: 2, backgroundColor: "#D6D6D6", alignSelf: "center", marginBottom: 15 },
+  emptyButton: { borderRadius: 999, overflow: "hidden", marginTop: 20, alignSelf: "stretch" },
+  emptyButtonInner: { minHeight: 52, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 20 },
+  emptyButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", letterSpacing: 0.6 },
+  modalOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(11,18,38,0.45)" },
+  modalCard: { maxHeight: "92%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24 },
+  modalHandle: { width: 42, height: 4, borderRadius: 2, backgroundColor: "#E7D9E4", alignSelf: "center", marginBottom: 15 },
   modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 15 },
   modalTitle: { color: colors.black, fontSize: 21, fontWeight: "900" },
-  closeButton: { width: 35, height: 35, borderRadius: 18, backgroundColor: colors.light, alignItems: "center", justifyContent: "center" },
+  closeButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFF1E6", alignItems: "center", justifyContent: "center" },
   field: { marginBottom: 12 },
-  fieldLabel: { color: colors.black, fontSize: 9, fontWeight: "900", letterSpacing: 0.7, marginBottom: 6 },
+  fieldLabel: { color: colors.black, fontSize: 10, fontWeight: "900", letterSpacing: 0.7, marginBottom: 7 },
   typeRow: { flexDirection: "row", gap: 9, marginBottom: 15 },
-  typeChoice: { minWidth: 88, borderWidth: 1, borderColor: colors.border, borderRadius: 4, alignItems: "center", paddingVertical: 10 },
+  typeChoice: { minWidth: 96, minHeight: 44, justifyContent: "center", borderWidth: 1, borderColor: "#E7D9E4", borderRadius: 999, alignItems: "center", paddingHorizontal: 16, backgroundColor: "#FFF7FA" },
   typeChoiceActive: { backgroundColor: colors.black, borderColor: colors.black },
-  typeChoiceText: { color: colors.black, fontSize: 10, fontWeight: "800" },
+  typeChoiceText: { color: colors.black, fontSize: 11, fontWeight: "800" },
   typeChoiceTextActive: { color: "#FFFFFF" },
-  input: { minHeight: 43, borderWidth: 1, borderColor: "#D8D8D8", borderRadius: 5, paddingHorizontal: 11, color: colors.black, fontSize: 13 },
-  saveButton: { minHeight: 49, backgroundColor: colors.black, borderRadius: 5, alignItems: "center", justifyContent: "center", marginTop: 9 },
-  saveButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 0.7 },
+  input: { minHeight: 50, borderWidth: 1, borderColor: "#E7D9E4", borderRadius: 14, paddingHorizontal: 14, color: colors.black, fontSize: 14, backgroundColor: "#FFF7FA" },
+  saveButton: { borderRadius: 999, overflow: "hidden", marginTop: 9 },
+  saveButtonInner: { minHeight: 54, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  buttonDisabled: { opacity: 0.55 },
+  saveButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900", letterSpacing: 0.7 },
 });

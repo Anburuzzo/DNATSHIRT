@@ -34,6 +34,9 @@ import { watchStoreProduct } from "../../src/services/productService";
 
 import { Product, PRODUCT_SIZES, ProductSize } from "../../src/types/Product";
 import { logger } from "../../src/utils/logger";
+import GradientBackground from "../../src/components/GradientBackground";
+import { LinearGradient } from "expo-linear-gradient";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const IMAGE_WIDTH = SCREEN_WIDTH - 40;
@@ -108,17 +111,28 @@ export default function ProductDetails() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#111827" />
-      </View>
+      <GradientBackground>
+        <View style={styles.center}>
+          <View style={styles.stateCard}>
+            <ActivityIndicator size="large" color="#FF2E7E" />
+            <Text style={styles.stateText}>Loading product…</Text>
+          </View>
+        </View>
+      </GradientBackground>
     );
   }
 
   if (!product) {
     return (
-      <View style={styles.center}>
-        <Text>{stockState === "checking" ? "Stock could not be checked. Reopen this product to try again." : "This product is currently unavailable."}</Text>
-      </View>
+      <GradientBackground>
+        <View style={styles.center}>
+          <View style={styles.stateCard}>
+            <Ionicons name="shirt-outline" size={32} color="#FF2E7E" />
+            <Text style={styles.stateTitle}>{stockState === "checking" ? "Stock could not be checked" : "Currently unavailable"}</Text>
+            <Text style={styles.stateText}>{stockState === "checking" ? "Reopen this product to try again." : "This product is currently unavailable."}</Text>
+          </View>
+        </View>
+      </GradientBackground>
     );
   }
 
@@ -221,6 +235,7 @@ export default function ProductDetails() {
   };
 
   return (
+    <GradientBackground>
     <View style={styles.main}>
       <ScrollView
         contentContainerStyle={styles.container}
@@ -241,6 +256,8 @@ export default function ProductDetails() {
                 {images.map((image, index) => (
                   <Pressable
                     key={`${image}-${index}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View product photo ${index + 1}, tap to zoom`}
                     style={styles.gallerySlide}
                     onPress={() => {
                       setActiveImage(index);
@@ -289,6 +306,9 @@ export default function ProductDetails() {
                   {images.map((image, index) => (
                     <Pressable
                       key={`${image}-thumb-${index}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Show product photo ${index + 1}`}
+                      accessibilityState={{ selected: activeImage === index }}
                       onPress={() => selectImage(index)}
                       style={[
                         styles.thumbnailWrapper,
@@ -329,6 +349,7 @@ export default function ProductDetails() {
         </View>
 
         {/* PRODUCT DETAILS */}
+        <View style={styles.detailsCard}>
         <Text style={styles.name}>{product.name}</Text>
 
         <View style={styles.productPriceRow}>
@@ -392,13 +413,14 @@ export default function ProductDetails() {
           })}
         </View>
 
-        <Text style={{color:"#606571",fontSize:12}}>Tap a sold-out size to follow it in Updates.</Text>{selectedSize && selectedStock > 0 && (
+        <Text style={styles.followHint}>Tap a sold-out size to follow it in Updates.</Text>{selectedSize && selectedStock > 0 && (
           <Text style={styles.selectedText}>Size {selectedSize} · {selectedStock} available</Text>
         )}
 
         {product.description ? (
           <Text style={styles.description}>{product.description}</Text>
         ) : null}
+        </View>
 
       <Discover product={product}/>
       </ScrollView>
@@ -446,6 +468,8 @@ export default function ProductDetails() {
 
           <TouchableOpacity
             style={styles.closeZoom}
+            accessibilityRole="button"
+            accessibilityLabel="Close photo"
             onPress={() => setZoomVisible(false)}
           >
             <Text style={styles.closeZoomText}>✕</Text>
@@ -463,6 +487,8 @@ export default function ProductDetails() {
             <View style={styles.zoomNavigation}>
               <TouchableOpacity
                 style={styles.zoomNavButton}
+                accessibilityRole="button"
+                accessibilityLabel="Previous photo"
                 disabled={activeImage === 0}
                 onPress={() => selectImage(activeImage - 1)}
               >
@@ -471,6 +497,8 @@ export default function ProductDetails() {
 
               <TouchableOpacity
                 style={styles.zoomNavButton}
+                accessibilityRole="button"
+                accessibilityLabel="Next photo"
                 disabled={activeImage === images.length - 1}
                 onPress={() => selectImage(activeImage + 1)}
               >
@@ -497,12 +525,9 @@ export default function ProductDetails() {
     style={[styles.stickyButtonWrapper, animatedButtonStyle]}
   >
     <Pressable
-      style={[
-        styles.stickyButton,
-        added && styles.successButton,
-        !hasAvailableSize && styles.unavailableButton,
-      ]}
+      style={[styles.stickyButton, !hasAvailableSize && styles.unavailableButton]}
       accessibilityRole="button"
+      accessibilityState={{ disabled: !hasAvailableSize }}
       disabled={!hasAvailableSize}
       onPress={handleAddToCart}
       onPressIn={() => {
@@ -512,22 +537,30 @@ export default function ProductDetails() {
         scale.value = withSpring(1);
       }}
     >
-      <Text style={styles.stickyButtonText}>
-        {stockState === "checking" ? "CHECKING STOCK" : !hasAvailableSize ? "SOLD OUT" : added ? "✓ ADDED" : selectedSize ? "ADD TO CART  →" : "SELECT A SIZE"}
-      </Text>
+      <LinearGradient
+        colors={added ? ["#16A34A", "#15803D"] : ["#FF8A00", "#FF2E7E"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.stickyButtonInner}
+      >
+        <Text style={styles.stickyButtonText}>
+          {stockState === "checking" ? "CHECKING STOCK" : !hasAvailableSize ? "SOLD OUT" : added ? "✓ ADDED" : selectedSize ? "ADD TO CART  →" : "SELECT A SIZE"}
+        </Text>
+      </LinearGradient>
     </Pressable>
   </Animated.View>
 </View>
 
       <BottomNavigation />
     </View>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
   main: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: "transparent",
   },
 
   container: {
@@ -539,8 +572,14 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#fff",
+    backgroundColor: "transparent",
+    padding: 20,
   },
+  stateCard: { alignItems: "center", gap: 10, backgroundColor: "#FFFFFF", borderRadius: 20, paddingHorizontal: 24, paddingVertical: 32, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
+  stateTitle: { color: "#0B1226", fontSize: 17, fontWeight: "900", textAlign: "center" },
+  stateText: { color: "#5B6478", fontSize: 14, lineHeight: 20, textAlign: "center" },
+  detailsCard: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 18, marginTop: 16, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
+  followHint: { color: "#5B6478", fontSize: 12, marginTop: 10 },
 
   gallery: {
     width: "100%",
@@ -555,7 +594,7 @@ const styles = StyleSheet.create({
     width: IMAGE_WIDTH,
     height: 400,
     borderRadius: 20,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "#FFF1E6",
   },
 
   imageLabel: {
@@ -617,7 +656,7 @@ const styles = StyleSheet.create({
   thumbnailWrapper: {
     width: 65,
     height: 75,
-    borderRadius: 10,
+    borderRadius: 14,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "#E5E7EB",
@@ -626,7 +665,7 @@ const styles = StyleSheet.create({
 
   activeThumbnail: {
     borderWidth: 2,
-    borderColor: "#111827",
+    borderColor: "#FF2E7E",
   },
 
   thumbnail: {
@@ -661,7 +700,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 400,
     borderRadius: 20,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "#FFFFFF",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -673,15 +712,14 @@ const styles = StyleSheet.create({
 
   name: {
     fontSize: 24,
-    fontWeight: "bold",
-    marginTop: 20,
-    color: "#111827",
+    fontWeight: "900",
+    color: "#0B1226",
   },
 
   price: {
     fontSize: 22,
     fontWeight: "bold",
-    color: "#111827",
+    color: "#0B1226",
   },
   productPriceRow: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 10 },
   originalPrice: { fontSize: 15, color: "#737373", textDecorationLine: "line-through" },
@@ -691,22 +729,22 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     marginTop: 25,
     marginBottom: 12,
-    color: "#111827",
+    color: "#0B1226",
   },
 
   sizeHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
-  sizeGuideLink: { fontSize: 14, fontWeight: "700", color: "#111827", textDecorationLine: "underline", paddingVertical: 8 },
+  sizeGuideLink: { fontSize: 14, fontWeight: "800", color: "#C81E5B", textDecorationLine: "underline", paddingVertical: 12, paddingLeft: 12 },
   stockNotice: { fontSize: 13, color: "#6B7280", marginBottom: 10 },
   unavailableButton: { opacity: 0.5 },
   guideOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.48)" },
-  guideSheet: { backgroundColor: "#fff", borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 22, paddingBottom: 32, maxHeight: "80%" },
+  guideSheet: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 22, paddingBottom: 32, maxHeight: "80%" },
   guideHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
-  guideTitle: { fontSize: 22, fontWeight: "800", color: "#111827" },
-  guideClose: { color: "#111827", fontWeight: "700", padding: 6 },
+  guideTitle: { fontSize: 22, fontWeight: "800", color: "#0B1226" },
+  guideClose: { color: "#C81E5B", fontWeight: "800", paddingVertical: 12, paddingLeft: 16 },
   guideBody: { color: "#374151", fontSize: 14, lineHeight: 21, marginBottom: 8 },
   guideTable: { marginTop: 10, borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 12, overflow: "hidden" },
   guideRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 12, paddingTop: 9, borderBottomWidth: 1, borderBottomColor: "#F3F4F6" },
-  guideLabel: { color: "#111827", fontWeight: "700", paddingBottom: 8 },
+  guideLabel: { color: "#0B1226", fontWeight: "700", paddingBottom: 8 },
 
   sizeContainer: {
     flexDirection: "row",
@@ -716,29 +754,30 @@ const styles = StyleSheet.create({
 
   sizeButton: {
     width: "23%",
-    minHeight: 44,
+    minHeight: 52,
     justifyContent: "center",
-    paddingVertical: 4,
+    paddingVertical: 6,
     borderWidth: 1,
-    borderColor: "#D1D5DB",
-    borderRadius: 8,
+    borderColor: "#E7D9E4",
+    borderRadius: 14,
+    backgroundColor: "#FFF7FA",
     alignItems: "center",
   },
 
   selectedSize: {
-    backgroundColor: "#111827",
-    borderColor: "#111827",
+    backgroundColor: "#0B1226",
+    borderColor: "#0B1226",
   },
 
   disabledSize: {
-    backgroundColor: "#F3F4F6",
-    borderColor: "#E5E7EB",
+    backgroundColor: "#F6F2F5",
+    borderColor: "#EDE4EA",
   },
 
   sizeText: {
     fontSize: 13,
     fontWeight: "bold",
-    color: "#111827",
+    color: "#0B1226",
   },
 
   selectedSizeText: {
@@ -759,13 +798,13 @@ const styles = StyleSheet.create({
   selectedText: {
     marginTop: 15,
     fontWeight: "600",
-    color: "#111827",
+    color: "#0B1226",
   },
 
   description: {
     fontSize: 14,
-    color: "#6B7280",
-    marginTop: 20,
+    color: "#5B6478",
+    marginTop: 18,
     lineHeight: 22,
   },
 
@@ -774,7 +813,7 @@ const styles = StyleSheet.create({
   },
 
   button: {
-    backgroundColor: "#111827",
+    backgroundColor: "#0B1226",
     padding: 18,
     borderRadius: 12,
     alignItems: "center",
@@ -808,7 +847,12 @@ const styles = StyleSheet.create({
     top: 45,
     right: 20,
     zIndex: 2,
-    padding: 12,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "rgba(255,255,255,0.16)",
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   closeZoomText: {
@@ -833,10 +877,10 @@ const styles = StyleSheet.create({
   },
 
   zoomNavButton: {
-    width: 45,
-    height: 45,
-    borderRadius: 25,
-    backgroundColor: "#252525",
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "rgba(255,255,255,0.16)",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -885,7 +929,7 @@ stickyPriceLabel: {
 stickyPrice: {
   fontSize: 21,
   fontWeight: "900",
-  color: "#111827",
+  color: "#0B1226",
   marginTop: 3,
 },
 
@@ -894,10 +938,14 @@ stickyButtonWrapper: {
 },
 
 stickyButton: {
-  backgroundColor: "#111827",
-  paddingVertical: 16,
+  borderRadius: 999,
+  overflow: "hidden",
+},
+
+stickyButtonInner: {
+  minHeight: 52,
   paddingHorizontal: 12,
-  borderRadius: 12,
+  borderRadius: 999,
   alignItems: "center",
   justifyContent: "center",
 },

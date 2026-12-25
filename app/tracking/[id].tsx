@@ -17,6 +17,8 @@ import { doc, onSnapshot } from "firebase/firestore";
 
 import { db } from "../../src/config/firebase";
 import BottomNavigation from "../../src/components/BottomNavigation";
+import GradientBackground from "../../src/components/GradientBackground";
+import { LinearGradient } from "expo-linear-gradient";
 
 const steps = [
   { title: "Order placed", status: "Placed", detail: "We’ve received your order." },
@@ -103,31 +105,43 @@ export default function OrderTracking() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.centerScreen}>
-        <StatusBar style="dark" />
-        <ActivityIndicator size="large" color={colors.black} />
-        <Text style={styles.centerMessage}>LOADING ORDER</Text>
-      </SafeAreaView>
+      <GradientBackground>
+        <SafeAreaView style={styles.centerScreen}>
+          <StatusBar style="dark" />
+          <View style={styles.stateCard}>
+            <ActivityIndicator size="large" color="#FF2E7E" />
+            <Text style={styles.centerMessage}>Loading your order…</Text>
+          </View>
+        </SafeAreaView>
+      </GradientBackground>
     );
   }
 
   if (!orderFound) {
     return (
-      <SafeAreaView style={styles.centerScreen}>
-        <StatusBar style="dark" />
-        <View style={styles.emptyIcon}>
-          <Ionicons name="cube-outline" size={25} color={colors.black} />
-        </View>
-        <Text style={styles.emptyTitle}>ORDER NOT FOUND</Text>
-        <Text style={styles.emptyText}>We couldn’t find tracking details for this order.</Text>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Text style={styles.backButtonText}>GO BACK</Text>
-        </TouchableOpacity>
-      </SafeAreaView>
+      <GradientBackground>
+        <SafeAreaView style={styles.centerScreen}>
+          <StatusBar style="dark" />
+          <View style={styles.stateCard}>
+            <View style={styles.emptyIcon}>
+              <Ionicons name="cube-outline" size={27} color="#FF2E7E" />
+            </View>
+            <Text style={styles.emptyTitle}>Order not found</Text>
+            <Text style={styles.emptyText}>We couldn’t find tracking details for this order.</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.backButton} onPress={() => router.back()}>
+              <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.backButtonInner}>
+                <Ionicons name="arrow-back" size={16} color="#FFFFFF" />
+                <Text style={styles.backButtonText}>GO BACK</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      </GradientBackground>
     );
   }
 
   return (
+    <GradientBackground>
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -152,13 +166,17 @@ export default function OrderTracking() {
 
         <View style={styles.orderCard}>
           <View style={styles.orderIcon}>
-            <Ionicons name="cube-outline" size={22} color={colors.black} />
+            <Ionicons name="cube-outline" size={22} color="#FF2E7E" />
           </View>
           <View style={styles.orderInfo}>
-            <Text style={styles.cardLabel}>ORDER NUMBER</Text>
-            <Text style={styles.orderId} numberOfLines={1}>{Array.isArray(id) ? id[0] : id}</Text>
+            <Text style={styles.cardLabel}>YOUR ORDER</Text>
+            <Text style={styles.orderId} numberOfLines={1}>{isReturned ? "Returned to store" : isCancelled ? "Cancelled order" : currentStep.title}</Text>
           </View>
-          <Ionicons name="radio-button-on-outline" size={19} color={isClosed ? colors.red : colors.black} />
+          <View style={[styles.statusChip, isClosed && styles.statusChipClosed, normalizedStatus === "delivered" && styles.statusChipDelivered]}>
+            <Text style={[styles.statusChipText, isClosed && styles.statusChipTextClosed, normalizedStatus === "delivered" && styles.statusChipTextDelivered]}>
+              {isReturned ? "Returned" : isCancelled ? "Cancelled" : currentStatus}
+            </Text>
+          </View>
         </View>
 
         {isClosed ? (
@@ -188,7 +206,7 @@ export default function OrderTracking() {
                   <View style={styles.stepCopy}>
                     <Text style={[styles.stepTitle, complete && styles.stepTitleComplete]}>{step.title}</Text>
                     <Text style={styles.stepDetail}>{step.detail}</Text>
-                    {milestones[step.status] ? <Text style={styles.stepDetail}>{milestones[step.status]}</Text> : null}
+                    {milestones[step.status] ? <Text style={styles.stepDate}>{milestones[step.status]}</Text> : null}
                   </View>
                 </View>
               );
@@ -199,79 +217,95 @@ export default function OrderTracking() {
         {!isClosed && tracking && (
           <View style={styles.courierCard}>
             <Text style={styles.sectionTitle}>COURIER TRACKING</Text>
-            <Text style={styles.orderId}>{tracking.courier}</Text>
+            <Text style={styles.courierName}>{tracking.courier}</Text>
             <Text style={styles.trackingNumber} selectable>{tracking.number}</Text>
             {tracking.url && (
-              <Text
+              <TouchableOpacity
                 accessibilityRole="link"
+                accessibilityLabel={`Open ${tracking.courier} courier tracking`}
                 style={styles.trackingLink}
                 onPress={() => {
                   const url = tracking.url;
                   if (url) void Linking.openURL(url).catch(() => Alert.alert("Could not open tracking link"));
                 }}
               >
-                Open courier tracking
-              </Text>
+                <Text style={styles.trackingLinkText}>Open courier tracking</Text>
+                <Ionicons name="open-outline" size={15} color="#C81E5B" />
+              </TouchableOpacity>
             )}
           </View>
         )}
-        <Text style={styles.helpText}>NEED HELP? Contact our support team.</Text>
+        <View style={styles.helpCard}><Ionicons name="help-circle-outline" size={20} color="#C81E5B" /><Text style={styles.helpText}>Need help with this order? Contact our support team.</Text></View>
       </ScrollView>
       <BottomNavigation />
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const colors = {
   background: "#FFFFFF",
-  black: "#111111",
-  gray: "#777777",
-  light: "#F3F3F3",
-  line: "#E5E5E5",
+  black: "#0B1226",
+  gray: "#5B6478",
+  light: "#FFF1E6",
+  line: "#F3E4EC",
   red: "#C43131",
 };
 
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 125 },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 30 },
-  backIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.light, alignItems: "center", justifyContent: "center" },
+  screen: { flex: 1, backgroundColor: "transparent" },
+  content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 125 },
+  header: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 24 },
+  backIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 1, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 8 },
   wordmark: { color: colors.black, fontSize: 15, fontWeight: "900", letterSpacing: 0.4 },
-  headerSpacer: { width: 40 },
-  eyebrow: { color: colors.gray, fontSize: 11, fontWeight: "800", letterSpacing: 1.6, marginBottom: 6 },
-  pageTitle: { color: colors.black, fontSize: 29, lineHeight: 34, fontWeight: "900", letterSpacing: -0.8 },
-  introText: { color: colors.gray, fontSize: 14, marginTop: 7, marginBottom: 23 },
-  orderCard: { minHeight: 76, backgroundColor: colors.light, borderRadius: 7, flexDirection: "row", alignItems: "center", paddingHorizontal: 14, marginBottom: 25 },
-  orderIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.background, alignItems: "center", justifyContent: "center", marginRight: 12 },
+  headerSpacer: { width: 44 },
+  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.6, marginBottom: 6 },
+  pageTitle: { color: colors.black, fontSize: 30, lineHeight: 35, fontWeight: "900", letterSpacing: -0.8 },
+  introText: { color: colors.gray, fontSize: 14, lineHeight: 20, marginTop: 7, marginBottom: 20 },
+  orderCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 80, flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 14, marginBottom: 16, gap: 4 },
+  orderIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center", marginRight: 12 },
   orderInfo: { flex: 1 },
-  cardLabel: { color: colors.gray, fontSize: 10, fontWeight: "800", letterSpacing: 1.1, marginBottom: 4 },
-  orderId: { color: colors.black, fontSize: 13, fontWeight: "700" },
-  courierCard: { marginTop: 14, borderWidth: 1, borderColor: colors.line, borderRadius: 8, padding: 16 },
-  trackingNumber: { color: colors.black, marginTop: 4, fontSize: 15, fontWeight: "700" },
-  trackingLink: { marginTop: 12, color: colors.black, textDecorationLine: "underline", fontWeight: "700" },
-  timelineCard: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 6 },
+  cardLabel: { color: "#B04A6B", fontSize: 10, fontWeight: "800", letterSpacing: 1.1, marginBottom: 4 },
+  orderId: { color: colors.black, fontSize: 15, fontWeight: "800" },
+  statusChip: { backgroundColor: "#FFF1E6", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  statusChipClosed: { backgroundColor: "#FEE2E2" },
+  statusChipDelivered: { backgroundColor: "#DCFCE7" },
+  statusChipText: { color: "#9A4A00", fontSize: 11, fontWeight: "800" },
+  statusChipTextClosed: { color: "#B91C1C" },
+  statusChipTextDelivered: { color: "#166534" },
+  courierCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, marginTop: 14, padding: 18 },
+  courierName: { color: colors.black, fontSize: 15, fontWeight: "800" },
+  trackingNumber: { color: colors.gray, marginTop: 5, fontSize: 14, fontWeight: "700" },
+  trackingLink: { marginTop: 14, minHeight: 44, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#FFE3EE", borderRadius: 999, paddingHorizontal: 16 },
+  trackingLinkText: { color: "#C81E5B", fontWeight: "800", fontSize: 13 },
+  timelineCard: { backgroundColor: "#FFFFFF", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, borderRadius: 20, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 6 },
   sectionTitle: { color: colors.black, fontSize: 12, fontWeight: "900", letterSpacing: 1.1, marginBottom: 19 },
-  stepRow: { minHeight: 62, flexDirection: "row" },
-  stepRail: { width: 28, alignItems: "center" },
-  stepDot: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: "#BDBDBD", backgroundColor: colors.background, alignItems: "center", justifyContent: "center", zIndex: 1 },
-  stepDotComplete: { backgroundColor: colors.black, borderColor: colors.black },
-  stepDotActive: { width: 20, height: 20, borderRadius: 10, borderWidth: 5, borderColor: colors.black, backgroundColor: colors.background },
-  stepLine: { position: "absolute", top: 18, bottom: -1, width: 1, backgroundColor: colors.line },
-  stepLineComplete: { backgroundColor: colors.black },
-  stepCopy: { flex: 1, paddingLeft: 10, paddingBottom: 12 },
-  stepTitle: { color: "#969696", fontSize: 14, fontWeight: "600" },
+  stepRow: { minHeight: 64, flexDirection: "row" },
+  stepRail: { width: 30, alignItems: "center" },
+  stepDot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: "#D8CBD6", backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", zIndex: 1 },
+  stepDotComplete: { backgroundColor: "#FF2E7E", borderColor: "#FF2E7E" },
+  stepDotActive: { width: 22, height: 22, borderRadius: 11, borderWidth: 6, borderColor: "#FF2E7E", backgroundColor: "#FFFFFF" },
+  stepLine: { position: "absolute", top: 20, bottom: -1, width: 2, borderRadius: 1, backgroundColor: "#F3E4EC" },
+  stepLineComplete: { backgroundColor: "#FF8A00" },
+  stepCopy: { flex: 1, paddingLeft: 10, paddingBottom: 14 },
+  stepTitle: { color: "#8A93A6", fontSize: 14, fontWeight: "600" },
   stepTitleComplete: { color: colors.black, fontWeight: "800" },
-  stepDetail: { color: colors.gray, fontSize: 11, marginTop: 4 },
-  cancelledCard: { backgroundColor: "#FFF5F5", borderWidth: 1, borderColor: "#F1D6D6", borderRadius: 8, flexDirection: "row", alignItems: "flex-start", padding: 16 },
+  stepDetail: { color: colors.gray, fontSize: 12, lineHeight: 17, marginTop: 4 },
+  stepDate: { color: "#C81E5B", fontSize: 11, fontWeight: "700", marginTop: 5 },
+  cancelledCard: { borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, backgroundColor: "#FFF5F5", flexDirection: "row", alignItems: "flex-start", padding: 18 },
   cancelledCopy: { flex: 1, marginLeft: 11 },
   cancelledTitle: { color: colors.red, fontSize: 12, fontWeight: "900", letterSpacing: 0.8 },
-  cancelledDetail: { color: colors.gray, fontSize: 12, lineHeight: 18, marginTop: 5 },
-  helpText: { color: colors.gray, fontSize: 11, fontWeight: "600", letterSpacing: 0.3, marginTop: 20 },
-  centerScreen: { flex: 1, backgroundColor: colors.background, alignItems: "center", justifyContent: "center", padding: 24 },
-  centerMessage: { color: colors.gray, fontSize: 11, fontWeight: "800", letterSpacing: 1, marginTop: 13 },
-  emptyIcon: { width: 54, height: 54, borderRadius: 27, backgroundColor: colors.light, alignItems: "center", justifyContent: "center", marginBottom: 17 },
-  emptyTitle: { color: colors.black, fontSize: 20, fontWeight: "900", letterSpacing: 0.3 },
+  cancelledDetail: { color: colors.gray, fontSize: 13, lineHeight: 19, marginTop: 5 },
+  helpCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 14, marginTop: 16 },
+  helpText: { flex: 1, color: colors.gray, fontSize: 13, lineHeight: 18, fontWeight: "600" },
+  centerScreen: { flex: 1, backgroundColor: "transparent", alignItems: "center", justifyContent: "center", padding: 20 },
+  stateCard: { backgroundColor: "#FFFFFF", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, borderRadius: 20, alignItems: "center", paddingHorizontal: 26, paddingVertical: 34, alignSelf: "stretch" },
+  centerMessage: { color: colors.gray, fontSize: 14, fontWeight: "600", marginTop: 14 },
+  emptyIcon: { width: 62, height: 62, borderRadius: 31, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center", marginBottom: 17 },
+  emptyTitle: { color: colors.black, fontSize: 19, fontWeight: "900", textAlign: "center" },
   emptyText: { color: colors.gray, fontSize: 14, textAlign: "center", lineHeight: 20, marginTop: 8 },
-  backButton: { minWidth: 150, minHeight: 46, backgroundColor: colors.black, alignItems: "center", justifyContent: "center", borderRadius: 5, marginTop: 20 },
-  backButtonText: { color: colors.background, fontSize: 12, fontWeight: "900", letterSpacing: 1 },
+  backButton: { borderRadius: 999, overflow: "hidden", marginTop: 22, alignSelf: "stretch" },
+  backButtonInner: { minHeight: 52, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 22 },
+  backButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900", letterSpacing: 1 },
 });

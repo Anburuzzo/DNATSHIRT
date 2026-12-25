@@ -23,6 +23,7 @@ import { getAvailableProducts, watchAvailableProducts } from "../../src/services
 import { uploadImage } from "../../src/services/cloudinary";
 import BottomNavigation from "../../src/components/BottomNavigation";
 import GradientBackground from "../../src/components/GradientBackground";
+import { LinearGradient } from "expo-linear-gradient";
 import { PRODUCT_CATEGORIES } from "../../src/constants/productCategories";
 import { PRODUCT_SIZES, type Product, type ProductSize } from "../../src/types/Product";
 type PriceRange = "any" | "under500" | "500to999" | "1000plus";
@@ -125,7 +126,7 @@ export default function Home() {
           style={styles.iconButton}
           onPress={() => router.push("/notification")}
         >
-          <Ionicons name="notifications-outline" size={22} color="#111827" />
+          <Ionicons name="notifications-outline" size={22} color="#0B1226" />
         </Pressable>
       </View>
 
@@ -151,7 +152,7 @@ export default function Home() {
 
       {suggest && !!search.trim() && <ScrollView horizontal keyboardShouldPersistTaps="handled" style={{flexGrow:0}} contentContainerStyle={{gap:8,paddingHorizontal:18}}>
         {Array.from(new Set(filteredProducts.map(p=>p.name))).slice(0,5).map(name=>
-          <Pressable key={name} accessibilityRole="button" onPress={()=>{setSearch(name);showSuggestions(false);Keyboard.dismiss()}} style={{padding:12,borderRadius:18,backgroundColor:"#F2F2F2"}}><Text>{name}</Text></Pressable>)}
+          <Pressable key={name} accessibilityRole="button" onPress={()=>{setSearch(name);showSuggestions(false);Keyboard.dismiss()}} style={{minHeight:44,justifyContent:"center",paddingHorizontal:16,borderRadius:999,backgroundColor:"#FFFFFF",elevation:1,shadowColor:"#0B1226",shadowOffset:{width:0,height:3},shadowOpacity:0.06,shadowRadius:8}}><Text style={{color:"#0B1226",fontWeight:"700",fontSize:13}}>{name}</Text></Pressable>)}
       </ScrollView>}
       <BannerSlider
         onSelectCategory={(category) => {
@@ -169,7 +170,7 @@ export default function Home() {
         <View style={styles.sectionActions}>
           <Text style={styles.productCount}>{filteredProducts.length} items</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Filter products" style={styles.filterButton} onPress={() => setFilterOpen(true)}>
-            <Ionicons name="options-outline" size={16} color="#111827" />
+            <Ionicons name="options-outline" size={16} color="#0B1226" />
             <Text style={styles.filterButtonText}>Filter</Text>
             {(selectedSize || priceRange !== "any" || offersOnly) && <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{Number(Boolean(selectedSize)) + Number(priceRange !== "any") + Number(offersOnly)}</Text></View>}
           </Pressable>
@@ -216,7 +217,8 @@ export default function Home() {
     <SafeAreaView style={styles.container}>
       {loading ? (
         <View style={styles.loader}>
-          <ActivityIndicator size="large" color="#111827" />
+          <ActivityIndicator size="large" color="#FF2E7E" />
+          <Text style={styles.loaderText}>Loading products…</Text>
         </View>
       ) : (
         <FlatList
@@ -226,8 +228,8 @@ export default function Home() {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={() => loadProducts(true)}
-              tintColor="#111111"
-              colors={["#111111"]}
+              tintColor="#FF2E7E"
+              colors={["#FF2E7E"]}
             />
           }
           data={filteredProducts}
@@ -236,11 +238,7 @@ export default function Home() {
           ListHeaderComponent={renderHeader()}
           ListEmptyComponent={
             <View style={styles.emptyState}>
-              <Ionicons
-                name="shirt-outline"
-                size={34}
-                color="#9CA3AF"
-              />
+              <Ionicons name="shirt-outline" size={34} color="#FF2E7E" />
               <Text style={styles.emptyTitle}>
                 No products found
               </Text>
@@ -264,7 +262,7 @@ export default function Home() {
           <View style={styles.filterSheet}>
             <View style={styles.filterTitleRow}>
               <View><Text style={styles.filterTitle}>Filter products</Text><Text style={styles.filterSubtitle}>Choose size, price and offers</Text></View>
-              <Pressable accessibilityLabel="Close filters" hitSlop={10} onPress={() => setFilterOpen(false)}><Ionicons name="close" size={24} color="#111827" /></Pressable>
+              <Pressable accessibilityLabel="Close filters" hitSlop={10} onPress={() => setFilterOpen(false)}><Ionicons name="close" size={24} color="#0B1226" /></Pressable>
             </View>
             <ScrollView style={styles.filterContent} showsVerticalScrollIndicator={false}>
             <Text style={styles.filterSectionTitle}>SORT BY</Text>
@@ -285,12 +283,16 @@ export default function Home() {
             <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: offersOnly }} onPress={() => setOffersOnly((value) => !value)} style={styles.offerToggle}>
               <View style={[styles.offerCheck, offersOnly && styles.offerCheckSelected]}>{offersOnly && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}</View>
               <View style={styles.offerCopy}><Text style={styles.offerTitle}>Offers only</Text><Text style={styles.offerHint}>Show products with a reduced price</Text></View>
-              <Ionicons name="pricetag-outline" size={19} color="#111827" />
+              <Ionicons name="pricetag-outline" size={19} color="#0B1226" />
             </Pressable>
             </ScrollView>
             <View style={styles.filterFooter}>
               <Pressable onPress={() => { setSelectedSize(null); setPriceRange("any"); setOffersOnly(false); setSort("Default"); }} style={styles.clearFilters}><Text style={styles.clearFiltersText}>Clear all</Text></Pressable>
-              <Pressable onPress={() => { setFilterOpen(false); requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: catalogOffset, animated: true })); }} style={styles.applyFilters}><Text style={styles.applyFiltersText}>Show {filteredProducts.length} products</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => { setFilterOpen(false); requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: catalogOffset, animated: true })); }} style={styles.applyFilters}>
+                <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.applyFiltersInner}>
+                  <Text style={styles.applyFiltersText}>Show {filteredProducts.length} products</Text>
+                </LinearGradient>
+              </Pressable>
             </View>
           </View>
         </View>
@@ -338,7 +340,7 @@ const styles = StyleSheet.create({
     elevation: 2,
     height: 44,
     justifyContent: "center",
-    shadowColor: "#111827",
+    shadowColor: "#0B1226",
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -348,19 +350,19 @@ const styles = StyleSheet.create({
   searchBox: {
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    borderRadius: 18,
     elevation: 2,
     flexDirection: "row",
     minHeight: 52,
     paddingHorizontal: 14,
-    shadowColor: "#111827",
+    shadowColor: "#0B1226",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
     shadowRadius: 16,
   },
 
   searchInput: {
-    color: "#111827",
+    color: "#0B1226",
     flex: 1,
     fontSize: 15,
     paddingHorizontal: 10,
@@ -368,33 +370,34 @@ const styles = StyleSheet.create({
   },
 
   sectionActions: { flexDirection: "row", alignItems: "center", gap: 10 },
-  filterButton: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 18, paddingHorizontal: 11, backgroundColor: "#FFFFFF" },
-  filterButtonText: { color: "#111827", fontSize: 12, fontWeight: "700" },
-  filterBadge: { minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, backgroundColor: "#111827" },
+  filterButton: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: "#FFFFFF", borderRadius: 999, paddingHorizontal: 14, backgroundColor: "#FFFFFF", elevation: 1, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 8 },
+  filterButtonText: { color: "#0B1226", fontSize: 12, fontWeight: "700" },
+  filterBadge: { minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, backgroundColor: "#FF2E7E" },
   filterBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800" },
   filterBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(15,23,42,0.48)" },
   backdropDismiss: { ...StyleSheet.absoluteFillObject },
   filterSheet: { maxHeight: "86%", borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: "#FFFFFF", paddingHorizontal: 20, paddingTop: 22, paddingBottom: 28 },
   filterTitleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 22 },
   filterContent: { flexShrink: 1 },
-  filterTitle: { color: "#111827", fontSize: 21, fontWeight: "800" },
+  filterTitle: { color: "#0B1226", fontSize: 21, fontWeight: "800" },
   filterSubtitle: { color: "#6B7280", fontSize: 13, marginTop: 4 },
   filterSectionTitle: { color: "#6B7280", fontSize: 11, fontWeight: "800", letterSpacing: 1.2, marginBottom: 10, marginTop: 4 },
   filterOptions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 18 },
-  filterChip: { minHeight: 38, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 20, paddingHorizontal: 14, backgroundColor: "#FFFFFF" },
-  filterChipSelected: { borderColor: "#111827", backgroundColor: "#111827" },
+  filterChip: { minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#D1D5DB", borderRadius: 20, paddingHorizontal: 14, backgroundColor: "#FFFFFF" },
+  filterChipSelected: { borderColor: "#0B1226", backgroundColor: "#0B1226" },
   filterChipText: { color: "#374151", fontSize: 13, fontWeight: "600" },
   filterChipTextSelected: { color: "#FFFFFF" },
   offerToggle: { minHeight: 66, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: "#E5E7EB", borderRadius: 14, paddingHorizontal: 14, marginTop: 2 },
   offerCheck: { width: 21, height: 21, borderWidth: 1, borderColor: "#9CA3AF", borderRadius: 6, alignItems: "center", justifyContent: "center" },
-  offerCheckSelected: { borderColor: "#111827", backgroundColor: "#111827" },
+  offerCheckSelected: { borderColor: "#FF2E7E", backgroundColor: "#FF2E7E" },
   offerCopy: { flex: 1 },
-  offerTitle: { color: "#111827", fontSize: 14, fontWeight: "700" },
+  offerTitle: { color: "#0B1226", fontSize: 14, fontWeight: "700" },
   offerHint: { color: "#6B7280", fontSize: 12, marginTop: 3 },
   filterFooter: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 22 },
-  clearFilters: { minHeight: 50, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+  clearFilters: { minHeight: 52, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
   clearFiltersText: { color: "#4B5563", fontSize: 14, fontWeight: "700" },
-  applyFilters: { flex: 1, minHeight: 50, alignItems: "center", justifyContent: "center", backgroundColor: "#111827", borderRadius: 14 },
+  applyFilters: { flex: 1, borderRadius: 999, overflow: "hidden" },
+  applyFiltersInner: { minHeight: 52, alignItems: "center", justifyContent: "center", borderRadius: 999, paddingHorizontal: 16 },
   applyFiltersText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
   sectionHeader: {
     alignItems: "center",
@@ -403,7 +406,7 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    color: "#111827",
+    color: "#0B1226",
     fontSize: 20,
     fontWeight: "800",
   },
@@ -420,14 +423,21 @@ const styles = StyleSheet.create({
   },
 
   categoryChip: {
-    backgroundColor: "#ECEFF3",
-    borderRadius: 22,
-    paddingHorizontal: 17,
-    paddingVertical: 10,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 999,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    elevation: 1,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
   },
 
   categoryChipSelected: {
-    backgroundColor: "#111827",
+    backgroundColor: "#0B1226",
   },
 
   categoryText: {
@@ -447,13 +457,18 @@ const styles = StyleSheet.create({
   emptyState: {
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    borderRadius: 16,
+    borderRadius: 18,
+    elevation: 2,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
     marginTop: 10,
     padding: 28,
   },
 
   emptyTitle: {
-    color: "#111827",
+    color: "#0B1226",
     fontSize: 17,
     fontWeight: "800",
     marginTop: 10,
@@ -470,5 +485,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flex: 1,
     justifyContent: "center",
+    gap: 14,
   },
+  loaderText: { color: "#5B6478", fontSize: 14, fontWeight: "600" },
 });

@@ -25,6 +25,8 @@ import { placeOrderWithStock } from "../../src/services/orderService";
 import { Address, AddressType, getAddresses, saveAddress } from "../../src/services/addressService";
 import { auth } from "../../src/config/firebase";
 import { logger } from "../../src/utils/logger";
+import GradientBackground from "../../src/components/GradientBackground";
+import { LinearGradient } from "expo-linear-gradient";
 
 type AddressDraft = Omit<Address, "id">;
 
@@ -275,6 +277,7 @@ export default function Checkout() {
   };
 
   return (
+    <GradientBackground>
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -289,7 +292,7 @@ export default function Checkout() {
         <Text style={styles.eyebrow}>ALMOST YOURS</Text>
         <Text style={styles.pageTitle}>CHECKOUT</Text>
 
-        {!!pending&&<View style={{padding:16,backgroundColor:"#FFF1D0",gap:10}}><Text selectable>Check your previous payment before paying again. Reference: {pending}</Text><TouchableOpacity onPress={()=>router.push("/orders")}><Text>View orders →</Text></TouchableOpacity><TouchableOpacity onPress={()=>Alert.alert("Payment resolved?","Only clear this after confirming the order or refund with the store.",[{text:"Keep reminder"},{text:"Resolved",onPress:async()=>{await AsyncStorage.removeItem(key);remember("")}}])}><Text>Mark resolved</Text></TouchableOpacity></View>}
+        {!!pending&&<View style={styles.pendingCard}><View style={styles.pendingHead}><Ionicons name="alert-circle-outline" size={20} color="#9A4A00" /><Text style={styles.pendingTitle}>Check your previous payment</Text></View><Text selectable style={styles.pendingText}>Verify your last order before paying again. Payment reference: {pending}</Text><View style={styles.pendingActions}><TouchableOpacity accessibilityRole="button" accessibilityLabel="View orders to check previous payment" style={styles.pendingButton} onPress={()=>router.push("/orders")}><Text style={styles.pendingButtonText}>View orders →</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" accessibilityLabel="Mark previous payment resolved" style={styles.pendingButton} onPress={()=>Alert.alert("Payment resolved?","Only clear this after confirming the order or refund with the store.",[{text:"Keep reminder"},{text:"Resolved",onPress:async()=>{await AsyncStorage.removeItem(key);remember("")}}])}><Text style={styles.pendingButtonText}>Mark resolved</Text></TouchableOpacity></View></View>}
  <View style={styles.progressRow}>
           <View style={styles.progressStepActive}><Text style={styles.progressNumberActive}>1</Text></View>
           <View style={styles.progressLine} />
@@ -300,15 +303,15 @@ export default function Checkout() {
 
         <View style={styles.sectionHeadingRow}>
           <Text style={styles.sectionTitle}>DELIVER TO</Text>
-          <TouchableOpacity onPress={openAddressForm}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a delivery address" style={styles.addAddressTouch} onPress={openAddressForm}>
             <Text style={styles.addAddressText}>+ ADD ADDRESS</Text>
           </TouchableOpacity>
         </View>
 
         {loadingAddresses ? (
           <View style={styles.loadingAddress}>
-            <ActivityIndicator color={colors.black} />
-            <Text style={styles.mutedText}>Loading saved addresses</Text>
+            <ActivityIndicator color="#FF2E7E" />
+            <Text style={styles.mutedText}>Loading saved addresses…</Text>
           </View>
         ) : addresses.length ? (
           <View style={styles.addressList}>
@@ -318,6 +321,7 @@ export default function Checkout() {
                 <TouchableOpacity
                   key={address.id}
                   accessibilityRole="radio"
+                  accessibilityLabel={`Deliver to ${address.name}, ${address.type.toLowerCase()} address${selected ? ", selected" : ""}`}
                   accessibilityState={{ selected }}
                   style={[styles.addressCard, selected && styles.addressCardSelected]}
                   onPress={() => setSelectedAddressId(address.id)}
@@ -330,40 +334,49 @@ export default function Checkout() {
                   <View style={styles.addressCopy}>
                     <View style={styles.addressNameRow}>
                       <Text style={styles.addressName}>{address.name}</Text>
-                      <Text style={styles.addressType}>{address.type}</Text>
+                      <View style={styles.addressTypeChip}><Text style={styles.addressType}>{address.type}</Text></View>
                     </View>
                     <Text style={styles.addressLine}>{address.addressLine1}</Text>
                     {!!address.addressLine2 && <Text style={styles.addressLine}>{address.addressLine2}</Text>}
                     <Text style={styles.addressLine}>{address.city}, {address.emirate}{address.postalCode ? ` ${address.postalCode}` : ""}</Text>
                     <Text style={styles.addressPhone}>{address.phone}</Text>
                   </View>
-                  {selected && <Ionicons name="checkmark-circle" size={20} color={colors.black} />}
+                  {selected && <Ionicons name="checkmark-circle" size={22} color="#FF2E7E" />}
                 </TouchableOpacity>
               );
             })}
           </View>
         ) : (
           <View style={styles.noAddressCard}>
-            <Ionicons name="location-outline" size={23} color={colors.black} />
+            <View style={styles.noAddressIcon}><Ionicons name="location-outline" size={22} color="#FF2E7E" /></View>
             <View style={styles.noAddressCopy}>
               <Text style={styles.noAddressTitle}>ADD A DELIVERY ADDRESS</Text>
               <Text style={styles.mutedText}>Choose where you want your order delivered.</Text>
             </View>
-            <TouchableOpacity style={styles.addAddressButton} onPress={openAddressForm}>
-              <Text style={styles.addAddressButtonText}>ADD</Text>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a delivery address" style={styles.addAddressButton} onPress={openAddressForm}>
+              <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.addAddressButtonInner}>
+                <Text style={styles.addAddressButtonText}>ADD</Text>
+              </LinearGradient>
             </TouchableOpacity>
           </View>
         )}
 
         <View style={styles.sectionHeadingRow}>
           <Text style={styles.sectionTitle}>YOUR ITEMS</Text>
-          <Text style={styles.itemCount}>{totalQuantity} ITEMS</Text>
+          <Text style={styles.itemCount}>{totalQuantity} {totalQuantity === 1 ? "ITEM" : "ITEMS"}</Text>
         </View>
         <View style={styles.summaryCard}>
+          {!cartItems.length && (
+            <View style={styles.emptyItems}>
+              <Ionicons name="bag-outline" size={24} color="#FF2E7E" />
+              <Text style={styles.emptyItemsTitle}>Your bag is empty</Text>
+              <Text style={styles.mutedText}>Add an item before checking out.</Text>
+            </View>
+          )}
           {cartItems.map((item: any, index: number) => (
             <View key={`${item.id}-${item.size}`} style={[styles.itemRow, index > 0 && styles.itemDivider]}>
               <View style={styles.itemThumb}>
-                <Ionicons name="shirt-outline" size={21} color={colors.gray} />
+                <Ionicons name="shirt-outline" size={21} color="#FF2E7E" />
               </View>
               <View style={styles.itemInfo}>
                 <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
@@ -381,7 +394,7 @@ export default function Checkout() {
             <View>
               <Text style={styles.totalLabel}>ITEMS TOTAL</Text>
             </View>
-            <Text style={styles.totalAmount}>₹{totalAmount}</Text>
+            <Text style={styles.totalAmount}>₹{totalAmount.toLocaleString("en-IN")}</Text>
           </View>
         </View>
 
@@ -407,22 +420,26 @@ export default function Checkout() {
 
         <TouchableOpacity
           accessibilityRole="button"
+          accessibilityLabel={paymentMethod === "COD" ? "Place order, cash on delivery" : "Pay now online"}
+          accessibilityState={{ disabled: loading || !cartItems.length, busy: loading }}
           style={[styles.placeOrderButton, (loading || !cartItems.length) && styles.buttonDisabled]}
           disabled={loading || !cartItems.length}
           onPress={handlePayment}
           activeOpacity={0.85}
         >
-          {loading ? <ActivityIndicator color="#FFFFFF" /> : (
-            <>
-              <Text style={styles.placeOrderText}>{paymentMethod === "COD" ? "PLACE ORDER" : "PAY NOW"}</Text>
-              <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-            </>
-          )}
+          <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.placeOrderInner}>
+            {loading ? <ActivityIndicator color="#FFFFFF" /> : (
+              <>
+                <Text style={styles.placeOrderText}>{paymentMethod === "COD" ? "PLACE ORDER" : "PAY NOW"}</Text>
+                <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+              </>
+            )}
+          </LinearGradient>
         </TouchableOpacity>
         {!selectedAddress && !loadingAddresses && (
           <Text style={styles.addressRequiredText}>Add a delivery address to place your order.</Text>
         )}
-        <Text style={styles.securityNote}>🔒 SECURE CHECKOUT</Text>
+        <View style={styles.securityNote}><Ionicons name="shield-checkmark-outline" size={15} color="#5B6478" /><Text style={styles.securityNoteText}>SECURE CHECKOUT</Text></View>
       </ScrollView>
 
       <Modal
@@ -442,7 +459,7 @@ export default function Checkout() {
                 <Text style={styles.eyebrow}>DELIVERY DETAILS</Text>
                 <Text style={styles.modalTitle}>ADD ADDRESS</Text>
               </View>
-              <TouchableOpacity style={styles.closeButton} onPress={() => setAddressModalVisible(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close add address" style={styles.closeButton} onPress={() => setAddressModalVisible(false)}>
                 <Ionicons name="close" size={21} color={colors.black} />
               </TouchableOpacity>
             </View>
@@ -452,6 +469,9 @@ export default function Checkout() {
                 {(["HOME", "OFFICE"] as AddressType[]).map((type) => (
                   <TouchableOpacity
                     key={type}
+                    accessibilityRole="radio"
+                    accessibilityLabel={`Save address as ${type.toLowerCase()}`}
+                    accessibilityState={{ selected: addressDraft.type === type }}
                     style={[styles.addressTypeButton, addressDraft.type === type && styles.addressTypeButtonActive]}
                     onPress={() => setAddressDraft((current) => ({ ...current, type }))}
                   >
@@ -474,16 +494,22 @@ export default function Checkout() {
               <AddressInput label="POSTAL CODE (OPTIONAL)" value={addressDraft.postalCode || ""} onChangeText={(value) => updateAddressDraft("postalCode", value)} placeholder="Postal code" />
             </ScrollView>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Save and use this address"
+              accessibilityState={{ disabled: savingAddress, busy: savingAddress }}
               style={[styles.saveAddressButton, savingAddress && styles.buttonDisabled]}
               onPress={handleSaveAddress}
               disabled={savingAddress}
             >
-              {savingAddress ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveAddressText}>SAVE AND USE THIS ADDRESS</Text>}
+              <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveAddressInner}>
+                {savingAddress ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveAddressText}>SAVE AND USE THIS ADDRESS</Text>}
+              </LinearGradient>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 
@@ -505,12 +531,13 @@ function PaymentOption({
   return (
     <TouchableOpacity
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityLabel={`${title}. ${subtitle}${selected ? ", selected" : ""}`}
+      accessibilityState={{ selected, disabled }}
       style={[styles.paymentOption, selected && styles.paymentOptionSelected]}
       onPress={onPress}
       disabled={disabled}
     >
-      <Ionicons name={icon} size={21} color={colors.black} />
+      <View style={styles.paymentIcon}><Ionicons name={icon} size={20} color="#C81E5B" /></View>
       <View style={styles.paymentCopy}>
         <Text style={styles.paymentTitle}>{title}</Text>
         <Text style={styles.paymentSubtitle}>{subtitle}</Text>
@@ -531,8 +558,9 @@ function AddressInput({
       <Text style={styles.inputLabel}>{label}</Text>
       <TextInput
         {...inputProps}
+        accessibilityLabel={label.toLowerCase()}
         style={styles.textInput}
-        placeholderTextColor="#9A9A9A"
+        placeholderTextColor="#9CA3AF"
         autoCorrect={false}
       />
     </View>
@@ -540,97 +568,114 @@ function AddressInput({
 }
 
 const colors = {
-  black: "#111111",
-  gray: "#777777",
-  light: "#F3F3F3",
-  line: "#E6E6E6",
-  purple: "#6B5CE7",
+  black: "#0B1226",
+  gray: "#5B6478",
+  light: "#FFF1E6",
+  line: "#F3E4EC",
+  purple: "#FF2E7E",
 };
 
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FFFFFF" },
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 42 },
-  header: { height: 42, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 24 },
-  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.light, alignItems: "center", justifyContent: "center" },
+  screen: { flex: 1, backgroundColor: "transparent" },
+  content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 42 },
+  header: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20 },
+  backButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 1, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 8 },
   wordmark: { color: colors.black, fontSize: 15, fontWeight: "900", letterSpacing: 0.4 },
-  headerSpacer: { width: 38 },
-  eyebrow: { color: colors.gray, fontSize: 10, fontWeight: "800", letterSpacing: 1.5, marginBottom: 5 },
-  pageTitle: { color: colors.black, fontSize: 32, lineHeight: 37, fontWeight: "900", letterSpacing: -1, marginBottom: 19 },
-  progressRow: { height: 42, flexDirection: "row", alignItems: "flex-start", marginBottom: 21 },
-  progressStepActive: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.black, alignItems: "center", justifyContent: "center" },
-  progressStep: { width: 22, height: 22, borderRadius: 11, backgroundColor: "#E7E7E7", alignItems: "center", justifyContent: "center" },
-  progressNumberActive: { color: "#FFFFFF", fontSize: 11, fontWeight: "800" },
-  progressNumber: { color: colors.gray, fontSize: 11, fontWeight: "800" },
-  progressLine: { height: 1, flex: 0.35, backgroundColor: "#D5D5D5", marginHorizontal: 8, marginTop: 10 },
-  progressLabelActive: { position: "absolute", left: 0, top: 27, color: colors.black, fontSize: 9, fontWeight: "800", letterSpacing: 0.7 },
-  progressLabel: { position: "absolute", left: 56, top: 27, color: colors.gray, fontSize: 9, fontWeight: "800", letterSpacing: 0.7 },
+  headerSpacer: { width: 44 },
+  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 5 },
+  pageTitle: { color: colors.black, fontSize: 32, lineHeight: 37, fontWeight: "900", letterSpacing: -1, marginBottom: 18 },
+  pendingCard: { borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, backgroundColor: "#FFF7E8", padding: 16, marginBottom: 20, gap: 8 },
+  pendingHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  pendingTitle: { color: colors.black, fontSize: 15, fontWeight: "800" },
+  pendingText: { color: "#5B6478", fontSize: 13, lineHeight: 19 },
+  pendingActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  pendingButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 999, backgroundColor: "#FFFFFF" },
+  pendingButtonText: { color: "#C81E5B", fontSize: 13, fontWeight: "800" },
+  progressRow: { height: 46, flexDirection: "row", alignItems: "flex-start", marginBottom: 20 },
+  progressStepActive: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#FF2E7E", alignItems: "center", justifyContent: "center" },
+  progressStep: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  progressNumberActive: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
+  progressNumber: { color: colors.gray, fontSize: 12, fontWeight: "800" },
+  progressLine: { height: 2, flex: 0.35, borderRadius: 1, backgroundColor: "#F3B8CF", marginHorizontal: 8, marginTop: 12 },
+  progressLabelActive: { position: "absolute", left: 0, top: 31, color: colors.black, fontSize: 9, fontWeight: "800", letterSpacing: 0.7 },
+  progressLabel: { position: "absolute", left: 64, top: 31, color: colors.gray, fontSize: 9, fontWeight: "800", letterSpacing: 0.7 },
   sectionHeadingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
   sectionTitle: { color: colors.black, fontSize: 12, fontWeight: "900", letterSpacing: 1 },
-  addAddressText: { color: colors.black, fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
-  loadingAddress: { minHeight: 80, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
-  mutedText: { color: colors.gray, fontSize: 12, lineHeight: 18 },
-  addressList: { gap: 9, marginBottom: 24 },
-  addressCard: { borderWidth: 1, borderColor: colors.line, borderRadius: 7, padding: 13, flexDirection: "row", alignItems: "flex-start" },
-  addressCardSelected: { borderColor: colors.black, borderWidth: 1.5 },
-  addressRadio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: "#A0A0A0", alignItems: "center", justifyContent: "center", marginRight: 11, marginTop: 1 },
-  addressRadioSelected: { borderColor: colors.black },
-  addressRadioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.black },
+  addAddressTouch: { minHeight: 44, justifyContent: "center", paddingHorizontal: 6 },
+  addAddressText: { color: "#C81E5B", fontSize: 11, fontWeight: "900", letterSpacing: 0.6 },
+  loadingAddress: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 92, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginBottom: 24, padding: 16 },
+  mutedText: { color: colors.gray, fontSize: 13, lineHeight: 19 },
+  addressList: { gap: 10, marginBottom: 24 },
+  addressCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, borderWidth: 1.5, borderColor: "#FFFFFF", padding: 16, flexDirection: "row", alignItems: "flex-start" },
+  addressCardSelected: { borderColor: "#FF2E7E", backgroundColor: "#FFF7FA" },
+  addressRadio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: "#C9CEDA", alignItems: "center", justifyContent: "center", marginRight: 11, marginTop: 1 },
+  addressRadioSelected: { borderColor: "#FF2E7E" },
+  addressRadioDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#FF2E7E" },
   addressCopy: { flex: 1 },
-  addressNameRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 5 },
-  addressName: { color: colors.black, fontSize: 14, fontWeight: "800" },
-  addressType: { color: colors.gray, backgroundColor: colors.light, fontSize: 9, fontWeight: "800", paddingHorizontal: 6, paddingVertical: 3, letterSpacing: 0.5 },
-  addressLine: { color: "#4B4B4B", fontSize: 12, lineHeight: 18 },
-  addressPhone: { color: colors.black, fontSize: 12, fontWeight: "600", marginTop: 5 },
-  noAddressCard: { minHeight: 86, borderWidth: 1, borderColor: colors.line, borderRadius: 7, padding: 13, flexDirection: "row", alignItems: "center", gap: 11, marginBottom: 24 },
+  addressNameRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 5, flexWrap: "wrap" },
+  addressName: { color: colors.black, fontSize: 15, fontWeight: "800" },
+  addressTypeChip: { backgroundColor: "#FFF1E6", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+  addressType: { color: "#9A4A00", fontSize: 9, fontWeight: "800", letterSpacing: 0.5 },
+  addressLine: { color: "#3D465E", fontSize: 13, lineHeight: 19 },
+  addressPhone: { color: colors.black, fontSize: 13, fontWeight: "600", marginTop: 5 },
+  noAddressCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 92, padding: 16, flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 24 },
+  noAddressIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center" },
   noAddressCopy: { flex: 1 },
   noAddressTitle: { color: colors.black, fontSize: 11, fontWeight: "900", letterSpacing: 0.5, marginBottom: 4 },
-  addAddressButton: { backgroundColor: colors.black, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 4 },
-  addAddressButtonText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 0.5 },
-  itemCount: { color: colors.gray, fontSize: 10, fontWeight: "800", letterSpacing: 0.6 },
-  summaryCard: { borderWidth: 1, borderColor: colors.line, borderRadius: 7, paddingHorizontal: 13, paddingTop: 2, marginBottom: 24 },
-  itemRow: { minHeight: 67, flexDirection: "row", alignItems: "center" },
-  itemDivider: { borderTopWidth: 1, borderTopColor: colors.line },
-  itemThumb: { width: 46, height: 46, backgroundColor: colors.light, alignItems: "center", justifyContent: "center", marginRight: 11 },
+  addAddressButton: { borderRadius: 999, overflow: "hidden" },
+  addAddressButtonInner: { minHeight: 44, minWidth: 64, alignItems: "center", justifyContent: "center", paddingHorizontal: 16, borderRadius: 999 },
+  addAddressButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", letterSpacing: 0.5 },
+  itemCount: { color: "#9A4A00", backgroundColor: "#FFF1E6", borderRadius: 999, overflow: "hidden", paddingHorizontal: 10, paddingVertical: 5, fontSize: 10, fontWeight: "800", letterSpacing: 0.6 },
+  summaryCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, paddingHorizontal: 16, paddingTop: 4, marginBottom: 24 },
+  emptyItems: { alignItems: "center", gap: 6, paddingVertical: 24 },
+  emptyItemsTitle: { color: colors.black, fontSize: 15, fontWeight: "800" },
+  itemRow: { minHeight: 70, flexDirection: "row", alignItems: "center", paddingVertical: 8 },
+  itemDivider: { borderTopWidth: 1, borderTopColor: "#F3E4EC" },
+  itemThumb: { width: 48, height: 48, borderRadius: 14, backgroundColor: "#FFF1E6", alignItems: "center", justifyContent: "center", marginRight: 12 },
   itemInfo: { flex: 1 },
-  itemName: { color: colors.black, fontSize: 13, fontWeight: "700" },
+  itemName: { color: colors.black, fontSize: 14, fontWeight: "700" },
   itemMeta: { color: colors.gray, fontSize: 10, fontWeight: "700", letterSpacing: 0.4, marginTop: 5 },
-  itemPrice: { color: colors.black, fontSize: 13, fontWeight: "800", marginLeft: 8 },
+  itemPrice: { color: colors.black, fontSize: 14, fontWeight: "800" },
   itemPriceGroup: { alignItems: "flex-end", marginLeft: 8 },
-  itemOriginalPrice: { color: colors.gray, fontSize: 10, textDecorationLine: "line-through", marginTop: 2 },
-  totalRow: { minHeight: 67, borderTopWidth: 1, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  itemOriginalPrice: { color: colors.gray, fontSize: 11, textDecorationLine: "line-through", marginTop: 2 },
+  totalRow: { minHeight: 68, borderTopWidth: 1, borderTopColor: "#F3E4EC", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   totalLabel: { color: colors.black, fontSize: 12, fontWeight: "900", letterSpacing: 0.8 },
-  totalAmount: { color: colors.black, fontSize: 19, fontWeight: "900" },
-  paymentList: { marginTop: 10, marginBottom: 15, gap: 9 },
-  paymentOption: { minHeight: 62, borderWidth: 1, borderColor: colors.line, borderRadius: 7, flexDirection: "row", alignItems: "center", paddingHorizontal: 13, gap: 11 },
-  paymentOptionSelected: { borderColor: colors.black, borderWidth: 1.5 },
+  totalAmount: { color: colors.black, fontSize: 20, fontWeight: "900" },
+  paymentList: { marginTop: 10, marginBottom: 16, gap: 10 },
+  paymentOption: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 68, borderWidth: 1.5, borderColor: "#FFFFFF", flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, gap: 12 },
+  paymentOptionSelected: { borderColor: "#FF2E7E", backgroundColor: "#FFF7FA" },
+  paymentIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center" },
   paymentCopy: { flex: 1 },
-  paymentTitle: { color: colors.black, fontSize: 13, fontWeight: "700" },
-  paymentSubtitle: { color: colors.gray, fontSize: 11, marginTop: 3 },
-  paymentRadio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: "#A0A0A0", alignItems: "center", justifyContent: "center" },
-  paymentRadioSelected: { borderColor: colors.black },
-  paymentRadioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.black },
-  placeOrderButton: { minHeight: 52, backgroundColor: colors.black, borderRadius: 5, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 8 },
+  paymentTitle: { color: colors.black, fontSize: 14, fontWeight: "700" },
+  paymentSubtitle: { color: colors.gray, fontSize: 12, marginTop: 3 },
+  paymentRadio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: "#C9CEDA", alignItems: "center", justifyContent: "center" },
+  paymentRadioSelected: { borderColor: "#FF2E7E" },
+  paymentRadioDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: "#FF2E7E" },
+  placeOrderButton: { borderRadius: 999, overflow: "hidden", marginTop: 8 },
+  placeOrderInner: { minHeight: 56, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 24 },
   buttonDisabled: { opacity: 0.55 },
-  placeOrderText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900", letterSpacing: 1 },
-  addressRequiredText: { color: colors.gray, fontSize: 11, textAlign: "center", marginTop: 8 },
-  securityNote: { color: colors.gray, fontSize: 9, fontWeight: "800", textAlign: "center", letterSpacing: 0.8, marginTop: 16 },
-  modalOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
-  addressModal: { maxHeight: "92%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24 },
-  modalHandle: { width: 38, height: 4, backgroundColor: "#D6D6D6", borderRadius: 2, alignSelf: "center", marginBottom: 15 },
+  placeOrderText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 1 },
+  addressRequiredText: { color: "#C81E5B", fontSize: 12, fontWeight: "600", textAlign: "center", marginTop: 10 },
+  securityNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 16 },
+  securityNoteText: { color: colors.gray, fontSize: 10, fontWeight: "800", letterSpacing: 0.8 },
+  modalOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(11,18,38,0.45)" },
+  addressModal: { maxHeight: "92%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24 },
+  modalHandle: { width: 42, height: 4, backgroundColor: "#E7D9E4", borderRadius: 2, alignSelf: "center", marginBottom: 15 },
   modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 17 },
   modalTitle: { color: colors.black, fontSize: 22, fontWeight: "900", letterSpacing: -0.5 },
-  closeButton: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.light, alignItems: "center", justifyContent: "center" },
-  inputLabel: { color: colors.black, fontSize: 9, fontWeight: "900", letterSpacing: 0.8, marginBottom: 6 },
+  closeButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFF1E6", alignItems: "center", justifyContent: "center" },
+  inputLabel: { color: colors.black, fontSize: 10, fontWeight: "900", letterSpacing: 0.8, marginBottom: 7 },
   addressTypeRow: { flexDirection: "row", gap: 9, marginBottom: 16 },
-  addressTypeButton: { minWidth: 90, borderWidth: 1, borderColor: colors.line, borderRadius: 4, alignItems: "center", paddingVertical: 10 },
+  addressTypeButton: { minWidth: 96, minHeight: 44, justifyContent: "center", borderWidth: 1, borderColor: "#E7D9E4", borderRadius: 999, alignItems: "center", paddingHorizontal: 16, backgroundColor: "#FFF7FA" },
   addressTypeButtonActive: { backgroundColor: colors.black, borderColor: colors.black },
-  addressTypeButtonText: { color: colors.black, fontSize: 10, fontWeight: "800", letterSpacing: 0.7 },
+  addressTypeButtonText: { color: colors.black, fontSize: 11, fontWeight: "800", letterSpacing: 0.7 },
   addressTypeButtonTextActive: { color: "#FFFFFF" },
   inputGroup: { marginBottom: 13 },
-  textInput: { minHeight: 43, borderWidth: 1, borderColor: "#DCDCDC", borderRadius: 5, paddingHorizontal: 11, color: colors.black, fontSize: 13 },
+  textInput: { minHeight: 50, borderWidth: 1, borderColor: "#E7D9E4", borderRadius: 14, paddingHorizontal: 14, color: colors.black, fontSize: 14, backgroundColor: "#FFF7FA" },
   cityRow: { flexDirection: "row", gap: 10 },
   cityInput: { flex: 1 },
-  saveAddressButton: { minHeight: 49, backgroundColor: colors.black, borderRadius: 5, alignItems: "center", justifyContent: "center", marginTop: 8 },
-  saveAddressText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", letterSpacing: 0.7 },
+  saveAddressButton: { borderRadius: 999, overflow: "hidden", marginTop: 8 },
+  saveAddressInner: { minHeight: 54, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  saveAddressText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900", letterSpacing: 0.7 },
 });
-

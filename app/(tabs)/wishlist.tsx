@@ -15,6 +15,9 @@ import { AuthContext } from "../../src/context/AuthContext";
 import ProductCard from "../../src/components/ProductCard";
 import { WishlistContext } from "../../src/context/WishlistContext";
 import { watchAvailableProducts } from "../../src/services/productService";
+import GradientBackground from "../../src/components/GradientBackground";
+import { LinearGradient } from "expo-linear-gradient";
+import { ActivityIndicator } from "react-native";
 
 export default function Wishlist() {
   const { user, accountType, loading: authLoading } = useContext(AuthContext);
@@ -45,6 +48,7 @@ export default function Wishlist() {
       : [];
 
   return (
+    <GradientBackground>
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
@@ -94,22 +98,36 @@ export default function Wishlist() {
         renderItem={({ item }) => <ProductCard item={item} />}
         ListEmptyComponent={
           failed || offline ? (
-            <TouchableOpacity
-              onPress={() => {
-                if (failed) retry();
-                again((n) => n + 1);
-              }}
-            >
-              <Text>Wishlist unavailable · Tap to retry</Text>
-            </TouchableOpacity>
+            <View style={styles.stateCard}>
+              <Ionicons name="cloud-offline-outline" size={30} color="#FF2E7E" />
+              <Text style={styles.emptyTitle}>WISHLIST UNAVAILABLE</Text>
+              <Text style={styles.emptyText}>Check your connection and try again.</Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.retryButton}
+                onPress={() => {
+                  if (failed) retry();
+                  again((n) => n + 1);
+                }}
+              >
+                <Text style={styles.retryButtonText}>Tap to retry</Text>
+              </TouchableOpacity>
+            </View>
           ) : !ready || !catalog ? (
-            <Text>Loading wishlist…</Text>
+            <View style={styles.stateCard}>
+              <ActivityIndicator size="large" color="#FF2E7E" />
+              <Text style={styles.emptyText}>Loading wishlist…</Text>
+            </View>
           ) : wishlistItems.length ? (
-            <Text>Saved products are currently unavailable.</Text>
+            <View style={styles.stateCard}>
+              <Ionicons name="shirt-outline" size={30} color="#FF2E7E" />
+              <Text style={styles.emptyTitle}>CURRENTLY UNAVAILABLE</Text>
+              <Text style={styles.emptyText}>Saved products are currently unavailable.</Text>
+            </View>
           ) : (
             <View style={styles.emptyState}>
               <View style={styles.emptyIcon}>
-                <Ionicons name="heart-outline" size={27} color={colors.black} />
+                <Ionicons name="heart-outline" size={27} color="#FF2E7E" />
               </View>
               <Text style={styles.emptyTitle}>NOTHING SAVED YET</Text>
               <Text style={styles.emptyText}>
@@ -120,32 +138,33 @@ export default function Wishlist() {
                 accessibilityRole="button"
                 style={styles.shopButton}
                 onPress={() => router.push("/home")}
-                activeOpacity={0.8}
+                activeOpacity={0.85}
               >
-                <Text style={styles.shopButtonText}>
-                  EXPLORE THE COLLECTION
-                </Text>
-                <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+                <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.shopButtonInner}>
+                  <Text style={styles.shopButtonText}>EXPLORE THE COLLECTION</Text>
+                  <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+                </LinearGradient>
               </TouchableOpacity>
             </View>
           )
         }
       />
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const colors = {
-  black: "#111111",
-  gray: "#777777",
-  light: "#F2F2F2",
+  black: "#0B1226",
+  gray: "#5B6478",
+  light: "#FFE3EE",
   line: "#E6E6E6",
 };
 
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "transparent",
     paddingHorizontal: 18,
     paddingTop: 12,
   },
@@ -162,10 +181,15 @@ const styles = StyleSheet.create({
     letterSpacing: -0.6,
   },
   notificationButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.light,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#FFFFFF",
+    elevation: 2,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -192,7 +216,7 @@ const styles = StyleSheet.create({
     minWidth: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: colors.black,
+    backgroundColor: "#FF2E7E",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 8,
@@ -212,9 +236,35 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 16,
-    paddingBottom: 35,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 36,
+    marginBottom: 110,
+    elevation: 2,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
   },
+  stateCard: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 36,
+    marginBottom: 110,
+    elevation: 2,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+  },
+  retryButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 20, borderRadius: 999, backgroundColor: "#0B1226", marginTop: 8 },
+  retryButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   emptyIcon: {
     width: 62,
     height: 62,
@@ -239,15 +289,18 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   shopButton: {
-    minHeight: 48,
-    backgroundColor: colors.black,
-    borderRadius: 5,
-    paddingHorizontal: 17,
+    borderRadius: 999,
+    overflow: "hidden",
+    marginTop: 21,
+  },
+  shopButtonInner: {
+    minHeight: 52,
+    paddingHorizontal: 22,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
-    marginTop: 21,
+    borderRadius: 999,
   },
   shopButtonText: {
     color: "#FFFFFF",

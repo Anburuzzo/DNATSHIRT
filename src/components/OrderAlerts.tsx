@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, Platform, Pressable, Text } from "react-native";
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import Constants from "expo-constants";
 import { market } from "../services/market";
 
@@ -62,10 +63,16 @@ export function OrderAlerts() {
     <Pressable
       disabled={busy}
       accessibilityRole="button"
+      accessibilityLabel={enabled ? "Turn off order alerts" : "Turn on order alerts"}
+      accessibilityState={{ disabled: busy, selected: enabled }}
       onPress={() => check(true)}
-      style={{ paddingVertical: 14 }}
+      style={styles.card}
     >
-      <Text style={{ fontWeight: "700" }}>
+      <View style={styles.iconWrap}>
+        <Ionicons name={enabled ? "notifications" : "notifications-outline"} size={20} color="#FF2E7E" />
+      </View>
+      <View style={styles.copy}>
+      <Text style={styles.title}>
         {busy
           ? "Checking alerts…"
           : unknown
@@ -74,10 +81,42 @@ export function OrderAlerts() {
               ? "Turn off order alerts"
               : "Turn on order alerts"}
       </Text>
-      <Text style={{ fontSize: 12, color: "#555" }}>
+      <Text style={styles.hint}>
         Device alerts stay on until disabled. Turn off before sharing this
         device.
       </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color="#8A93A6" />
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  card: {
+    minHeight: 64,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: 14,
+    elevation: 2,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+  },
+  iconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#FFE3EE",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  copy: { flex: 1, gap: 3 },
+  title: { color: "#0B1226", fontWeight: "800", fontSize: 14 },
+  hint: { fontSize: 12, lineHeight: 17, color: "#5B6478" },
+});

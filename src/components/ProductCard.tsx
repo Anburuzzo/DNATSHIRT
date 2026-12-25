@@ -23,6 +23,7 @@ import Animated, {
 
 import * as Haptics from "expo-haptics";
 
+import { LinearGradient } from "expo-linear-gradient";
 import { WishlistContext } from "../context/WishlistContext";
 import { logger } from "../utils/logger";
 
@@ -117,6 +118,10 @@ export default function ProductCard({ item }: any) {
     <TouchableOpacity
       style={styles.card}
       activeOpacity={0.95}
+      accessibilityRole="button"
+      accessibilityLabel={item.name}
+      accessibilityRole="button"
+      accessibilityLabel={item.name}
       onPress={() =>
         router.push({
           pathname: "/product/[id]",
@@ -134,6 +139,9 @@ export default function ProductCard({ item }: any) {
       <TouchableOpacity
         activeOpacity={1}
         style={styles.heart}
+        accessibilityRole="button"
+        accessibilityLabel={isFavorite ? "Remove from wishlist" : "Add to wishlist"}
+        accessibilityState={{ selected: isFavorite }}
         onPress={handleWishlist}
       >
         <View style={styles.heartAnimationContainer}>
@@ -141,25 +149,25 @@ export default function ProductCard({ item }: any) {
           <Animated.View
             style={[styles.burst, burstTopStyle]}
           >
-            <Ionicons name="heart" size={10} color="#111111" />
+            <Ionicons name="heart" size={10} color="#FF2E7E" />
           </Animated.View>
 
           <Animated.View
             style={[styles.burst, burstLeftStyle]}
           >
-            <Ionicons name="heart" size={9} color="#555555" />
+            <Ionicons name="heart" size={9} color="#FF8A00" />
           </Animated.View>
 
           <Animated.View
             style={[styles.burst, burstRightStyle]}
           >
-            <Ionicons name="heart" size={9} color="#777777" />
+            <Ionicons name="heart" size={9} color="#FF2E7E" />
           </Animated.View>
 
           <Animated.View
             style={[styles.burst, burstBottomStyle]}
           >
-            <Ionicons name="heart" size={8} color="#999999" />
+            <Ionicons name="heart" size={8} color="#FFB25E" />
           </Animated.View>
 
           {/* MAIN HEART */}
@@ -167,11 +175,17 @@ export default function ProductCard({ item }: any) {
             <Ionicons
               name={isFavorite ? "heart" : "heart-outline"}
               size={21}
-              color={isFavorite ? "#E11D48" : "#111111"}
+              color={isFavorite ? "#FF2E7E" : "#0B1226"}
             />
           </Animated.View>
         </View>
       </TouchableOpacity>
+
+      {Number(item.originalPrice) > Number(item.price) && Number(item.originalPrice) > 0 && (
+        <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.discountChip}>
+          <Text style={styles.discountText}>{Math.round((1 - Number(item.price) / Number(item.originalPrice)) * 100)}% OFF</Text>
+        </LinearGradient>
+      )}
 
       {/* PRODUCT IMAGE */}
       <Image
@@ -203,7 +217,7 @@ export default function ProductCard({ item }: any) {
           <Ionicons
             name="arrow-forward"
             size={18}
-            color="#111111"
+            color="#FF2E7E"
           />
         </View>
       </View>
@@ -214,23 +228,42 @@ export default function ProductCard({ item }: any) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 5,
+    borderRadius: 18,
     marginBottom: 16,
-    overflow: "hidden",
     width: "48%",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#E5E5E5",
+    elevation: 3,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
   },
+  discountChip: {
+    position: "absolute",
+    top: 10,
+    left: 10,
+    zIndex: 10,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  discountText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 0.4 },
 
   heart: {
     position: "absolute",
-    top: 9,
-    right: 9,
+    top: 8,
+    right: 8,
     zIndex: 10,
     backgroundColor: "#FFFFFF",
-    padding: 7,
-    borderRadius: 20,
-    elevation: 1,
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 22,
+    elevation: 2,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
   },
 
   heartAnimationContainer: {
@@ -248,22 +281,24 @@ const styles = StyleSheet.create({
   image: {
     width: "100%",
     height: 190,
-    backgroundColor: "#F3F3F3",
+    backgroundColor: "#FFF1E6",
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
   },
 
   content: {
-    padding: 10,
+    padding: 12,
   },
 
   name: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#111111",
+    color: "#0B1226",
   },
 
   category: {
     fontSize: 12,
-    color: "#737373",
+    color: "#5B6478",
     marginTop: 4,
   },
 
@@ -277,8 +312,8 @@ const styles = StyleSheet.create({
   price: {
     fontSize: 16,
     fontWeight: "900",
-    color: "#111111",
+    color: "#0B1226",
   },
   priceGroup: { flexDirection: "row", alignItems: "center", gap: 7 },
-  originalPrice: { fontSize: 12, color: "#737373", textDecorationLine: "line-through" },
+  originalPrice: { fontSize: 12, color: "#8A93A6", textDecorationLine: "line-through" },
 });

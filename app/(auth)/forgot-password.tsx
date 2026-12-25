@@ -4,6 +4,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,12 +14,16 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
 
 import { requestPasswordReset } from "../../src/services/authService";
+import GradientBackground from "../../src/components/GradientBackground";
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
+  const [focused, setFocused] = useState(false);
 
   const handleReset = async () => {
     if (!email.trim()) {
@@ -39,49 +44,99 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
+    <GradientBackground>
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <View style={styles.content}>
-          <Text style={styles.wordmark}>DNA TSHIRT</Text>
+        <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View accessibilityLabel="DNA TSHIRT" style={styles.logoWrap}>
+            <Svg width={104} height={42} viewBox="0 0 118 46">
+              <Defs>
+                <SvgLinearGradient id="dnaAForgot" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor="#FF8A00" />
+                  <Stop offset="1" stopColor="#FF2E7E" />
+                </SvgLinearGradient>
+              </Defs>
+              <SvgText x="0" y="38" fontSize="44" fontWeight="900" fill="#0B1226">
+                DN<TSpan fill="url(#dnaAForgot)">A</TSpan>
+              </SvgText>
+            </Svg>
+            <Text style={styles.logoSub}>T S H I R T</Text>
+          </View>
+
+          <View style={styles.card}>
           <Text style={styles.eyebrow}>ACCOUNT SUPPORT</Text>
-          <Text style={styles.title}>RESET YOUR PASSWORD</Text>
+          <Text style={styles.title}>Reset your password</Text>
           <Text style={styles.description}>Enter your account email and we’ll send a link to reset your password.</Text>
-          <Text style={styles.label}>EMAIL ADDRESS</Text>
+          <Text style={styles.label}>Email address</Text>
           <TextInput
+            accessibilityLabel="Email address"
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
+            returnKeyType="go"
+            onSubmitEditing={() => void handleReset()}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             placeholder="you@example.com"
-            placeholderTextColor="#999999"
+            placeholderTextColor="#9AA1B5"
             value={email}
             onChangeText={setEmail}
-            style={styles.input}
+            style={[styles.input, focused && styles.inputFocused]}
           />
-          <TouchableOpacity style={styles.primaryButton} onPress={handleReset} disabled={sending}>
-            {sending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>SEND RESET LINK</Text>}
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Send reset link"
+            accessibilityState={{ disabled: sending, busy: sending }}
+            style={[styles.primaryButton, sending && styles.buttonDisabled]}
+            onPress={handleReset}
+            disabled={sending}
+            activeOpacity={0.85}
+          >
+            <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryGradient}>
+              {sending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>SEND RESET LINK</Text>}
+            </LinearGradient>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <Text style={styles.backButtonText}>BACK TO SIGN IN</Text>
+          </View>
+
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Back to sign in"
+            style={styles.backButton}
+            onPress={() => router.back()}
+          >
+            <Text style={styles.backButtonText}>Back to sign in</Text>
           </TouchableOpacity>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FFFFFF" },
+  screen: { flex: 1, backgroundColor: "transparent" },
   flex: { flex: 1 },
-  content: { flex: 1, justifyContent: "center", padding: 24 },
-  wordmark: { color: "#111111", fontSize: 17, fontWeight: "900", letterSpacing: 0.4, marginBottom: 58 },
-  eyebrow: { color: "#737373", fontSize: 10, fontWeight: "800", letterSpacing: 1.5, marginBottom: 7 },
-  title: { color: "#111111", fontSize: 29, lineHeight: 34, fontWeight: "900", letterSpacing: -0.7 },
-  description: { color: "#737373", fontSize: 14, lineHeight: 21, marginTop: 10, marginBottom: 28 },
-  label: { color: "#111111", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, marginBottom: 7 },
-  input: { height: 50, borderWidth: 1, borderColor: "#D8D8D8", borderRadius: 5, paddingHorizontal: 13, color: "#111111", marginBottom: 14 },
-  primaryButton: { minHeight: 51, backgroundColor: "#111111", borderRadius: 5, alignItems: "center", justifyContent: "center", marginTop: 5 },
-  primaryButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", letterSpacing: 0.8 },
-  backButton: { alignItems: "center", paddingVertical: 16 },
-  backButtonText: { color: "#111111", fontSize: 10, fontWeight: "800", letterSpacing: 0.6 },
+  content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 20, paddingTop: 24, paddingBottom: 32 },
+  logoWrap: { alignSelf: "flex-start", marginBottom: 20, marginLeft: 4 },
+  logoSub: { color: "#0B1226", fontSize: 12, fontWeight: "800", letterSpacing: 5, marginTop: -2 },
+  card: {
+    backgroundColor: "#FFFFFF", borderRadius: 20, padding: 22,
+    shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.12, shadowRadius: 24, elevation: 4,
+  },
+  eyebrow: { color: "#FF2E7E", fontSize: 11, fontWeight: "800", letterSpacing: 1.6, marginBottom: 6 },
+  title: { color: "#0B1226", fontSize: 30, lineHeight: 36, fontWeight: "900", letterSpacing: -0.6 },
+  description: { color: "#5B6478", fontSize: 14, lineHeight: 20, marginTop: 8, marginBottom: 24 },
+  label: { color: "#0B1226", fontSize: 13, fontWeight: "700", marginBottom: 8 },
+  input: {
+    minHeight: 56, borderWidth: 1.5, borderColor: "#E5E7F0", borderRadius: 14, paddingHorizontal: 16,
+    color: "#0B1226", fontSize: 15, backgroundColor: "#F8F9FC", marginBottom: 18,
+  },
+  inputFocused: { borderColor: "#FF2E7E", backgroundColor: "#FFFFFF" },
+  primaryButton: { borderRadius: 16, overflow: "hidden" },
+  primaryGradient: { minHeight: 56, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  buttonDisabled: { opacity: 0.6 },
+  primaryButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900", letterSpacing: 1 },
+  backButton: { minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 10 },
+  backButtonText: { color: "#0B1226", fontSize: 14, fontWeight: "800" },
 });

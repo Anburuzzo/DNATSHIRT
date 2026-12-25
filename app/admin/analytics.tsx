@@ -9,7 +9,12 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  Pressable,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import GradientBackground from "../../src/components/GradientBackground";
 
 import {
   getAllProducts,
@@ -212,18 +217,12 @@ setAverageOrder(
 if (loading) {
 
   return (
-
-    <View
-      style={styles.loader}
-    >
-
-      <ActivityIndicator
-        size="large"
-        color="#111827"
-      />
-
-    </View>
-
+    <GradientBackground>
+      <View style={styles.loader}>
+        <ActivityIndicator size="large" color="#FF3D8A" />
+        <Text style={styles.loaderText}>Loading analytics…</Text>
+      </View>
+    </GradientBackground>
   );
 
 }
@@ -233,15 +232,27 @@ if (loading) {
 
 
 return (
-
+<GradientBackground>
+<SafeAreaView style={{ flex: 1 }}>
+<View style={styles.header}>
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel="Back"
+    style={styles.backBtn}
+    onPress={() => (router.canGoBack() ? router.back() : router.replace("/admin"))}
+  >
+    <Ionicons name="arrow-back" size={22} color="#0B1226" />
+  </Pressable>
+  <View style={{ flex: 1 }}>
+    <Text style={styles.title}>Analytics</Text>
+    <Text style={styles.subtitle}>Sales, orders and stock at a glance</Text>
+  </View>
+</View>
 <ScrollView
 style={styles.container}
+contentContainerStyle={{ paddingBottom: 32 }}
 showsVerticalScrollIndicator={false}
 >
-
-<Text style={styles.title}>
-📈 Analytics
-</Text>
 
 <View style={styles.row}>
 
@@ -359,10 +370,10 @@ Low Stock
     backgroundGradientFrom: "#FFFFFF",
     backgroundGradientTo: "#FFFFFF",
     decimalPlaces: 0,
-    color: (opacity = 1) => `rgba(17,17,17,${opacity})`,
-    labelColor: (opacity = 1) => `rgba(17,24,39,${opacity})`,
+    color: (opacity = 1) => `rgba(255,61,138,${opacity})`,
+    labelColor: (opacity = 1) => `rgba(11,18,38,${opacity})`,
     propsForBackgroundLines: {
-      stroke: "#E5E7EB",
+      stroke: "#F1E4EC",
     },
   }}
   style={{
@@ -459,7 +470,10 @@ Low Stock
     ⚠️ Low Stock Products
   </Text>
 
-  {products
+  {products.filter((item: any) => Number(item.stock) <= 10).length === 0 ? (
+    <Text style={styles.emptyText}>No low-stock products.</Text>
+  ) : (
+    products
     .filter((item: any) => Number(item.stock) <= 10)
     .map((item: any) => (
       <View
@@ -474,22 +488,21 @@ Low Stock
           Stock : {item.stock}
         </Text>
       </View>
-    ))}
+    ))
+  )}
 </View>
 
-
-
-
 </ScrollView>
-
+</SafeAreaView>
+</GradientBackground>
 );
 }
 const styles = StyleSheet.create({
 
 container:{
 flex:1,
-  backgroundColor:"#FFFFFF",
-padding:18,
+  paddingHorizontal:16,
+paddingTop:4,
 },
 
 loader:{
@@ -499,11 +512,14 @@ alignItems:"center",
 },
 
 title:{
-fontSize:30,
-fontWeight:"bold",
-marginBottom:25,
-color:"#111827",
+fontSize:22,
+fontWeight:"800",
+color:"#0B1226",
 },
+subtitle:{ fontSize:13, color:"#5B5566", marginTop:2 },
+header:{ flexDirection:"row", alignItems:"center", gap:10, paddingHorizontal:16, paddingVertical:12 },
+backBtn:{ width:44, height:44, borderRadius:22, backgroundColor:"rgba(255,255,255,0.85)", alignItems:"center", justifyContent:"center" },
+loaderText:{ color:"#5B5566", fontWeight:"600", marginTop:12 },
 
 row:{
 flexDirection:"row",
@@ -515,9 +531,13 @@ card:{
 width:"48%",
 backgroundColor:"#FFFFFF",
 padding:20,
-borderRadius:18,
+borderRadius:20,
 alignItems:"center",
-elevation:4,
+shadowColor:"#7A4A6B",
+shadowOpacity:0.12,
+shadowRadius:10,
+shadowOffset:{width:0,height:4},
+elevation:3,
 },
 
 icon:{
@@ -528,13 +548,13 @@ value:{
 fontSize:28,
 fontWeight:"bold",
 marginTop:10,
-color:"#111827",
+color:"#0B1226",
 },
 
 label:{
 marginTop:5,
 fontSize:15,
-color:"#6B7280",
+color:"#5B5566",
 },
 
 cardLarge: {
@@ -547,7 +567,7 @@ cardLarge: {
 
 
 chartText: {
-  color: "#6B7280",
+  color: "#5B5566",
   fontSize: 16,
 },
 
@@ -569,11 +589,11 @@ chartHeader: {
 sectionTitle: {
   fontSize: 20,
   fontWeight: "700",
-  color: "#111827",
+  color: "#0B1226",
 },
 
 chartPeriod: {
-  color: "#6B7280",
+  color: "#5B5566",
   fontWeight: "600",
 },
 
@@ -584,12 +604,12 @@ chartPlaceholder: {
 chartValue: {
   fontSize: 32,
   fontWeight: "bold",
-  color: "#111827",
+  color: "#0B1226",
 },
 
 chartSubText: {
   marginTop: 6,
-  color: "#6B7280",
+  color: "#5B5566",
   marginBottom: 25,
 },
 
@@ -603,13 +623,13 @@ fakeChart: {
 
 bar: {
   width: 22,
-  backgroundColor: "#111111",
+  backgroundColor: "#FF3D8A",
   borderRadius: 8,
 },
 
 
 emptyText: {
-  color: "#6B7280",
+  color: "#5B5566",
   textAlign: "center",
   paddingVertical: 20,
 },
@@ -620,29 +640,35 @@ listItem: {
   alignItems: "center",
   paddingVertical: 14,
   borderBottomWidth: 1,
-  borderBottomColor: "#E5E7EB",
+  borderBottomColor: "#F3E2EC",
 },
 
 listTitle: {
   fontSize: 16,
   fontWeight: "600",
-  color: "#111827",
+  color: "#0B1226",
 },
 
 listSubtitle: {
-  color: "#6B7280",
+  color: "#5B5566",
   marginTop: 4,
 },
 
 amount: {
   fontWeight: "700",
   fontSize: 16,
-  color: "#111827",
+  color: "#0B1226",
 },
 
 status: {
-  marginTop: 4,
-  color: "#111111",
-  fontSize: 13,
+  marginTop: 6,
+  color: "#8A2A52",
+  backgroundColor: "#FFE4F0",
+  fontSize: 12,
+  fontWeight: "800",
+  paddingHorizontal: 10,
+  paddingVertical: 4,
+  borderRadius: 999,
+  overflow: "hidden",
 },
 });
