@@ -32,7 +32,8 @@ import { CartContext } from "../../src/context/CartContext";
 import {watchSize} from "../../src/components/Restock"; import {Discover} from "../../src/components/Discover";
 import { watchStoreProduct } from "../../src/services/productService";
 
-import { Product, PRODUCT_SIZES, ProductSize } from "../../src/types/Product";
+import { Product, PRODUCT_SIZES, isShoeCategory, sizesForCategory, ProductSize } from "../../src/types/Product";
+import { SHOE_SIZE_CHART, STANDARD_CHEST_INCHES } from "../../src/utils/sizeGuide";
 import { logger } from "../../src/utils/logger";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
@@ -85,7 +86,7 @@ export default function ProductDetails() {
         return;
       }
       setStockState(data ? "live" : "unavailable");
-      const suggested = firstLiveSnapshot && preferredSize && PRODUCT_SIZES.includes(preferredSize) ? preferredSize : null;
+      const suggested = firstLiveSnapshot && preferredSize && sizesForCategory(data?.category).includes(preferredSize) ? preferredSize : null;
       firstLiveSnapshot = false;
       setSelectedSize((previous) => {
         const size = previous ?? suggested;
@@ -154,7 +155,7 @@ export default function ProductDetails() {
     const count = Number(product.stockBySize?.[size]);
     return stockState === "live" && Number.isSafeInteger(count) && count > 0 ? count : 0;
   };
-  const hasAvailableSize = PRODUCT_SIZES.some((size) => availableStock(size) > 0);
+  const hasAvailableSize = sizesForCategory(product.category).some((size) => availableStock(size) > 0);
   const selectedStock = selectedSize ? availableStock(selectedSize) : 0;
   const chestMeasurements = PRODUCT_SIZES.flatMap((size) => {
     const inches = Number(product.chestBySizeInches?.[size]);
@@ -369,7 +370,7 @@ export default function ProductDetails() {
         {stockState !== "checking" && !hasAvailableSize && <Text accessibilityLiveRegion="polite" style={styles.stockNotice}>No sizes available right now.</Text>}
 
         <View style={styles.sizeContainer}>
-          {PRODUCT_SIZES.map((size) => {
+          {sizesForCategory(product.category).map((size) => {
             const stock = availableStock(size);
             const isSelected = selectedSize === size;
             const isOutOfStock = stock <= 0;
@@ -436,6 +437,27 @@ export default function ProductDetails() {
               </TouchableOpacity>
             </View>
             <ScrollView bounces={false}>
+              {isShoeCategory(product.category) ? (
+                <>
+                  <Text style={styles.guideBody}>Measure your foot from heel to longest toe in the evening, then match the length below. Between sizes? Pick the larger size.</Text>
+                  <View style={styles.guideTable}>
+                    <View style={styles.guideRow}>
+                      <Text style={styles.guideLabel}>UK</Text>
+                      <Text style={styles.guideLabel}>US</Text>
+                      <Text style={styles.guideLabel}>EU</Text>
+                      <Text style={styles.guideLabel}>Foot (cm)</Text>
+                    </View>
+                    {SHOE_SIZE_CHART.map((row) => (
+                      <View key={row.uk} style={styles.guideRow}>
+                        <Text style={styles.guideLabel}>{row.uk}</Text>
+                        <Text style={styles.guideBody}>{row.us}</Text>
+                        <Text style={styles.guideBody}>{row.eu}</Text>
+                        <Text style={styles.guideBody}>{row.cm}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </>
+              ) : (<>
               <Text style={styles.guideBody}>Lay a T-shirt that fits you flat. Measure across the chest from armpit to armpit, then double that width. Compare it with the garment chest below.</Text>
               {chestMeasurements.length ? (
                 <View style={styles.guideTable}>
@@ -450,7 +472,20 @@ export default function ProductDetails() {
                     </View>
                   ))}
                 </View>
-              ) : <Text style={styles.guideBody}>Measurements for this product haven’t been added yet.</Text>}
+              ) : (
+                <View style={styles.guideTable}>
+                  <View style={styles.guideRow}>
+                    <Text style={styles.guideLabel}>Size</Text>
+                    <Text style={styles.guideLabel}>Standard garment chest (in)</Text>
+                  </View>
+                  {STANDARD_CHEST_INCHES.map(({ size, garment }) => (
+                    <View key={size} style={styles.guideRow}>
+                      <Text style={styles.guideLabel}>{size}</Text>
+                      <Text style={styles.guideBody}>{garment}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}</>)}
             </ScrollView>
           </View>
         </View>

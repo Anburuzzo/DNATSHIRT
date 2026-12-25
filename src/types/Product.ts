@@ -1,4 +1,5 @@
 
+/** Clothing sizes (existing behaviour). */
 export const PRODUCT_SIZES = [
   "XS",
   "S",
@@ -9,9 +10,32 @@ export const PRODUCT_SIZES = [
   "XXXL",
 ] as const;
 
-export type ProductSize = (typeof PRODUCT_SIZES)[number];
+/** Shoe sizes, used when the category is Shoes/footwear. */
+export const SHOE_SIZES = [
+  "UK 6",
+  "UK 7",
+  "UK 8",
+  "UK 9",
+  "UK 10",
+  "UK 11",
+] as const;
 
-export type StockBySize = Record<ProductSize, number>;
+export const ALL_PRODUCT_SIZES = [...PRODUCT_SIZES, ...SHOE_SIZES] as const;
+
+export type ClothingSize = (typeof PRODUCT_SIZES)[number];
+export type ShoeSize = (typeof SHOE_SIZES)[number];
+export type ProductSize = (typeof ALL_PRODUCT_SIZES)[number];
+
+export type StockBySize = Partial<Record<ProductSize, number>>;
+
+export const isShoeCategory = (category?: string | null) =>
+  /shoe|footwear|sneaker/i.test(category || "");
+
+/** Sizes to show for a category: shoe sizes for Shoes, clothing otherwise. */
+export const sizesForCategory = (
+  category?: string | null,
+): readonly ProductSize[] =>
+  isShoeCategory(category) ? SHOE_SIZES : PRODUCT_SIZES;
 
 export interface Product {
   id: string;
@@ -39,7 +63,7 @@ export interface Product {
 
   // New size-wise stock
   stockBySize?: StockBySize;
-  chestBySizeInches?: Partial<Record<ProductSize, number>>;
+  chestBySizeInches?: Partial<Record<ClothingSize, number>>;
 
   status: "Active" | "Out of Stock" | "Pending" | "Rejected" | "Changes requested";
   reviewState?: "Pending" | "Approved" | "Rejected" | "Changes requested";

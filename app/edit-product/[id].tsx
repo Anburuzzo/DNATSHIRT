@@ -20,7 +20,7 @@ import {
   updateProduct,
 } from "../../src/services/productService";
 
-import { PRODUCT_SIZES, ProductSize } from "../../src/types/Product";
+import { ALL_PRODUCT_SIZES, isShoeCategory, sizesForCategory, ProductSize } from "../../src/types/Product";
 import { logger } from "../../src/utils/logger";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -53,15 +53,9 @@ export default function EditProduct() {
   const [images, setImages] = useState<string[]>([]);
 
   const [chest,setChest]=useState<Record<string,string>>({});
- const [stockBySize, setStockBySize] = useState<Record<ProductSize, string>>({
-    XS: "0",
-    S: "0",
-    M: "0",
-    L: "0",
-    XL: "0",
-    XXL: "0",
-    XXXL: "0",
-  });
+ const [stockBySize, setStockBySize] = useState<Record<string, string>>(
+    Object.fromEntries(ALL_PRODUCT_SIZES.map((s) => [s, "0"])),
+  );
 
   const [legacyStock, setLegacyStock] = useState(0);
 
@@ -111,15 +105,11 @@ export default function EditProduct() {
       const existingSizes = product.stockBySize;
 
       if (existingSizes) {
-        setStockBySize({
-          XS: String(existingSizes.XS ?? 0),
-          S: String(existingSizes.S ?? 0),
-          M: String(existingSizes.M ?? 0),
-          L: String(existingSizes.L ?? 0),
-          XL: String(existingSizes.XL ?? 0),
-          XXL: String(existingSizes.XXL ?? 0),
-          XXXL: String(existingSizes.XXXL ?? 0),
-        });
+        setStockBySize(
+          Object.fromEntries(
+            ALL_PRODUCT_SIZES.map((s) => [s, String(existingSizes[s] ?? 0)]),
+          ),
+        );
       } else {
         setLegacyStock(Number(product.stock || 0));
       }
@@ -232,7 +222,7 @@ export default function EditProduct() {
     );
   };
 
-  const totalStock = PRODUCT_SIZES.reduce(
+  const totalStock = sizesForCategory(category).reduce(
     (total, size) => total + Number(stockBySize[size] || 0),
     0,
   );
@@ -262,15 +252,7 @@ export default function EditProduct() {
       return;
     }
 
-    const formattedStock = {
-      XS: Number(stockBySize.XS || 0),
-      S: Number(stockBySize.S || 0),
-      M: Number(stockBySize.M || 0),
-      L: Number(stockBySize.L || 0),
-      XL: Number(stockBySize.XL || 0),
-      XXL: Number(stockBySize.XXL || 0),
-      XXXL: Number(stockBySize.XXXL || 0),
-    };
+    const formattedStock = Object.fromEntries(sizesForCategory(category).map((s) => [s, Number(stockBySize[s] || 0)]));
 
     const newTotalStock = Object.values(formattedStock).reduce(
       (total, quantity) => total + quantity,
@@ -481,7 +463,7 @@ export default function EditProduct() {
             </View>
           )}
 
-          {PRODUCT_SIZES.map((size) => (
+          {sizesForCategory(category).map((size) => (
             <View key={size} style={styles.stockRow}>
               <Text style={styles.sizeLabel}>{size}</Text>
 
@@ -492,7 +474,7 @@ export default function EditProduct() {
                 onChangeText={(value) => updateSizeStock(size, value)}
                 placeholder="Quantity"
                 keyboardType="number-pad"
-                style={styles.stockInput}/><TextInput accessibilityLabel={"Chest in inches for "+size} placeholder="Chest in" placeholderTextColor="#737780" keyboardType="decimal-pad" style={styles.chestInput} value={chest[size]||""} onChangeText={v=>{if(/^\d{0,3}(\.\d{0,2})?$/.test(v))setChest({...chest,[size]:v})}}/>
+                style={styles.stockInput}/>{!isShoeCategory(category) && <TextInput accessibilityLabel={"Chest in inches for "+size} placeholder="Chest in" placeholderTextColor="#737780" keyboardType="decimal-pad" style={styles.chestInput} value={chest[size]||""} onChangeText={v=>{if(/^\d{0,3}(\.\d{0,2})?$/.test(v))setChest({...chest,[size]:v})}}/>}
             </View>
           ))}
 

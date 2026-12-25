@@ -8,7 +8,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { PRODUCT_SIZES, type Product } from "../types/Product";
+import { sizesForCategory, type Product } from "../types/Product";
 
 const tones = {
   "In stock": ["#086343", "#E4F6EC"],
@@ -23,9 +23,9 @@ function units(value: unknown) {
 
 export function inventory(item: Product) {
   const sizes = item.stockBySize;
-  const hasSizes = PRODUCT_SIZES.some((size) => sizes?.[size] != null);
+  const hasSizes = sizesForCategory(item.category).some((size) => sizes?.[size] != null);
   const total = hasSizes
-    ? PRODUCT_SIZES.reduce((n, size) => n + units(sizes?.[size]), 0)
+    ? sizesForCategory(item.category).reduce((n, size) => n + units(sizes?.[size]), 0)
     : units(item.stock);
   const status: keyof typeof tones =
     total === 0 ? "Out of stock" : total <= 10 ? "Low stock" : "In stock";
@@ -122,7 +122,7 @@ export default function AdminProductCard({
         <View style={s.details}>
           {hasSizes ? (
             <View style={s.grid}>
-              {PRODUCT_SIZES.map((size) => {
+              {sizesForCategory(item.category).map((size) => {
                 const qty = units(item.stockBySize?.[size]);
                 return (
                   <View

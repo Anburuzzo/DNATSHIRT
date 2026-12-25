@@ -3,4 +3,5 @@ export const PRODUCT_CATEGORIES = [
   "Casual",
   "Streetwear",
   "Hoodie",
+  "Shoes",
 ] as const;

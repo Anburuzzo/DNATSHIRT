@@ -19,7 +19,7 @@ import * as ImagePicker from "expo-image-picker";
 
 import { router } from "expo-router";
 import { addProduct } from "../src/services/productService";
-import { PRODUCT_SIZES, ProductSize } from "../src/types/Product";
+import { ALL_PRODUCT_SIZES, isShoeCategory, sizesForCategory, ProductSize } from "../src/types/Product";
 import { PRODUCT_CATEGORIES } from "../src/constants/productCategories";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { logger } from "../src/utils/logger";
@@ -48,15 +48,9 @@ export default function AddProduct() {
   const [saving, setSaving] = useState(false);
 
   const [chest,setChest]=useState<Record<string,string>>({});
- const [stockBySize, setStockBySize] = useState<Record<ProductSize, string>>({
-    XS: "",
-    S: "",
-    M: "",
-    L: "",
-    XL: "",
-    XXL: "",
-    XXXL: "",
-  });
+ const [stockBySize, setStockBySize] = useState<Record<string, string>>(
+    Object.fromEntries(ALL_PRODUCT_SIZES.map((s) => [s, ""])),
+  );
 
   React.useEffect(()=>{
  AsyncStorage.getItem(draftKey).then(raw=>{
@@ -205,15 +199,7 @@ export default function AddProduct() {
       return;
     }
 
-    const formattedStock = {
-      XS: Number(stockBySize.XS || 0),
-      S: Number(stockBySize.S || 0),
-      M: Number(stockBySize.M || 0),
-      L: Number(stockBySize.L || 0),
-      XL: Number(stockBySize.XL || 0),
-      XXL: Number(stockBySize.XXL || 0),
-      XXXL: Number(stockBySize.XXXL || 0),
-    };
+    const formattedStock = Object.fromEntries(sizesForCategory(category).map((s) => [s, Number(stockBySize[s] || 0)]));
 
     const totalStock = Object.values(formattedStock).reduce(
       (total, quantity) => total + quantity,
@@ -263,10 +249,7 @@ export default function AddProduct() {
   const { width, fontScale } = useWindowDimensions();
   const narrow = width / fontScale < 350 || width < 350;
   const busy = saving || uploading;
-  const total = Object.values(stockBySize).reduce(
-    (sum, n) => sum + Number(n),
-    0,
-  );
+  const total = sizesForCategory(category).reduce((sum, s) => sum + (Number(stockBySize[s]) || 0), 0);
   const actual = Number(originalPrice),
     offer = Number(price);
   const discount =
@@ -414,7 +397,7 @@ export default function AddProduct() {
               <Text style={s.badge}>Total · {total}</Text>
             </View>
             <View style={s.wrap}>
-              {PRODUCT_SIZES.map((size) => (
+              {sizesForCategory(category).map((size) => (
                 <View
                   key={size}
                   style={{ width: narrow ? "30%" : "22%", gap: 6 }}
@@ -432,7 +415,7 @@ export default function AddProduct() {
                       s.field,
                       { paddingHorizontal: 2, textAlign: "center" },
                     ]}
-                  /><TextInput accessibilityLabel={"Chest in inches for "+size} placeholder="Chest in" placeholderTextColor="#737780" keyboardType="decimal-pad" style={{borderWidth:1,borderColor:"#E8DCE6",backgroundColor:"#FFFBFD",borderRadius:12,padding:7,minHeight:48,textAlign:"center",color:"#0B1226"}} value={chest[size]||""} onChangeText={v=>{if(/^\d{0,3}(\.\d{0,2})?$/.test(v))setChest({...chest,[size]:v})}}/>
+                  />{!isShoeCategory(category) && <TextInput accessibilityLabel={"Chest in inches for "+size} placeholder="Chest in" placeholderTextColor="#737780" keyboardType="decimal-pad" style={{borderWidth:1,borderColor:"#E8DCE6",backgroundColor:"#FFFBFD",borderRadius:12,padding:7,minHeight:48,textAlign:"center",color:"#0B1226"}} value={chest[size]||""} onChangeText={v=>{if(/^\d{0,3}(\.\d{0,2})?$/.test(v))setChest({...chest,[size]:v})}}/>}
                 </View>
               ))}
             </View>

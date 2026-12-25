@@ -12,7 +12,7 @@ import { useEffect, useState, useContext } from "react";
 import { auth, db } from "../config/firebase";
 import { AuthContext } from "../context/AuthContext";
 import { isApprovedAdminEmail } from "../config/accountRoles";
-import { PRODUCT_SIZES, type Product } from "../types/Product";
+import { sizesForCategory, type Product } from "../types/Product";
 
 export const checks = [
   "All photos match the product",
@@ -66,12 +66,12 @@ export function validProduct(p: Product) {
     p.price > 0 &&
     Number.isFinite(p.price) &&
     Number(p.originalPrice) >= p.price &&
-    PRODUCT_SIZES.every(
+    sizesForCategory(p.category).every(
       (k) =>
         Number.isSafeInteger(p.stockBySize?.[k]) &&
         Number(p.stockBySize?.[k]) >= 0,
     ) &&
-    PRODUCT_SIZES.reduce((n, k) => n + Number(p.stockBySize?.[k]), 0) ===
+    sizesForCategory(p.category).reduce((n, k) => n + Number(p.stockBySize?.[k] ?? 0), 0) ===
       p.stock
   );
 }
@@ -124,8 +124,8 @@ export async function decide(
       current.ownerId !== p.ownerId ||
       current.submissionId !== p.submissionId ||
       current.stock !== p.stock ||
-      JSON.stringify(PRODUCT_SIZES.map((k) => current.stockBySize?.[k])) !==
-        JSON.stringify(PRODUCT_SIZES.map((k) => p.stockBySize?.[k]))
+      JSON.stringify(sizesForCategory(p.category).map((k) => current.stockBySize?.[k])) !==
+        JSON.stringify(sizesForCategory(p.category).map((k) => p.stockBySize?.[k]))
     )
       throw Error("Listing changed. Reopen it before reviewing.");
     tx.update(ref, {

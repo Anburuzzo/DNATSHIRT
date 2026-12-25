@@ -182,6 +182,13 @@ export default function Signup() {
           </TouchableOpacity>
           </View>
 
+          <Text style={styles.legalText}>
+            By creating an account you agree to our{" "}
+            <Text style={styles.footerLink} onPress={() => router.push("/terms")}>Terms</Text>
+            {" "}and{" "}
+            <Text style={styles.footerLink} onPress={() => router.push("/privacy")}>Privacy Policy</Text>.
+          </Text>
+
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="Already a member? Sign in"
@@ -232,6 +239,7 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.6 },
   primaryButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900", letterSpacing: 1 },
   footerButton: { minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 10 },
+  legalText: { color: "#5B6478", fontSize: 12, lineHeight: 17, textAlign: "center", marginTop: 16 },
   footerText: { color: "#3D465E", fontSize: 14 },
   footerLink: { color: "#FF2E7E", fontWeight: "900" },
 });

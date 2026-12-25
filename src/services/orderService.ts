@@ -14,7 +14,7 @@ import { auth, db } from "../config/firebase";
 
 export type OrderRecord = Record<string, any> & { id: string };
 
-const PRODUCT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"] as const;
+const PRODUCT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "UK 6", "UK 7", "UK 8", "UK 9", "UK 10", "UK 11"] as const;
 
 type ProductSize = (typeof PRODUCT_SIZES)[number];
 

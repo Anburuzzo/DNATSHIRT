@@ -1,4 +1,4 @@
-import { PRODUCT_SIZES } from "../types/Product";
+import { ALL_PRODUCT_SIZES } from "../types/Product";
 export type CartLine = {
   id: string;
   price: number;
@@ -12,7 +12,7 @@ export function groupDemand(items: CartLine[]) {
     if (
       !x.id ||
       x.id.includes("/") ||
-      !PRODUCT_SIZES.some((s) => s === x.size) ||
+      !ALL_PRODUCT_SIZES.some((s) => s === x.size) ||
       !Number.isSafeInteger(x.quantity) ||
       x.quantity < 1 ||
       !Number.isFinite(x.price) ||

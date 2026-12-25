@@ -36,4 +36,13 @@ const pdf = receipt({
 });
 assert.match(pdf, /\/Count 2 /);
 require("node:fs").writeFileSync(".test-output/receipt.pdf", pdf);
+// Shoe sizes (UK 6-11) work like clothing sizes for stock checks.
+const shoeLine = { id: "shoe", size: "UK 9", quantity: 1, price: 999 };
+assert.doesNotThrow(() =>
+  validateListing(
+    { name: "Shoe", price: 999, status: "Active", reviewState: "Approved", stockBySize: { "UK 9": 2 } },
+    groupDemand([shoeLine]).get("shoe"),
+  ),
+);
+assert.throws(() => groupDemand([{ ...shoeLine, size: "UK 12" }]));
 console.log("Inventory and PDF checks passed");

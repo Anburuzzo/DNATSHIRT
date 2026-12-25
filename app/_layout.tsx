@@ -25,7 +25,7 @@ export default function RootLayout() {
                 animation: "fade",
               }}
               screenLayout={({ route, children }) =>
-                ["index", "(tabs)", "(auth)", "product"].includes(route.name.split("/")[0])
+                ["index", "(tabs)", "(auth)", "product", "privacy", "terms", "size-guide"].includes(route.name.split("/")[0])
                   ? children : <AccessGate>{children}</AccessGate>
               }
             />
