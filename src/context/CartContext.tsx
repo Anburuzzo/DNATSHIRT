@@ -3,6 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext } from "./AuthContext";
 import React, { createContext, useState } from "react";
 import { Alert } from "react-native";
+import { logger } from "../utils/logger";
 
 export const CartContext = createContext<any>(null);
 
@@ -23,7 +24,7 @@ export default function CartProvider({ children }: any) {
  return ()=>{current=false}
  },[key])
  React.useEffect(()=>{
- if(state.persist&&key&&state.key===key)AsyncStorage.setItem(key,JSON.stringify(state.items)).catch(()=>console.warn("Cart storage unavailable"))
+ if(state.persist&&key&&state.key===key)AsyncStorage.setItem(key,JSON.stringify(state.items)).catch(()=>logger.warn("Cart storage unavailable"))
  },[state,key])
  const setCartItems=(value:React.SetStateAction<any[]>)=>{
  if(key!==state.key){Alert.alert("Loading your cart","Try again in a moment.");return}

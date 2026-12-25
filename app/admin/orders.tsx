@@ -19,6 +19,7 @@ import {
   getOrders,
   updateOrderStatus,
 } from "../../src/services/orderService";
+import { logger } from "../../src/utils/logger";
 
 type Order = {
   id: string;
@@ -101,7 +102,7 @@ export default function OrdersScreen() {
 
     } catch (error) {
 
-      console.log(error);
+      logger.error(error);
 
     } finally {
 
@@ -137,7 +138,7 @@ export default function OrdersScreen() {
 
   } catch (error) {
 
-    console.log(error);
+    logger.error(error);
 
   }
 

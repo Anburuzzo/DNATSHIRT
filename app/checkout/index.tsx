@@ -24,6 +24,7 @@ import {checkCart} from "../../src/services/reviews";
 import { placeOrderWithStock } from "../../src/services/orderService";
 import { Address, AddressType, getAddresses, saveAddress } from "../../src/services/addressService";
 import { auth } from "../../src/config/firebase";
+import { logger } from "../../src/utils/logger";
 
 type AddressDraft = Omit<Address, "id">;
 
@@ -72,7 +73,7 @@ export default function Checkout() {
         setAddresses(savedAddresses);
         if (savedAddresses.length) setSelectedAddressId(savedAddresses[0].id);
       })
-      .catch((error) => console.log("Load addresses error:", error))
+      .catch((error) => logger.error("Load addresses error:", error))
       .finally(() => {
         if (active) setLoadingAddresses(false);
       });

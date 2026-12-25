@@ -7,6 +7,7 @@ import {
 
 import { db } from "../../src/config/firebase";
 import { Settings } from "../types/Settings";
+import { logger } from "../utils/logger";
 
 const SETTINGS_DOC = "store";
 
@@ -50,7 +51,7 @@ export const getSettings = async (): Promise<Settings> => {
 
     return snapshot.data() as Settings;
   } catch (error) {
-    console.log("Get Settings Error :", error);
+    logger.error("Get Settings Error :", error);
     return defaultSettings;
   }
 };
@@ -65,7 +66,7 @@ export const saveSettings = async (
 
     return true;
   } catch (error) {
-    console.log("Save Settings Error :", error);
+    logger.error("Save Settings Error :", error);
     return false;
   }
 };
@@ -80,7 +81,7 @@ export const updateSettings = async (
 
     return true;
   } catch (error) {
-    console.log("Update Settings Error :", error);
+    logger.error("Update Settings Error :", error);
     return false;
   }
 };
@@ -93,7 +94,7 @@ export const resetSettings = async (): Promise<boolean> => {
 
     return true;
   } catch (error) {
-    console.log("Reset Settings Error :", error);
+    logger.error("Reset Settings Error :", error);
     return false;
   }
 };

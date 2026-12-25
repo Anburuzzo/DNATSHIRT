@@ -22,6 +22,7 @@ import { addProduct } from "../src/services/productService";
 import { PRODUCT_SIZES, ProductSize } from "../src/types/Product";
 import { PRODUCT_CATEGORIES } from "../src/constants/productCategories";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { logger } from "../src/utils/logger";
 
 const MAX_IMAGES = 5;
 
@@ -148,7 +149,7 @@ export default function AddProduct() {
         `${uploadedUrls.length} image(s) uploaded successfully.`,
       );
     } catch (error) {
-      console.log("Image Upload Error:", error);
+      logger.error("Image Upload Error:", error);
 
       Alert.alert(
         "Upload Failed",
@@ -249,7 +250,7 @@ export default function AddProduct() {
         },
       ]);
     } catch (error) {
-      console.log("Add Product Error:", error);
+      logger.error("Add Product Error:", error);
 
       Alert.alert("Error", "Unable to save product. Try again.");
     } finally {

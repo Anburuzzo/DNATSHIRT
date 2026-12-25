@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { ErrorBoundary } from "../src/components/ErrorBoundary";
 import { AccessGate } from "../src/components/AccessGate";
 import AuthProvider from "../src/context/AuthContext";
 import OrderUpdatesProvider from "../src/context/OrderUpdatesContext";
@@ -8,6 +9,7 @@ import WishlistProvider from "../src/context/WishlistContext";
 
 export default function RootLayout() {
   return (
+    <ErrorBoundary>
     <AuthProvider>
       <CartProvider>
 
@@ -31,5 +33,6 @@ export default function RootLayout() {
 
       </CartProvider>
     </AuthProvider>
+    </ErrorBoundary>
   );
 }

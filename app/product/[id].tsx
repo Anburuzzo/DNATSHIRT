@@ -33,6 +33,7 @@ import {watchSize} from "../../src/components/Restock"; import {Discover} from "
 import { watchStoreProduct } from "../../src/services/productService";
 
 import { Product, PRODUCT_SIZES, ProductSize } from "../../src/types/Product";
+import { logger } from "../../src/utils/logger";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const IMAGE_WIDTH = SCREEN_WIDTH - 40;
@@ -214,7 +215,7 @@ export default function ProductDetails() {
         setAdded(false);
       }, 1500);
     } catch (error) {
-      console.log("Add to cart error:", error);
+      logger.error("Add to cart error:", error);
       Alert.alert("Error", "Unable to add product to cart");
     }
   };

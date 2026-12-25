@@ -20,6 +20,7 @@ import {
   saveSettings,
   defaultSettings,
 } from "../../src/services/settingsService";
+import { logger } from "../../src/utils/logger";
 
 export default function SettingsScreen() {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
@@ -39,7 +40,7 @@ const UPLOAD_PRESET = "dnatshirt_upload";
       const data = await getSettings();
       setSettings(data);
     } catch (e) {
-      console.log(e);
+      logger.error(e);
     } finally {
       setLoading(false);
     }
@@ -73,7 +74,7 @@ if (selectedLogo) {
 
     Alert.alert("Success", "Settings saved successfully");
   } catch (error: any) {
-    console.error(error);
+    logger.error(error);
     Alert.alert("Error", error.message);
   } finally {
     setLoading(false);

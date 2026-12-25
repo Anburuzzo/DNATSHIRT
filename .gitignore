@@ -43,3 +43,6 @@ app-example
 # generated native folders
 /ios
 /android
+
+# compiled test output
+.test-output/

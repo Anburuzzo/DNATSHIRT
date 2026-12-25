@@ -21,6 +21,7 @@ import {
 } from "../../src/services/productService";
 
 import { PRODUCT_SIZES, ProductSize } from "../../src/types/Product";
+import { logger } from "../../src/utils/logger";
 
 const MAX_IMAGES = 5;
 
@@ -119,7 +120,7 @@ export default function EditProduct() {
         setLegacyStock(Number(product.stock || 0));
       }
     } catch (error) {
-      console.log("Load Product Error:", error);
+      logger.error("Load Product Error:", error);
       Alert.alert("Error", "Unable to load product");
     } finally {
       setLoading(false);
@@ -205,7 +206,7 @@ export default function EditProduct() {
 
       Alert.alert("Success", `${uploadedUrls.length} image(s) uploaded.`);
     } catch (error) {
-      console.log("Image Upload Error:", error);
+      logger.error("Image Upload Error:", error);
       Alert.alert("Upload Failed", "Please try again.");
     } finally {
       setUploading(false);
@@ -301,7 +302,7 @@ export default function EditProduct() {
         },
       ]);
     } catch (error) {
-      console.log("Update Product Error:", error);
+      logger.error("Update Product Error:", error);
       Alert.alert("Error", "Failed to update product.");
     } finally {
       setUpdating(false);
