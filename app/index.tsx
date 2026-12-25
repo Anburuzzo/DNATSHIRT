@@ -10,9 +10,11 @@ import { AuthContext } from "../src/context/AuthContext";
 // Dress-drop splash video (4s). The MP4 is uploaded separately to
 // assets/videos/dna-dress-drop-splash.mp4 (binary, via GitHub web upload).
 const SPLASH_VIDEO = require("../assets/videos/dna-dress-drop-splash.mp4");
-// Hard cap so the app can never hang on the splash, even if the video
-// stalls or fails to load.
-const SPLASH_TIMEOUT_MS = 4500;
+// Safety cap only, so the app can never hang on the splash if the video
+// stalls. The normal exit is the player's playToEnd event: the video is
+// 4s, but loading/decoding on a cold start can take a while before the
+// first frame, so a short cap from mount cut the video midway.
+const SPLASH_TIMEOUT_MS = 8000;
 // If the video errors, fall back to the logo splash for about as long as
 // the old splash showed before redirecting.
 const FALLBACK_MIN_MS = 1750;
@@ -50,6 +52,10 @@ export default function Index() {
     const endSubscription = player.addListener("playToEnd", () => setVideoDone(true));
     const statusSubscription = player.addListener("statusChange", ({ status }) => {
       if (status === "error") setVideoFailed(true);
+      // Make sure playback actually starts once the video is ready, so
+      // the full video plays instead of sitting on the first frame until
+      // the safety timeout.
+      if (status === "readyToPlay" && !player.playing) player.play();
     });
     const timeout = setTimeout(() => setVideoDone(true), SPLASH_TIMEOUT_MS);
 
