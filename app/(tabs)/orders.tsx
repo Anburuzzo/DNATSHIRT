@@ -21,6 +21,9 @@ import { getOrdersForUser } from "../../src/services/orderService";
 import { auth } from "../../src/config/firebase";
 import { router } from "expo-router";
 import { logger } from "../../src/utils/logger";
+import GradientBackground from "../../src/components/GradientBackground";
+import { LinearGradient } from "expo-linear-gradient";
+import { ActivityIndicator } from "react-native";
 
 const getLastThreeMonthsStart = () => {
   const today = new Date();
@@ -283,17 +286,19 @@ export default function Orders() {
   }, [filteredOrders]);
 
   return (
+    <GradientBackground>
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <StatusBar style="dark" />
 
       {/* HEADER */}
-      <Text style={styles.title}>My Orders 📦</Text>
+      <Text style={styles.eyebrow}>YOUR ACCOUNT</Text>
+      <Text style={styles.title}>My Orders</Text>
 
       {/* DATE FILTER BUTTON */}
       <View style={styles.filterContainer}>
-        <TouchableOpacity style={styles.dateButton} onPress={openDatePicker}>
+        <TouchableOpacity style={styles.dateButton} accessibilityRole="button" accessibilityLabel="Choose date range" onPress={openDatePicker}>
+          <Ionicons name="calendar-outline" size={16} color="#FFFFFF" />
           <Text style={styles.dateButtonText}>
-            📅{" "}
             {selectedStartDate
               ? `${selectedStartDate.toLocaleDateString("en-IN", {
                   day: "2-digit",
@@ -351,7 +356,10 @@ export default function Orders() {
 
       {/* ORDERS LIST */}
       {loading ? (
-        <Text style={styles.message}>Loading orders...</Text>
+        <View style={styles.stateCard}>
+          <ActivityIndicator size="large" color="#FF2E7E" />
+          <Text style={styles.message}>Loading orders…</Text>
+        </View>
       ) : (
         <SectionList
           sections={orderSections}
@@ -365,20 +373,32 @@ export default function Orders() {
             <Text style={styles.dateGroupTitle}>{section.title}</Text>
           )}
           ListEmptyComponent={
-            <Text style={styles.message}>
-              {selectedStartDate
-                ? "No orders found in this date range."
-                : "You haven't placed any orders yet."}
-            </Text>
+            <View style={styles.stateCard}>
+              <View style={styles.emptyIcon}>
+                <Ionicons name="cube-outline" size={27} color="#FF2E7E" />
+              </View>
+              <Text style={styles.emptyTitle}>
+                {selectedStartDate ? "No orders in this date range" : "No orders yet"}
+              </Text>
+              <Text style={styles.message}>
+                {selectedStartDate
+                  ? "Try a wider date range to see more orders."
+                  : "You haven't placed any orders yet."}
+              </Text>
+            </View>
           }
           renderItem={({ item }) => (
             <View style={styles.card}>
               <View style={styles.headerRow}>
-                <Text style={styles.orderId}>Order ID: {item.id}</Text>
+                <Text style={styles.orderId} numberOfLines={2}>
+                  {Array.isArray(item.items) && item.items.length
+                    ? item.items.map((entry: any) => entry?.name || entry?.productName || "Item").join(", ")
+                    : "Your order"}
+                </Text>
                   <TouchableOpacity
                     style={styles.moreAction}
                     accessibilityRole="button"
-                    accessibilityLabel={`More actions for order ${item.id}`}
+                    accessibilityLabel="More actions for this order"
                     accessibilityState={{ expanded: expandedId === item.id }}
                     hitSlop={10}
                     onPress={() =>
@@ -390,7 +410,7 @@ export default function Orders() {
                         expandedId === item.id ? "close" : "ellipsis-horizontal"
                       }
                       size={18}
-                      color="#111"
+                      color="#0B1226"
                     />
                   </TouchableOpacity>
               </View>
@@ -398,23 +418,33 @@ export default function Orders() {
                 ORDERED · {formatDateTime(item.createdAt)}
               </Text>
 
-              <Text style={styles.total}>₹{item.total}</Text>
-
-              <Text
-                style={[
-                  styles.status,
-                  item.status === "Delivered" && styles.delivered,
-                  item.status?.toLowerCase() === "cancelled" &&
-                    styles.cancelledStatus,
-                ]}
-              >
-                {item.status || "Pending"}
-              </Text>
-              <TouchableOpacity style={styles.track} accessibilityRole="button"
+              <View style={styles.totalRow}>
+                <Text style={styles.total}>₹{Number(item.total || 0).toLocaleString("en-IN")}</Text>
+                <View
+                  style={[
+                    styles.statusChip,
+                    item.status === "Delivered" && styles.statusChipDelivered,
+                    item.status?.toLowerCase() === "cancelled" && styles.statusChipCancelled,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.status,
+                      item.status === "Delivered" && styles.delivered,
+                      item.status?.toLowerCase() === "cancelled" && styles.cancelledStatus,
+                    ]}
+                  >
+                    {item.status || "Pending"}
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity style={styles.track} accessibilityRole="button" accessibilityLabel="Track this order"
                 onPress={() => router.push(`/tracking/${item.id}`)}>
-                <Ionicons name="navigate-outline" size={16} color="white" />
-                <Text style={styles.trackText}>Track order</Text>
-                <Ionicons name="chevron-forward" size={16} color="white" />
+                <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.trackInner}>
+                  <Ionicons name="navigate-outline" size={16} color="white" />
+                  <Text style={styles.trackText}>Track order</Text>
+                  <Ionicons name="chevron-forward" size={16} color="white" />
+                </LinearGradient>
               </TouchableOpacity>
               {item.status === "Delivered" && (
                 <View style={styles.actions}>
@@ -618,6 +648,8 @@ export default function Orders() {
               ).map(([label, preset]) => (
                 <TouchableOpacity
                   key={preset}
+                  accessibilityRole="button"
+                  style={styles.presetChip}
                   onPress={() => selectPreset(preset)}
                 >
                   <Text style={styles.presetText}>{label}</Text>
@@ -629,6 +661,8 @@ export default function Orders() {
             <View style={styles.calendarHeader}>
               <TouchableOpacity
                 style={styles.monthArrow}
+                accessibilityRole="button"
+                accessibilityLabel="Previous month"
                 onPress={() => changeMonth(-1)}
               >
                 <Text style={styles.arrowText}>‹</Text>
@@ -643,6 +677,8 @@ export default function Orders() {
 
               <TouchableOpacity
                 style={styles.monthArrow}
+                accessibilityRole="button"
+                accessibilityLabel="Next month"
                 onPress={() => changeMonth(1)}
               >
                 <Text style={styles.arrowText}>›</Text>
@@ -715,36 +751,43 @@ export default function Orders() {
 
             {/* CALENDAR FOOTER */}
             <View style={styles.calendarFooter}>
-              <TouchableOpacity onPress={() => setShowCalendar(false)}>
+              <TouchableOpacity accessibilityRole="button" style={styles.footerCancelButton} onPress={() => setShowCalendar(false)}>
                 <Text style={styles.footerCancel}>Cancel</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={styles.applyButton}
+                accessibilityRole="button"
                 onPress={applyDateRange}
               >
-                <Text style={styles.applyButtonText}>Apply</Text>
+                <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.applyButtonInner}>
+                  <Text style={styles.applyButtonText}>Apply</Text>
+                </LinearGradient>
               </TouchableOpacity>
             </View>
           </View>
         </View>
       </Modal>
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 15,
-    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    backgroundColor: "transparent",
   },
+  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 5 },
 
   title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    marginBottom: 20,
-    color: "#111827",
+    fontSize: 32,
+    fontWeight: "900",
+    letterSpacing: -1,
+    marginBottom: 18,
+    color: "#0B1226",
   },
 
   filterContainer: {
@@ -756,10 +799,13 @@ const styles = StyleSheet.create({
   },
 
   dateButton: {
-    backgroundColor: "#111827",
-    paddingVertical: 13,
+    backgroundColor: "#0B1226",
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     paddingHorizontal: 18,
-    borderRadius: 10,
+    borderRadius: 999,
   },
 
   dateButtonText: {
@@ -769,40 +815,48 @@ const styles = StyleSheet.create({
   },
 
   lastThreeMonthsButton: {
-    backgroundColor: "#E5E7EB",
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 10,
+    backgroundColor: "#FFFFFF",
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    elevation: 1,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
   },
 
   lastThreeMonthsButtonActive: {
-    backgroundColor: "#D1D5DB",
+    backgroundColor: "#FFE3EE",
   },
 
   lastThreeMonthsText: {
-    color: "#111827",
+    color: "#0B1226",
     fontWeight: "700",
     fontSize: 13,
   },
 
   lastThreeMonthsTextActive: {
-    color: "#111827",
+    color: "#0B1226",
   },
 
   clearButton: {
-    backgroundColor: "#FEE2E2",
-    padding: 12,
-    borderRadius: 10,
+    backgroundColor: "#FFFFFF",
+    minHeight: 48,
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    borderRadius: 999,
   },
 
   clearText: {
-    color: "#EF4444",
+    color: "#C81E5B",
     fontWeight: "bold",
   },
 
   resultText: {
-    fontSize: 14,
-    color: "#6B7280",
+    fontSize: 13,
+    color: "#5B6478",
     marginBottom: 12,
     fontWeight: "600",
   },
@@ -813,7 +867,7 @@ const styles = StyleSheet.create({
   },
 
   dateGroupTitle: {
-    color: "#777777",
+    color: "#B04A6B",
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 1,
@@ -822,11 +876,23 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#F3F4F6",
-    padding: 15,
-    borderRadius: 12,
-    marginBottom: 15,
+    backgroundColor: "#FFFFFF",
+    padding: 18,
+    borderRadius: 18,
+    marginBottom: 14,
+    elevation: 2,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
   },
+  totalRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 12 },
+  statusChip: { backgroundColor: "#FFF1E6", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  statusChipDelivered: { backgroundColor: "#DCFCE7" },
+  statusChipCancelled: { backgroundColor: "#FEE2E2" },
+  stateCard: { alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#FFFFFF", borderRadius: 20, paddingHorizontal: 22, paddingVertical: 34, marginTop: 12, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
+  emptyIcon: { width: 62, height: 62, borderRadius: 31, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center" },
+  emptyTitle: { color: "#0B1226", fontSize: 17, fontWeight: "900", textAlign: "center" },
 
   headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   secondary: { minHeight: 44, justifyContent: "center" },
@@ -835,7 +901,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: "bold",
-    color: "#111827",
+    color: "#0B1226",
   },
 
   dateText: {
@@ -846,34 +912,34 @@ const styles = StyleSheet.create({
 
   total: {
     fontSize: 20,
-    marginTop: 10,
-    fontWeight: "bold",
-    color: "#111827",
+    fontWeight: "900",
+    color: "#0B1226",
   },
 
   status: {
-    marginTop: 10,
-    color: "#111",
-    fontWeight: "bold",
+    color: "#9A4A00",
+    fontSize: 12,
+    fontWeight: "800",
   },
 
   cancelledStatus: {
-    color: "#EF4444",
+    color: "#B91C1C",
   },
 
-  delivered: {color:"#16A34A"},
-  track: {marginTop:12, minHeight:46, padding:8, borderRadius:9, backgroundColor:"#111827",flexDirection:"row",alignItems:"center",justifyContent:"center",gap:7},
+  delivered: {color:"#166534"},
+  track: {marginTop:14, borderRadius:999, overflow:"hidden"},
+  trackInner: {minHeight:50, borderRadius:999, flexDirection:"row",alignItems:"center",justifyContent:"center",gap:7,paddingHorizontal:16},
   trackText:{fontSize:15,fontWeight:"700",color:"#fff"},
   actions:{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:8},
-  action:{flexGrow:1,flexBasis:132,minHeight:46,paddingHorizontal:6,paddingVertical:5,borderWidth:1,borderColor:"#d1d5db",borderRadius:8,backgroundColor:"white",flexDirection:"row",alignItems:"center",justifyContent:"center",gap:6},
-  moreAction:{width:32,alignItems:"center"},
-  actionLabel:{color:"#111827",fontWeight:"700",fontSize:12,flexShrink:1},
+  action:{flexGrow:1,flexBasis:132,minHeight:48,paddingHorizontal:8,paddingVertical:6,borderWidth:1,borderColor:"#F3D9E6",borderRadius:14,backgroundColor:"#FFF7FA",flexDirection:"row",alignItems:"center",justifyContent:"center",gap:6},
+  moreAction:{width:44,height:44,alignItems:"center",justifyContent:"center",borderRadius:22,backgroundColor:"#FFF1E6"},
+  actionLabel:{color:"#0B1226",fontWeight:"700",fontSize:12,flexShrink:1},
   itemName:{color:"#4b5563",fontSize:11,marginTop:1},
   message: {
     textAlign: "center",
-    marginTop: 40,
-    fontSize: 16,
-    color: "#6B7280",
+    fontSize: 14,
+    lineHeight: 20,
+    color: "#5B6478",
   },
 
   // CALENDAR STYLES
@@ -889,8 +955,8 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 380,
     backgroundColor: "#FFFFFF",
-    borderRadius: 14,
-    padding: 15,
+    borderRadius: 20,
+    padding: 18,
   },
 
   rangeTitle: {
@@ -910,16 +976,16 @@ const styles = StyleSheet.create({
 
   dateInput: {
     flex: 1,
-    height: 40,
+    minHeight: 48,
     borderWidth: 1,
-    borderColor: "#D8D8E0",
-    borderRadius: 7,
+    borderColor: "#E7D9E4",
+    borderRadius: 12,
     justifyContent: "center",
     paddingHorizontal: 9,
   },
 
   activeDateInput: {
-    borderColor: "#6B5CE7",
+    borderColor: "#FF2E7E",
     borderWidth: 1.5,
   },
 
@@ -942,10 +1008,11 @@ const styles = StyleSheet.create({
     marginBottom: 13,
   },
 
+  presetChip: { minHeight: 44, justifyContent: "center", backgroundColor: "#FFF1E6", borderRadius: 999, paddingHorizontal: 14 },
   presetText: {
-    color: "#6254D8",
-    fontSize: 11,
-    fontWeight: "700",
+    color: "#9A4A00",
+    fontSize: 12,
+    fontWeight: "800",
   },
 
   calendarHeader: {
@@ -958,21 +1025,21 @@ const styles = StyleSheet.create({
   monthTitle: {
     fontSize: 18,
     fontWeight: "bold",
-    color: "#111827",
+    color: "#0B1226",
   },
 
   monthArrow: {
-    width: 38,
-    height: 38,
-    backgroundColor: "#F3F4F6",
-    borderRadius: 10,
+    width: 44,
+    height: 44,
+    backgroundColor: "#FFF1E6",
+    borderRadius: 22,
     justifyContent: "center",
     alignItems: "center",
   },
 
   arrowText: {
     fontSize: 28,
-    color: "#111827",
+    color: "#0B1226",
     lineHeight: 32,
   },
 
@@ -1005,11 +1072,11 @@ const styles = StyleSheet.create({
 
   dayText: {
     fontSize: 14,
-    color: "#111827",
+    color: "#0B1226",
   },
 
   selectedDay: {
-    backgroundColor: "#6B5CE7",
+    backgroundColor: "#FF2E7E",
   },
 
   selectedDayText: {
@@ -1018,18 +1085,18 @@ const styles = StyleSheet.create({
   },
 
   rangeDay: {
-    backgroundColor: "#EFEDFF",
+    backgroundColor: "#FFE3EE",
     borderRadius: 8,
   },
 
   rangeStartDay: {
-    backgroundColor: "#6B5CE7",
+    backgroundColor: "#FF2E7E",
     borderTopLeftRadius: 20,
     borderBottomLeftRadius: 20,
   },
 
   rangeEndDay: {
-    backgroundColor: "#6B5CE7",
+    backgroundColor: "#FF2E7E",
     borderTopRightRadius: 20,
     borderBottomRightRadius: 20,
   },
@@ -1048,8 +1115,8 @@ const styles = StyleSheet.create({
   },
 
   todayDay: {
-    borderWidth: 1,
-    borderColor: "#111827",
+    borderWidth: 1.5,
+    borderColor: "#FF2E7E",
   },
 
   todayText: {
@@ -1072,21 +1139,23 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
 
+  footerCancelButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 14 },
   footerCancel: {
-    color: "#111827",
+    color: "#0B1226",
     fontWeight: "700",
-    paddingHorizontal: 10,
-    paddingVertical: 11,
   },
 
   applyButton: {
-    minWidth: 110,
+    borderRadius: 999,
+    overflow: "hidden",
+  },
+  applyButtonInner: {
+    minWidth: 120,
+    minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#6B5CE7",
-    borderRadius: 7,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
+    borderRadius: 999,
+    paddingHorizontal: 20,
   },
 
   applyButtonText: {

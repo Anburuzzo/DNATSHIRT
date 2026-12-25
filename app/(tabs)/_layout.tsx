@@ -11,6 +11,7 @@ export default function TabLayout() {
       }
       screenOptions={{
         headerShown: false,
+        sceneStyle: { backgroundColor: "#FFE8D6" },
         tabBarStyle: {
           display: "none",
         },

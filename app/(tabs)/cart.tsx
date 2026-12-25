@@ -3,38 +3,92 @@ import { View, Text, FlatList, Image, StyleSheet, TouchableOpacity } from "react
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { CartContext } from "../../src/context/CartContext";
+import GradientBackground from "../../src/components/GradientBackground";
+import { LinearGradient } from "expo-linear-gradient";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 export default function Cart() {
   const { cartItems, increaseQuantity, decreaseQuantity, removeItem } = useContext(CartContext);
   const total = cartItems.reduce((sum: number, item: any) => sum + Number(item.price) * item.quantity, 0);
 
   if (!cartItems.length) return (
+    <GradientBackground>
     <SafeAreaView style={styles.empty}>
-      <Text style={styles.eyebrow}>YOUR BAG</Text>
-      <Text style={styles.emptyTitle}>Nothing in your bag yet.</Text>
-      <Text style={styles.muted}>Find your next favourite and it’ll show up here.</Text>
-      <TouchableOpacity style={styles.blackButton} onPress={() => router.replace("/home")}><Text style={styles.buttonText}>SHOP THE COLLECTION</Text></TouchableOpacity>
+      <View style={styles.emptyCard}>
+        <View style={styles.emptyIcon}><Ionicons name="bag-outline" size={28} color="#FF2E7E" /></View>
+        <Text style={styles.eyebrow}>YOUR BAG</Text>
+        <Text style={styles.emptyTitle}>Nothing in your bag yet.</Text>
+        <Text style={[styles.muted, styles.emptyMuted]}>Find your next favourite and it’ll show up here.</Text>
+        <TouchableOpacity accessibilityRole="button" style={styles.blackButton} onPress={() => router.replace("/home")}>
+          <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.buttonInner}>
+            <Text style={styles.buttonText}>SHOP THE COLLECTION</Text>
+            <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+          </LinearGradient>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
+    </GradientBackground>
   );
 
   return (
+    <GradientBackground>
     <SafeAreaView style={styles.page} edges={["top"]}>
       <View style={styles.header}><Text style={styles.eyebrow}>DNATSHIRT</Text><Text style={styles.title}>Your bag</Text><Text style={styles.muted}>{cartItems.length} {cartItems.length === 1 ? "item" : "items"}</Text></View>
       <FlatList data={cartItems} keyExtractor={(item: any) => `${item.id}-${item.size}`} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} renderItem={({ item }: any) => (
         <View style={styles.card}>
           {item.image ? <Image source={{ uri: item.image }} style={styles.image} /> : <View style={[styles.image, styles.imageFallback]}><Text style={styles.fallbackText}>DNA</Text></View>}
           <View style={styles.details}>
-            <View style={styles.productHead}><Text style={styles.name} numberOfLines={2}>{item.name}</Text><TouchableOpacity onPress={() => removeItem(item.id, item.size)}><Text style={styles.remove}>REMOVE</Text></TouchableOpacity></View>
-            <Text style={styles.meta}>Size {item.size}</Text><View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 9 }}><Text style={styles.price}>₹{Number(item.price).toLocaleString("en-IN")}</Text>{Number(item.originalPrice) > Number(item.price) && <Text style={{ color: "#737373", fontSize: 12, textDecorationLine: "line-through" }}>₹{Number(item.originalPrice).toLocaleString("en-IN")}</Text>}</View>
-            <View style={styles.quantity}><TouchableOpacity style={styles.qtyButton} onPress={() => decreaseQuantity(item.id, item.size)}><Text style={styles.qtyText}>−</Text></TouchableOpacity><Text style={styles.qtyValue}>{item.quantity}</Text><TouchableOpacity style={styles.qtyButton} onPress={() => increaseQuantity(item.id, item.size)}><Text style={styles.qtyText}>+</Text></TouchableOpacity></View>
+            <View style={styles.productHead}><Text style={styles.name} numberOfLines={2}>{item.name}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${item.name} from bag`} style={styles.removeButton} onPress={() => removeItem(item.id, item.size)}><Ionicons name="trash-outline" size={17} color="#5B6478" /><Text style={styles.remove}>REMOVE</Text></TouchableOpacity></View>
+            <View style={styles.sizeChip}><Text style={styles.sizeChipText}>Size {item.size}</Text></View><View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 9 }}><Text style={styles.price}>₹{Number(item.price).toLocaleString("en-IN")}</Text>{Number(item.originalPrice) > Number(item.price) && <Text style={{ color: "#737373", fontSize: 12, textDecorationLine: "line-through" }}>₹{Number(item.originalPrice).toLocaleString("en-IN")}</Text>}</View>
+            <View style={styles.quantity}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Decrease quantity of ${item.name}`} style={styles.qtyButton} onPress={() => decreaseQuantity(item.id, item.size)}><Text style={styles.qtyText}>−</Text></TouchableOpacity><Text style={styles.qtyValue}>{item.quantity}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Increase quantity of ${item.name}`} style={styles.qtyButton} onPress={() => increaseQuantity(item.id, item.size)}><Text style={styles.qtyText}>+</Text></TouchableOpacity></View>
           </View>
         </View>
       )} />
-      <View style={styles.footer}><View style={styles.totalRow}><Text style={styles.totalLabel}>Subtotal</Text><Text style={styles.total}>₹{total.toLocaleString("en-IN")}</Text></View><Text style={styles.footerNote}>Delivery and taxes calculated at checkout.</Text><TouchableOpacity style={styles.blackButton} onPress={() => router.push("/checkout")}><Text style={styles.buttonText}>CHECK OUT</Text></TouchableOpacity></View>
+      <View style={styles.footer}><View style={styles.totalRow}><Text style={styles.totalLabel}>Subtotal</Text><Text style={styles.total}>₹{total.toLocaleString("en-IN")}</Text></View><Text style={styles.footerNote}>Delivery and taxes calculated at checkout.</Text><TouchableOpacity accessibilityRole="button" style={styles.blackButton} onPress={() => router.push("/checkout")}>
+        <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.buttonInner}>
+          <Text style={styles.buttonText}>CHECK OUT</Text>
+          <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+        </LinearGradient>
+      </TouchableOpacity></View>
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  page:{flex:1,backgroundColor:"#fff"},header:{paddingHorizontal:20,paddingTop:16,paddingBottom:18},eyebrow:{fontSize:11,fontWeight:"800",letterSpacing:1.5,color:"#737373"},title:{fontSize:32,fontWeight:"900",letterSpacing:-1,color:"#111",marginTop:7},muted:{fontSize:14,color:"#737373",marginTop:5},list:{paddingHorizontal:16,paddingBottom:16},card:{flexDirection:"row",paddingVertical:14,borderBottomWidth:1,borderColor:"#e5e5e5"},image:{width:112,height:132,backgroundColor:"#f3f3f3",marginRight:14},imageFallback:{alignItems:"center",justifyContent:"center"},fallbackText:{fontSize:18,fontWeight:"900",color:"#aaa"},details:{flex:1},productHead:{flexDirection:"row",justifyContent:"space-between",alignItems:"flex-start",gap:6},name:{flex:1,fontSize:15,fontWeight:"700",color:"#111"},remove:{fontSize:10,fontWeight:"700",letterSpacing:.6,color:"#737373"},meta:{fontSize:13,color:"#737373",marginTop:7},price:{fontSize:15,fontWeight:"700",color:"#111",marginTop:9},quantity:{flexDirection:"row",alignItems:"center",marginTop:13},qtyButton:{width:30,height:30,borderWidth:1,borderColor:"#d4d4d4",borderRadius:20,alignItems:"center",justifyContent:"center"},qtyText:{fontSize:18,color:"#111"},qtyValue:{fontSize:14,fontWeight:"700",marginHorizontal:13,color:"#111"},footer:{paddingHorizontal:20,paddingTop:16,paddingBottom:105,borderTopWidth:1,borderColor:"#eee",backgroundColor:"#fff"},totalRow:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},totalLabel:{fontSize:16,fontWeight:"700",color:"#111"},total:{fontSize:18,fontWeight:"800",color:"#111"},footerNote:{fontSize:12,color:"#737373",marginTop:6,marginBottom:12},blackButton:{height:54,backgroundColor:"#111",borderRadius:30,alignItems:"center",justifyContent:"center",paddingHorizontal:22,marginTop:12},buttonText:{fontSize:13,fontWeight:"800",letterSpacing:1,color:"#fff"},empty:{flex:1,backgroundColor:"#fff",justifyContent:"center",padding:28},emptyTitle:{fontSize:32,lineHeight:36,fontWeight:"900",letterSpacing:-.8,color:"#111",marginTop:12},
+  page:{flex:1,backgroundColor:"transparent"},
+  header:{paddingHorizontal:20,paddingTop:16,paddingBottom:14},
+  eyebrow:{fontSize:11,fontWeight:"800",letterSpacing:1.5,color:"#B04A6B"},
+  title:{fontSize:32,fontWeight:"900",letterSpacing:-1,color:"#0B1226",marginTop:7},
+  muted:{fontSize:14,color:"#5B6478",marginTop:5},
+  list:{paddingHorizontal:16,paddingBottom:16,gap:12},
+  card:{flexDirection:"row",padding:14,backgroundColor:"#FFFFFF",borderRadius:18,elevation:2,shadowColor:"#0B1226",shadowOffset:{width:0,height:6},shadowOpacity:0.07,shadowRadius:14},
+  image:{width:96,height:118,backgroundColor:"#FFF1E6",marginRight:14,borderRadius:14},
+  imageFallback:{alignItems:"center",justifyContent:"center"},
+  fallbackText:{fontSize:18,fontWeight:"900",color:"#FF2E7E"},
+  details:{flex:1},
+  productHead:{flexDirection:"row",justifyContent:"space-between",alignItems:"flex-start",gap:6},
+  name:{flex:1,fontSize:15,fontWeight:"800",color:"#0B1226",paddingTop:4},
+  removeButton:{minHeight:44,flexDirection:"row",alignItems:"center",gap:4,paddingHorizontal:6},
+  remove:{fontSize:10,fontWeight:"800",letterSpacing:.6,color:"#5B6478"},
+  sizeChip:{alignSelf:"flex-start",backgroundColor:"#FFF1E6",borderRadius:999,paddingHorizontal:10,paddingVertical:4,marginTop:7},
+  sizeChipText:{fontSize:11,fontWeight:"800",color:"#9A4A00"},
+  price:{fontSize:16,fontWeight:"900",color:"#0B1226"},
+  quantity:{flexDirection:"row",alignItems:"center",marginTop:10},
+  qtyButton:{width:44,height:44,backgroundColor:"#FFF1E6",borderRadius:22,alignItems:"center",justifyContent:"center"},
+  qtyText:{fontSize:20,fontWeight:"700",color:"#0B1226"},
+  qtyValue:{fontSize:15,fontWeight:"800",marginHorizontal:14,color:"#0B1226"},
+  footer:{paddingHorizontal:20,paddingTop:18,paddingBottom:105,backgroundColor:"#FFFFFF",borderTopLeftRadius:20,borderTopRightRadius:20,elevation:6,shadowColor:"#0B1226",shadowOffset:{width:0,height:-4},shadowOpacity:0.08,shadowRadius:16},
+  totalRow:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},
+  totalLabel:{fontSize:16,fontWeight:"700",color:"#0B1226"},
+  total:{fontSize:20,fontWeight:"900",color:"#0B1226"},
+  footerNote:{fontSize:12,color:"#5B6478",marginTop:6,marginBottom:6},
+  blackButton:{borderRadius:999,overflow:"hidden",marginTop:12,alignSelf:"stretch"},
+  buttonInner:{minHeight:54,borderRadius:999,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:10,paddingHorizontal:24},
+  buttonText:{fontSize:13,fontWeight:"900",letterSpacing:1,color:"#fff"},
+  empty:{flex:1,backgroundColor:"transparent",justifyContent:"center",padding:20},
+  emptyCard:{backgroundColor:"#FFFFFF",borderRadius:20,padding:28,alignItems:"flex-start",elevation:2,shadowColor:"#0B1226",shadowOffset:{width:0,height:6},shadowOpacity:0.07,shadowRadius:14},
+  emptyIcon:{width:62,height:62,borderRadius:31,backgroundColor:"#FFE3EE",alignItems:"center",justifyContent:"center",marginBottom:18},
+  emptyTitle:{fontSize:30,lineHeight:35,fontWeight:"900",letterSpacing:-.8,color:"#0B1226",marginTop:10},
+  emptyMuted:{lineHeight:20,marginBottom:8},
 });

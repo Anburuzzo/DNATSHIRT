@@ -96,23 +96,23 @@ export default function AdminProductCard({
           onPress={() => setOpen(!open)}
           style={s.expand}
         >
-          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={17} />
+          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={17} color="#B23A6B" />
           <Text style={s.label}>{hasSizes ? "Stock by size" : "Details"}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={"Edit " + name}
           disabled={disabled}
-          style={s.icon}
+          style={[s.icon, disabled && { opacity: 0.5 }]}
           onPress={onEdit}
         >
-          <Ionicons name="create-outline" size={22} color="#20232A" />
+          <Ionicons name="create-outline" size={22} color="#4B3A8A" />
         </Pressable>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={"Delete " + name}
           disabled={disabled}
-          style={s.icon}
+          style={[s.icon, { backgroundColor: "#FFE8EA" }, disabled && { opacity: 0.5 }]}
           onPress={onDelete}
         >
           <Ionicons name="trash-outline" size={21} color="#B72336" />
@@ -150,13 +150,16 @@ export default function AdminProductCard({
 }
 const s = StyleSheet.create({
   card: {
-    borderRadius: 18,
+    borderRadius: 20,
     paddingHorizontal: 14,
     paddingTop: 14,
     backgroundColor: "white",
     marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "#E8E9ED",
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
   row: {
     flexDirection: "row",
@@ -167,14 +170,14 @@ const s = StyleSheet.create({
   photo: {
     width: 98,
     height: 116,
-    borderRadius: 12,
+    borderRadius: 14,
     overflow: "hidden",
-    backgroundColor: "#F1F2F4",
+    backgroundColor: "#F3E9EF",
     alignItems: "center",
     justifyContent: "center",
   },
   info: { flex: 1, gap: 4 },
-  name: { fontSize: 17, fontWeight: "700", color: "#151619" },
+  name: { fontSize: 17, fontWeight: "700", color: "#0B1226" },
   meta: { color: "#606571", fontSize: 13, lineHeight: 19 },
   priceRow: {
     flexDirection: "row",
@@ -182,13 +185,13 @@ const s = StyleSheet.create({
     flexWrap: "wrap",
     gap: 7,
   },
-  price: { fontSize: 16, fontWeight: "800", color: "#151619" },
+  price: { fontSize: 16, fontWeight: "800", color: "#0B1226" },
   old: { fontSize: 13, textDecorationLine: "line-through", color: "#686C76" },
   pill: {
     alignSelf: "flex-start",
-    paddingVertical: 4,
-    paddingHorizontal: 9,
-    borderRadius: 8,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 999,
     fontWeight: "700",
     fontSize: 12,
   },
@@ -196,7 +199,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderTopWidth: 1,
-    borderColor: "#EDEEF1",
+    borderColor: "#F3E2EC",
   },
   expand: {
     flex: 1,
@@ -205,10 +208,14 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 6,
   },
-  label: { fontSize: 13, fontWeight: "700", flexShrink: 1, color: "#22242B" },
+  label: { fontSize: 13, fontWeight: "700", flexShrink: 1, color: "#B23A6B" },
   icon: {
     width: 46,
-    height: 48,
+    height: 46,
+    marginVertical: 4,
+    marginLeft: 6,
+    borderRadius: 14,
+    backgroundColor: "#F1EEFF",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -219,11 +226,11 @@ const s = StyleSheet.create({
     flexBasis: 0,
     minWidth: 32,
     alignItems: "center",
-    backgroundColor: "#F4F5F7",
+    backgroundColor: "#FFFBFD",
     paddingVertical: 8,
-    borderRadius: 7,
+    borderRadius: 12,
     gap: 4,
   },
   size: { fontSize: 11, color: "#555A65", fontWeight: "600" },
-  qty: { fontWeight: "700", color: "#17181B", fontSize: 14 },
+  qty: { fontWeight: "700", color: "#0B1226", fontSize: 14 },
 });

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, ScrollView, Image, Pressable } from "react-native";
+import { View, Text, ScrollView, Image, Pressable, StyleSheet } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { market } from "../services/market";
@@ -95,7 +96,7 @@ export function Discover({ product }: { product: Product }) {
     <>
       {variants.length > 1 && (
         <View style={{ marginVertical: 12, gap: 10 }}>
-          <Text style={{ fontWeight: "700" }}>Available colours</Text>
+          <Text style={styles.sectionTitle}>Available colours</Text>
           <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
             {variants.map((v) => (
               <Pressable
@@ -103,12 +104,7 @@ export function Discover({ product }: { product: Product }) {
                 disabled={v.id === product.id}
                 accessibilityRole="button"
                 accessibilityState={{ selected: v.id === product.id }}
-                style={{
-                  borderRadius: 10,
-                  borderWidth: 1,
-                  padding: 12,
-                  backgroundColor: v.id === product.id ? "#111" : "white",
-                }}
+                style={[styles.colourChip, v.id === product.id && styles.colourChipSelected]}
                 onPress={() =>
                   router.replace({
                     pathname: "/product/[id]",
@@ -116,7 +112,7 @@ export function Discover({ product }: { product: Product }) {
                   })
                 }
               >
-                <Text style={{ color: v.id === product.id ? "white" : "#111" }}>
+                <Text style={[styles.colourChipText, v.id === product.id && styles.colourChipTextSelected]}>
                   {v.name.split(" · ").pop()}
                 </Text>
               </Pressable>
@@ -125,26 +121,24 @@ export function Discover({ product }: { product: Product }) {
         </View>
       )}
       {!!shop && (
-        <View style={{ gap: 8, paddingVertical: 14 }}>
+        <View style={styles.shopCard}>
           {!!shop.banner && (
-            <Image
-              source={{ uri: shop.banner }}
-              style={{ height: 105, borderRadius: 14 }}
-            />
+            <Image source={{ uri: shop.banner }} style={styles.shopBanner} />
           )}
-          {!!shop.logo && (
-            <Image
-              source={{ uri: shop.logo }}
-              style={{ width: 52, height: 52, borderRadius: 26 }}
-            />
-          )}
-          <Text style={{ fontWeight: "700" }}>{product.sellerName}</Text>
-          <Text>{shop.description}</Text>
+          <View style={styles.shopRow}>
+            {!!shop.logo && (
+              <Image source={{ uri: shop.logo }} style={styles.shopLogo} />
+            )}
+            <View style={styles.shopCopy}>
+              <Text style={styles.shopName}>{product.sellerName}</Text>
+              {!!shop.description && <Text style={styles.shopDescription}>{shop.description}</Text>}
+            </View>
+          </View>
         </View>
       )}
       {reviews.length > 0 && (
         <>
-          <Text style={{ fontWeight: "700" }}>
+          <Text style={[styles.sectionTitle, styles.reviewsTitle]}>
             Verified buyers ·{" "}
             {(
               reviews.reduce((n, r) => n + r.rating, 0) / reviews.length
@@ -152,15 +146,14 @@ export function Discover({ product }: { product: Product }) {
             / 5
           </Text>
           {reviews.map((r, i) => (
-            <View key={i} style={{ paddingVertical: 10 }}>
-              <Text>
-                {r.rating} ★ · {r.text}
-              </Text>
+            <View key={i} style={styles.reviewCard}>
+              <View style={styles.ratingChip}>
+                <Ionicons name="star" size={12} color="#FF8A00" />
+                <Text style={styles.ratingText}>{r.rating} / 5</Text>
+              </View>
+              {!!r.text && <Text style={styles.reviewText}>{r.text}</Text>}
               {!!r.photo && (
-                <Image
-                  source={{ uri: r.photo }}
-                  style={{ width: 110, height: 128 }}
-                />
+                <Image source={{ uri: r.photo }} style={styles.reviewPhoto} />
               )}
             </View>
           ))}
@@ -170,14 +163,16 @@ export function Discover({ product }: { product: Product }) {
         (group, i) =>
           group.length > 0 && (
             <View key={i} style={{ marginVertical: 16, gap: 10 }}>
-              <Text style={{ fontSize: 17, fontWeight: "700" }}>
+              <Text style={styles.sectionTitle}>
                 {i ? "Recently viewed" : "Similar products"}
               </Text>
               <ScrollView horizontal contentContainerStyle={{ gap: 12 }}>
                 {group.map((p) => (
                   <Pressable
                     key={p.id}
-                    style={{ width: 127, gap: 4 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={p.name}
+                    style={styles.miniCard}
                     onPress={() =>
                       router.push({
                         pathname: "/product/[id]",
@@ -185,12 +180,9 @@ export function Discover({ product }: { product: Product }) {
                       })
                     }
                   >
-                    <Image
-                      source={{ uri: p.image }}
-                      style={{ height: 148, borderRadius: 12 }}
-                    />
-                    <Text numberOfLines={1}>{p.name}</Text>
-                    <Text style={{ fontWeight: "700" }}>₹{p.price}</Text>
+                    <Image source={{ uri: p.image }} style={styles.miniImage} />
+                    <Text numberOfLines={1} style={styles.miniName}>{p.name}</Text>
+                    <Text style={styles.miniPrice}>₹{Number(p.price).toLocaleString("en-IN")}</Text>
                   </Pressable>
                 ))}
               </ScrollView>
@@ -200,3 +192,74 @@ export function Discover({ product }: { product: Product }) {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  sectionTitle: { color: "#0B1226", fontSize: 17, fontWeight: "800" },
+  reviewsTitle: { marginTop: 18, marginBottom: 10 },
+  colourChip: {
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    backgroundColor: "#FFFFFF",
+    elevation: 1,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+  },
+  colourChipSelected: { backgroundColor: "#0B1226" },
+  colourChipText: { color: "#0B1226", fontWeight: "700", fontSize: 13 },
+  colourChipTextSelected: { color: "#FFFFFF" },
+  shopCard: {
+    gap: 12,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 14,
+    marginVertical: 14,
+    elevation: 2,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+  },
+  shopBanner: { height: 105, borderRadius: 14, backgroundColor: "#FFF1E6" },
+  shopRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  shopLogo: { width: 52, height: 52, borderRadius: 26, backgroundColor: "#FFF1E6" },
+  shopCopy: { flex: 1, gap: 3 },
+  shopName: { color: "#0B1226", fontWeight: "800", fontSize: 15 },
+  shopDescription: { color: "#5B6478", fontSize: 13, lineHeight: 18 },
+  reviewCard: {
+    gap: 8,
+    alignItems: "flex-start",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 10,
+    elevation: 1,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+  },
+  ratingChip: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#FFF1E6", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  ratingText: { color: "#9A4A00", fontSize: 11, fontWeight: "800" },
+  reviewText: { color: "#374151", fontSize: 14, lineHeight: 20 },
+  reviewPhoto: { width: 110, height: 128, borderRadius: 12, backgroundColor: "#FFF1E6" },
+  miniCard: {
+    width: 140,
+    gap: 5,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 8,
+    elevation: 2,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.07,
+    shadowRadius: 12,
+  },
+  miniImage: { height: 148, borderRadius: 12, backgroundColor: "#FFF1E6" },
+  miniName: { color: "#0B1226", fontSize: 13, fontWeight: "700", paddingHorizontal: 4 },
+  miniPrice: { color: "#0B1226", fontSize: 14, fontWeight: "900", paddingHorizontal: 4, paddingBottom: 4 },
+});

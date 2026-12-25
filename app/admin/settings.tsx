@@ -21,6 +21,11 @@ import {
   defaultSettings,
 } from "../../src/services/settingsService";
 import { logger } from "../../src/utils/logger";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { LinearGradient } from "expo-linear-gradient";
+import GradientBackground from "../../src/components/GradientBackground";
 
 export default function SettingsScreen() {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
@@ -120,15 +125,29 @@ const pickLogo = async () => {
   update("logo", image.uri);
 };
   return (
+    <GradientBackground>
+    <SafeAreaView style={{ flex: 1 }}>
+    <View style={styles.header}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        style={styles.backBtn}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace("/admin"))}
+      >
+        <Ionicons name="arrow-back" size={22} color="#0B1226" />
+      </TouchableOpacity>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.title}>Settings</Text>
+        <Text style={styles.subtitle}>Configure your DNATSHIRT store.</Text>
+      </View>
+      {loading && <ActivityIndicator color="#FF3D8A" />}
+    </View>
     <ScrollView
       style={styles.container}
+      contentContainerStyle={{ paddingBottom: 8 }}
       showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.title}>Settings</Text>
-
-      <Text style={styles.subtitle}>
-        Configure your DNATSHIRT store.
-      </Text>
 
       {/* ========================= */}
       {/* STORE INFORMATION */}
@@ -136,7 +155,7 @@ const pickLogo = async () => {
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>
-          🏪 Store Information
+          Store Information
         </Text>
 
         <Text style={styles.label}>
@@ -147,6 +166,7 @@ const pickLogo = async () => {
           value={settings.storeName}
           onChangeText={(v) => update("storeName", v)}
           placeholder="Store Name"
+          accessibilityLabel="Store Name"
           style={styles.input}
         />
 
@@ -158,6 +178,7 @@ const pickLogo = async () => {
           value={settings.storeEmail}
           onChangeText={(v) => update("storeEmail", v)}
           placeholder="Email"
+          accessibilityLabel="Email"
           keyboardType="email-address"
           style={styles.input}
         />
@@ -170,6 +191,7 @@ const pickLogo = async () => {
           value={settings.phone}
           onChangeText={(v) => update("phone", v)}
           placeholder="Phone Number"
+          accessibilityLabel="Phone Number"
           keyboardType="phone-pad"
           style={styles.input}
         />
@@ -182,6 +204,7 @@ const pickLogo = async () => {
           value={settings.address}
           onChangeText={(v) => update("address", v)}
           placeholder="Store Address"
+          accessibilityLabel="Store Address"
           multiline
           style={[styles.input, { height: 90 }]}
         />
@@ -190,7 +213,7 @@ const pickLogo = async () => {
            
 <Text style={styles.label}>Store Logo</Text>
 
-<TouchableOpacity onPress={pickLogo} activeOpacity={0.8}>
+<TouchableOpacity onPress={pickLogo} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Upload store logo">
   {settings.logo ? (
     <Image
       source={{ uri: settings.logo }}
@@ -213,7 +236,7 @@ const pickLogo = async () => {
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>
-          💳 Payment Settings
+          Payment Settings
         </Text>
 
         <Text style={styles.label}>
@@ -226,6 +249,7 @@ const pickLogo = async () => {
             update("currency", v)
           }
           placeholder="INR"
+          accessibilityLabel="INR"
           style={styles.input}
         />
 
@@ -241,6 +265,9 @@ const pickLogo = async () => {
           </View>
 
           <Switch
+            accessibilityLabel="Cash on delivery"
+            trackColor={{ false: "#E8DCE6", true: "#FF3D8A" }}
+            thumbColor="#FFFFFF"
             value={settings.cashOnDelivery}
             onValueChange={(v) =>
               update("cashOnDelivery", v)
@@ -262,6 +289,9 @@ const pickLogo = async () => {
           </View>
 
           <Switch
+            accessibilityLabel="Online payment"
+            trackColor={{ false: "#E8DCE6", true: "#FF3D8A" }}
+            thumbColor="#FFFFFF"
             value={settings.onlinePayment}
             onValueChange={(v) =>
               update("onlinePayment", v)
@@ -276,7 +306,7 @@ const pickLogo = async () => {
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>
-          🚚 Delivery Settings
+          Delivery Settings
         </Text>
 
         <Text style={styles.label}>
@@ -285,6 +315,7 @@ const pickLogo = async () => {
 
         <TextInput
           value={String(settings.shippingCharge)}
+          accessibilityLabel="Shipping charge"
           keyboardType="numeric"
           onChangeText={(v) =>
             update(
@@ -303,6 +334,7 @@ const pickLogo = async () => {
           value={String(
             settings.freeShippingAbove
           )}
+          accessibilityLabel="Free shipping above"
           keyboardType="numeric"
           onChangeText={(v) =>
             update(
@@ -319,6 +351,7 @@ const pickLogo = async () => {
 
         <TextInput
           value={String(settings.deliveryDays)}
+          accessibilityLabel="Delivery days"
           keyboardType="numeric"
           onChangeText={(v) =>
             update(
@@ -336,7 +369,7 @@ const pickLogo = async () => {
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>
-          📦 Inventory Settings
+          Inventory Settings
         </Text>
 
         <View style={styles.switchRow}>
@@ -351,6 +384,9 @@ const pickLogo = async () => {
           </View>
 
           <Switch
+            accessibilityLabel="Auto reduce stock"
+            trackColor={{ false: "#E8DCE6", true: "#FF3D8A" }}
+            thumbColor="#FFFFFF"
             value={settings.autoReduceStock}
             onValueChange={(v) =>
               update("autoReduceStock", v)
@@ -366,6 +402,7 @@ const pickLogo = async () => {
 
         <TextInput
           value={String(settings.lowStockAlert)}
+          accessibilityLabel="Low stock alert"
           keyboardType="numeric"
           style={styles.input}
           onChangeText={(v) =>
@@ -383,7 +420,7 @@ const pickLogo = async () => {
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>
-          🔔 Notification Settings
+          Notification Settings
         </Text>
 
         <View style={styles.switchRow}>
@@ -398,6 +435,9 @@ const pickLogo = async () => {
           </View>
 
           <Switch
+            accessibilityLabel="Order notifications"
+            trackColor={{ false: "#E8DCE6", true: "#FF3D8A" }}
+            thumbColor="#FFFFFF"
             value={settings.orderNotification}
             onValueChange={(v) =>
               update(
@@ -422,6 +462,9 @@ const pickLogo = async () => {
           </View>
 
           <Switch
+            accessibilityLabel="Low stock notifications"
+            trackColor={{ false: "#E8DCE6", true: "#FF3D8A" }}
+            thumbColor="#FFFFFF"
             value={settings.lowStockNotification}
             onValueChange={(v) =>
               update(
@@ -439,7 +482,7 @@ const pickLogo = async () => {
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>
-          🎨 Appearance
+          Appearance
         </Text>
 
         <View style={styles.switchRow}>
@@ -454,6 +497,9 @@ const pickLogo = async () => {
           </View>
 
           <Switch
+            accessibilityLabel="Dark mode"
+            trackColor={{ false: "#E8DCE6", true: "#FF3D8A" }}
+            thumbColor="#FFFFFF"
             value={settings.darkMode}
             onValueChange={(v) =>
               update("darkMode", v)
@@ -468,7 +514,7 @@ const pickLogo = async () => {
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>
-          ℹ️ About
+          About
         </Text>
 
         <View style={styles.aboutRow}>
@@ -499,31 +545,53 @@ const pickLogo = async () => {
       {/* ========================= */}
 
       <TouchableOpacity
-        style={styles.saveButton}
+        accessibilityRole="button"
+        accessibilityLabel="Save settings"
         activeOpacity={0.9}
         disabled={saving}
         onPress={onSave}
       >
-        {saving ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.saveText}>
-            SAVE SETTINGS
-          </Text>
-        )}
+        <LinearGradient
+          colors={["#FF8A3D", "#FF3D8A"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.saveButton}
+        >
+          {saving ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.saveText}>Save settings</Text>
+          )}
+        </LinearGradient>
       </TouchableOpacity>
 
       <View style={{ height: 40 }} />
 
     </ScrollView>
+    </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f5f5f5",
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  backBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   loader: {
@@ -534,62 +602,54 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 32,
+    fontSize: 22,
     fontWeight: "800",
-    color: "#111",
-    marginTop: 20,
+    color: "#0B1226",
   },
 
   subtitle: {
-    fontSize: 15,
-    color: "#777",
-    marginTop: 6,
-    marginBottom: 25,
+    fontSize: 13,
+    color: "#5B5566",
+    marginTop: 2,
   },
 
   card: {
     backgroundColor: "#fff",
-    borderRadius: 22,
-    padding: 20,
-    marginBottom: 20,
-
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: {
-      width: 0,
-      height: 5,
-    },
-
-    elevation: 5,
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 14,
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
 
   cardTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#111",
-    marginBottom: 20,
+    fontSize: 17,
+    fontWeight: "800",
+    color: "#0B1226",
+    marginBottom: 14,
   },
 
   label: {
     fontSize: 14,
-    fontWeight: "600",
-    color: "#444",
+    fontWeight: "700",
+    color: "#0B1226",
     marginBottom: 8,
     marginTop: 8,
   },
 
   input: {
-    backgroundColor: "#f7f7f7",
+    backgroundColor: "#FFFBFD",
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
+    minHeight: 52,
     fontSize: 16,
-    color: "#111",
-
+    color: "#0B1226",
     borderWidth: 1,
-    borderColor: "#ececec",
-
+    borderColor: "#E8DCE6",
     marginBottom: 15,
   },
 
@@ -598,23 +658,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 12,
+    minHeight: 56,
   },
 
   switchTitle: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#111",
+    color: "#0B1226",
   },
 
   switchSub: {
     marginTop: 5,
-    color: "#777",
+    color: "#606571",
     fontSize: 13,
   },
 
   divider: {
     height: 1,
-    backgroundColor: "#efefef",
+    backgroundColor: "#F3E2EC",
     marginVertical: 15,
   },
 
@@ -627,43 +688,29 @@ const styles = StyleSheet.create({
 
   aboutLabel: {
     fontSize: 16,
-    color: "#333",
+    color: "#0B1226",
     fontWeight: "600",
   },
 
   version: {
     fontSize: 15,
-    color: "#888",
+    color: "#8A2A52",
     fontWeight: "600",
   },
 
   saveButton: {
-    backgroundColor: "#111",
-    borderRadius: 18,
-    height: 60,
-
+    borderRadius: 16,
+    minHeight: 56,
     justifyContent: "center",
     alignItems: "center",
-
-    marginTop: 10,
-    marginBottom: 30,
-
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    shadowOffset: {
-      width: 0,
-      height: 6,
-    },
-
-    elevation: 8,
+    marginTop: 6,
+    marginBottom: 10,
   },
 
   saveText: {
     color: "#fff",
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "800",
-    letterSpacing: 1,
   },
 
   logoContainer: {
@@ -676,7 +723,7 @@ const styles = StyleSheet.create({
 
 
 uploadButton: {
-  backgroundColor: "#111",
+  backgroundColor: "#FF3D8A",
   paddingHorizontal: 20,
   paddingVertical: 12,
   borderRadius: 12,
@@ -711,19 +758,21 @@ logoPlaceholder: {
 logo: {
   width: 120,
   height: 120,
-  borderRadius: 12,
+  borderRadius: 16,
   alignSelf: "center",
   marginVertical: 15,
   borderWidth: 1,
-  borderColor: "#ddd",
+  borderColor: "#E8DCE6",
+  backgroundColor: "#FFFBFD",
 },
 
 emptyLogo: {
-  width: 120,
+  width: 140,
   height: 120,
-  borderRadius: 12,
-  borderWidth: 1,
-  borderColor: "#ddd",
+  borderRadius: 16,
+  borderWidth: 1.5,
+  borderColor: "#FFB9D6",
+  backgroundColor: "#FFF1F7",
   borderStyle: "dashed",
   justifyContent: "center",
   alignItems: "center",
@@ -737,7 +786,7 @@ logoIcon: {
 
 logoText: {
   marginTop: 8,
-  color: "#666",
+  color: "#B23A6B",
   fontSize: 14,
 },
 });

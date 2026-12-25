@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { getProducts } from "../../src/services/productService";
+import { getAllProducts } from "../../src/services/productService";
 import { getOrders } from "../../src/services/orderService";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AuthContext } from "../../src/context/AuthContext";
 import SellerShopName from "../../src/components/SellerShopName";
+import GradientBackground from "../../src/components/GradientBackground";
 
 export default function AdminHome() {
   const { user, accountType } = useContext(AuthContext);
@@ -26,7 +27,7 @@ export default function AdminHome() {
   const loadStats = useCallback(async () => {
     try {
       setLoadError("");
-      const [products, orders] = await Promise.all([getProducts(), getOrders()]);
+      const [products, orders] = await Promise.all([getAllProducts(), getOrders()]);
       setStats({
         pending:products.filter(p=>p.status==="Pending").length,
         fixes:products.filter(p=>p.status==="Changes requested"||p.status==="Rejected").length,
@@ -42,8 +43,9 @@ export default function AdminHome() {
   useFocusEffect(useCallback(() => { setLoading(true); loadStats(); }, [loadStats]));
   return (
 
+    <GradientBackground>
     <SafeAreaView
-      style={{ flex: 1, backgroundColor: "#FFFFFF" }}
+      style={{ flex: 1 }}
       edges={["bottom"]}
     >
     <ScrollView
@@ -54,7 +56,7 @@ export default function AdminHome() {
     }}
     showsVerticalScrollIndicator={false}
   >
-      <TouchableOpacity style={{paddingVertical:16}} onPress={()=>router.push("/admin/seller-report")}><Text style={{fontWeight:"700"}}>Sales report & size alerts →</Text></TouchableOpacity><TouchableOpacity style={{paddingVertical:12}} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"store"}})}><Text>Store logo, banner & description →</Text></TouchableOpacity>{user?.uid!=="csZYq2Qf9Nf5RihzR4VABKl6MQb2"&&<TouchableOpacity style={{paddingVertical:14}} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"verification"}})}><Text>Seller verification →</Text></TouchableOpacity>}<Text style={styles.greeting}>STORE MANAGEMENT</Text>
+<Text style={styles.greeting}>STORE MANAGEMENT</Text>
 
       <Text style={styles.title}>
         DNATSHIRT
@@ -66,7 +68,12 @@ export default function AdminHome() {
 
       {accountType === "admin" && user?.email && <SellerShopName key={user.uid} uid={user.uid} email={user.email} />}
       {loadError ? <Text style={styles.loadError}>{loadError}</Text> : null}
-      {loading ? <ActivityIndicator color="#111" style={{ marginBottom: 16 }} /> : null}
+      {loading ? <ActivityIndicator color="#FF3D8A" style={{ marginBottom: 16 }} /> : null}
+      <View style={styles.linkGroup}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Sales report and size alerts" style={styles.linkCard} onPress={()=>router.push("/admin/seller-report")}><Text style={styles.linkText}>Sales report & size alerts</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Store logo, banner and description" style={styles.linkCard} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"store"}})}><Text style={styles.linkText}>Store logo, banner & description</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
+        {user?.uid!=="csZYq2Qf9Nf5RihzR4VABKl6MQb2"&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Seller verification" style={styles.linkCard} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"verification"}})}><Text style={styles.linkText}>Seller verification</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>}
+      </View>
 
       <View style={styles.statsContainer}>
         <View style={styles.statsCard}>
@@ -114,16 +121,18 @@ export default function AdminHome() {
         </View>
       </View>
 
-      {!loading&&!loadError&&<View style={{padding:15,backgroundColor:"#f4f4f4",borderRadius:12}}>
-        <Text style={{fontWeight:"800"}}>Store follow-up</Text>
-        <TouchableOpacity style={{paddingVertical:14}} onPress={()=>router.push("/admin/manage-products")}><Text>{stats.pending} awaiting review · {stats.fixes} need attention →</Text></TouchableOpacity>
-        <TouchableOpacity style={{paddingVertical:10}} onPress={()=>router.push("/admin/orders")}><Text>{stats.placed} new orders to prepare →</Text></TouchableOpacity>
+      {!loading&&!loadError&&<View style={styles.followUp}>
+        <Text style={styles.followUpTitle}>Store follow-up</Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Products awaiting review" style={styles.followUpRow} onPress={()=>router.push("/admin/manage-products")}><Text style={styles.followUpText}>{stats.pending} awaiting review · {stats.fixes} need attention</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="New orders to prepare" style={styles.followUpRow} onPress={()=>router.push("/admin/orders")}><Text style={styles.followUpText}>{stats.placed} new orders to prepare</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
       </View>}
       <Text style={styles.sectionTitle}>
         Quick Actions
       </Text>
 
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Manage Products"
         style={styles.actionCard}
         onPress={() =>
           router.push("/admin/manage-products")
@@ -145,6 +154,8 @@ export default function AdminHome() {
       </TouchableOpacity>
 
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Orders"
         style={styles.actionCard}
         onPress={() =>
           router.push("/admin/orders")
@@ -166,6 +177,8 @@ export default function AdminHome() {
       </TouchableOpacity>
 
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Analytics"
         style={styles.actionCard}
         onPress={() =>
           router.push("/admin/analytics")
@@ -187,6 +200,8 @@ export default function AdminHome() {
       </TouchableOpacity>
 
       {user?.uid==="csZYq2Qf9Nf5RihzR4VABKl6MQb2" && <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Admin Access Requests"
         style={styles.actionCard}
         onPress={() => router.push("/admin/admin-requests")}
       >
@@ -199,6 +214,8 @@ export default function AdminHome() {
       </TouchableOpacity>}
 
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Settings"
         style={styles.actionCard}
         onPress={() =>
           router.push("/admin/settings")
@@ -220,19 +237,19 @@ export default function AdminHome() {
       </TouchableOpacity>
     </ScrollView>
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
    paddingHorizontal: 16,
   },
 
   greeting: {
-    color: "#737373",
-    fontWeight: "700",
+    color: "#B23A6B",
+    fontWeight: "800",
     letterSpacing: 1.4,
     fontSize: 11,
     marginTop: 15,
@@ -241,14 +258,14 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 30,
     fontWeight: "bold",
-    color: "#111111",
+    color: "#0B1226",
     letterSpacing: -1,
     marginTop: 5,
   },
 
   subtitle: {
     fontSize: 15,
-    color: "#737373",
+    color: "#5B5566",
     marginTop: 5,
     marginBottom: 25,
   },
@@ -261,54 +278,68 @@ const styles = StyleSheet.create({
 
   statsCard: {
     width: "48%",
-    backgroundColor: "#F4F4F4",
-    borderRadius: 4,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
     padding: 18,
     alignItems: "flex-start",
-    borderWidth: 1,
-    borderColor: "#EEEEEE",
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
 
   statsIcon: {
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 1,
-    color: "#737373",
+    color: "#FF3D8A",
   },
 
   statsValue: {
     fontSize: 28,
     fontWeight: "bold",
     marginTop: 8,
-    color: "#111111",
+    color: "#0B1226",
   },
 
   statsTitle: {
     marginTop: 5,
-    color: "#6B7280",
+    color: "#5B5566",
     fontSize: 14,
   },
 
   sectionTitle: {
     fontSize: 20,
     fontWeight: "900",
-    color: "#111111",
+    color: "#0B1226",
     marginVertical: 20,
   },
 
   actionCard: {
-    backgroundColor: "#F4F4F4",
-    borderRadius: 4,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
     padding: 18,
+    minHeight: 72,
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 15,
-    borderWidth: 1,
-    borderColor: "#EEEEEE",
+    marginBottom: 12,
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
 
   actionIcon: {
-    fontSize: 13,
+    fontSize: 24,
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: "#FFF1F7",
+    textAlign: "center",
+    lineHeight: 48,
+    overflow: "hidden",
   },
 
   actionContent: {
@@ -319,17 +350,55 @@ const styles = StyleSheet.create({
   actionTitle: {
     fontSize: 17,
     fontWeight: "700",
-    color: "#111111",
+    color: "#0B1226",
   },
 
   actionSubtitle: {
-    color: "#737373",
+    color: "#5B5566",
     marginTop: 3,
   },
 
   arrow: {
     fontSize: 28,
-    color: "#111111",
+    color: "#FF3D8A",
+    fontWeight: "700",
   },
-  loadError: { color: "#B91C1C", marginBottom: 12 },
+  loadError: {
+    color: "#B32135",
+    backgroundColor: "#FFE8EA",
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 12,
+    fontWeight: "600",
+  },
+  linkGroup: { gap: 10, marginBottom: 18 },
+  linkCard: {
+    backgroundColor: "rgba(255,255,255,0.85)",
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  linkText: { fontWeight: "700", color: "#0B1226", flex: 1 },
+  followUp: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 16,
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  followUpTitle: { fontWeight: "800", fontSize: 16, color: "#0B1226" },
+  followUpRow: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  followUpText: { color: "#3A3F52", flex: 1 },
 });

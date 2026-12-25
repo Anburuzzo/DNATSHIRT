@@ -15,15 +15,19 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { router } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
 
 import { signupUser } from "../../src/services/authService";
 import { logoutUser } from "../../src/services/authService";
 import { AccountType } from "../../src/config/accountRoles";
+import GradientBackground from "../../src/components/GradientBackground";
 
 export default function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [focused, setFocused] = useState<"email" | "password" | null>(null);
   const [accountType, setAccountType] = useState<AccountType>("customer");
 
   const scrollRef = useRef<ScrollView>(null);
@@ -76,24 +80,42 @@ export default function Signup() {
   };
 
   return (
+    <GradientBackground>
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={styles.wordmark}>DNA TSHIRT</Text>
+        <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View accessibilityLabel="DNA TSHIRT" style={styles.logoWrap}>
+            <Svg width={104} height={42} viewBox="0 0 118 46">
+              <Defs>
+                <SvgLinearGradient id="dnaASignup" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor="#FF8A00" />
+                  <Stop offset="1" stopColor="#FF2E7E" />
+                </SvgLinearGradient>
+              </Defs>
+              <SvgText x="0" y="38" fontSize="44" fontWeight="900" fill="#0B1226">
+                DN<TSpan fill="url(#dnaASignup)">A</TSpan>
+              </SvgText>
+            </Svg>
+            <Text style={styles.logoSub}>T S H I R T</Text>
+          </View>
+
+          <View style={styles.card}>
           <Text style={styles.eyebrow}>JOIN THE MOVEMENT</Text>
-          <Text style={styles.title}>CREATE ACCOUNT.</Text>
+          <Text style={styles.title}>Create account</Text>
           <Text style={styles.subtitle}>Create your account and get first access to new drops.</Text>
 
-          <Text style={styles.label}>ACCOUNT TYPE</Text>
+          <Text style={styles.label}>Account type</Text>
           <View style={styles.accountTypeRow}>
             {(["customer", "admin"] as AccountType[]).map((type) => (
               <TouchableOpacity
                 key={type}
                 accessibilityRole="radio"
+                accessibilityLabel={type === "customer" ? "Customer, shop the collection" : "Admin, manage the store"}
                 accessibilityState={{ selected: accountType === type }}
                 style={[styles.accountTypeCard, accountType === type && styles.accountTypeSelected]}
                 onPress={() => setAccountType(type)}
+                activeOpacity={0.85}
               >
                 <Text style={[styles.accountTypeTitle, accountType === type && styles.accountTypeTitleSelected]}>
                   {type === "customer" ? "Customer" : "Admin"}
@@ -108,71 +130,108 @@ export default function Signup() {
             <Text style={styles.adminNote}>New admin accounts need a verified email and approval from the store admin.</Text>
           )}
 
-          <Text style={styles.label}>EMAIL ADDRESS</Text>
+          <Text style={styles.label}>Email address</Text>
           <TextInput
+            accessibilityLabel="Email address"
             autoCapitalize="none"
             autoComplete="email"
             keyboardType="email-address"
             returnKeyType="next"
             submitBehavior="submit"
             onSubmitEditing={() => passwordRef.current?.focus()}
+            onFocus={() => setFocused("email")}
+            onBlur={() => setFocused(null)}
             placeholder="you@example.com"
-            placeholderTextColor="#999999"
+            placeholderTextColor="#9AA1B5"
             value={email}
             onChangeText={setEmail}
-            style={styles.input}
+            style={[styles.input, focused === "email" && styles.inputFocused]}
           />
-          <Text style={styles.label}>PASSWORD</Text>
+          <Text style={styles.label}>Password</Text>
           <TextInput
             ref={passwordRef}
+            accessibilityLabel="Password, at least 6 characters"
             autoComplete="new-password"
             returnKeyType="go"
             onFocus={() => {
+              setFocused("password");
               if (Keyboard.isVisible()) scrollRef.current?.scrollToEnd({ animated: true });
             }}
+            onBlur={() => setFocused(null)}
             onSubmitEditing={() => void handleSignup()}
             placeholder="At least 6 characters"
-            placeholderTextColor="#999999"
+            placeholderTextColor="#9AA1B5"
             secureTextEntry
             value={password}
             onChangeText={setPassword}
-            style={styles.input}
+            style={[styles.input, focused === "password" && styles.inputFocused]}
           />
 
-          <TouchableOpacity style={styles.primaryButton} onPress={handleSignup} disabled={loading}>
-            {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>CREATE ACCOUNT</Text>}
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Create account"
+            accessibilityState={{ disabled: loading, busy: loading }}
+            style={[styles.primaryButton, loading && styles.buttonDisabled]}
+            onPress={handleSignup}
+            disabled={loading}
+            activeOpacity={0.85}
+          >
+            <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryGradient}>
+              {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>CREATE ACCOUNT</Text>}
+            </LinearGradient>
           </TouchableOpacity>
+          </View>
 
-          <TouchableOpacity style={styles.footerButton} onPress={() => router.replace("/login")}>
-            <Text style={styles.footerText}>ALREADY A MEMBER? <Text style={styles.footerLink}>SIGN IN</Text></Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Already a member? Sign in"
+            style={styles.footerButton}
+            onPress={() => router.replace("/login")}
+          >
+            <Text style={styles.footerText}>Already a member? <Text style={styles.footerLink}>Sign in</Text></Text>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FFFFFF" },
+  screen: { flex: 1, backgroundColor: "transparent" },
   flex: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: "center", padding: 24, paddingBottom: 35 },
-  wordmark: { color: "#111111", fontSize: 17, fontWeight: "900", letterSpacing: 0.4, marginBottom: 58 },
-  eyebrow: { color: "#737373", fontSize: 10, fontWeight: "800", letterSpacing: 1.5, marginBottom: 6 },
-  title: { color: "#111111", fontSize: 32, lineHeight: 37, fontWeight: "900", letterSpacing: -0.8 },
-  subtitle: { color: "#737373", fontSize: 14, lineHeight: 20, marginTop: 7, marginBottom: 30 },
-  label: { color: "#111111", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, marginBottom: 7 },
-  accountTypeRow: { flexDirection: "row", gap: 10, marginBottom: 16 },
-  accountTypeCard: { flex: 1, minHeight: 65, paddingHorizontal: 12, justifyContent: "center", borderWidth: 1, borderColor: "#D8D8D8", borderRadius: 5 },
-  accountTypeSelected: { borderColor: "#111111", backgroundColor: "#111111" },
-  accountTypeTitle: { color: "#111111", fontSize: 13, fontWeight: "800" },
-  accountTypeTitleSelected: { color: "#FFFFFF" },
-  accountTypeCaption: { color: "#737373", fontSize: 10, marginTop: 4 },
-  accountTypeCaptionSelected: { color: "#D0D0D0" },
-  adminNote: { color: "#737373", fontSize: 11, lineHeight: 16, marginTop: -8, marginBottom: 14 },
-  input: { height: 50, borderWidth: 1, borderColor: "#D8D8D8", borderRadius: 5, paddingHorizontal: 13, color: "#111111", marginBottom: 18 },
-  primaryButton: { minHeight: 52, backgroundColor: "#111111", borderRadius: 5, alignItems: "center", justifyContent: "center", marginTop: 4 },
-  primaryButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", letterSpacing: 0.8 },
-  footerButton: { alignItems: "center", paddingVertical: 18 },
-  footerText: { color: "#737373", fontSize: 10, fontWeight: "700", letterSpacing: 0.4 },
-  footerLink: { color: "#111111", fontWeight: "900" },
+  content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 20, paddingTop: 24, paddingBottom: 32 },
+  logoWrap: { alignSelf: "flex-start", marginBottom: 20, marginLeft: 4 },
+  logoSub: { color: "#0B1226", fontSize: 12, fontWeight: "800", letterSpacing: 5, marginTop: -2 },
+  card: {
+    backgroundColor: "#FFFFFF", borderRadius: 20, padding: 22,
+    shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.12, shadowRadius: 24, elevation: 4,
+  },
+  eyebrow: { color: "#FF2E7E", fontSize: 11, fontWeight: "800", letterSpacing: 1.6, marginBottom: 6 },
+  title: { color: "#0B1226", fontSize: 32, lineHeight: 38, fontWeight: "900", letterSpacing: -0.6 },
+  subtitle: { color: "#5B6478", fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 24 },
+  label: { color: "#0B1226", fontSize: 13, fontWeight: "700", marginBottom: 8 },
+  accountTypeRow: { flexDirection: "row", gap: 10, marginBottom: 18 },
+  accountTypeCard: {
+    flex: 1, minHeight: 68, paddingHorizontal: 14, paddingVertical: 12, justifyContent: "center",
+    borderWidth: 1.5, borderColor: "#E5E7F0", borderRadius: 16, backgroundColor: "#F8F9FC",
+  },
+  accountTypeSelected: { borderColor: "#FF2E7E", backgroundColor: "#FFF0F6" },
+  accountTypeTitle: { color: "#0B1226", fontSize: 15, fontWeight: "800" },
+  accountTypeTitleSelected: { color: "#0B1226" },
+  accountTypeCaption: { color: "#5B6478", fontSize: 12, marginTop: 3 },
+  accountTypeCaptionSelected: { color: "#C2185B" },
+  adminNote: { color: "#5B6478", fontSize: 12, lineHeight: 17, marginTop: -6, marginBottom: 16 },
+  input: {
+    minHeight: 56, borderWidth: 1.5, borderColor: "#E5E7F0", borderRadius: 14, paddingHorizontal: 16,
+    color: "#0B1226", fontSize: 15, backgroundColor: "#F8F9FC", marginBottom: 18,
+  },
+  inputFocused: { borderColor: "#FF2E7E", backgroundColor: "#FFFFFF" },
+  primaryButton: { borderRadius: 16, overflow: "hidden", marginTop: 2 },
+  primaryGradient: { minHeight: 56, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  buttonDisabled: { opacity: 0.6 },
+  primaryButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900", letterSpacing: 1 },
+  footerButton: { minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 10 },
+  footerText: { color: "#3D465E", fontSize: 14 },
+  footerLink: { color: "#FF2E7E", fontWeight: "900" },
 });

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db } from "../config/firebase";
+import { LinearGradient } from "expo-linear-gradient";
 
 export default function SellerShopName({ uid, email }: { uid: string; email: string }) {
   const [savedName, setSavedName] = useState<string>();
@@ -51,25 +52,28 @@ export default function SellerShopName({ uid, email }: { uid: string; email: str
   return <View style={styles.card}>
     <Text style={styles.title}>Shop name</Text>
     <Text style={styles.description}>The store team can find your shop by this name in Seller Chat.</Text>
-    {savedName === undefined && !error && <ActivityIndicator size="small" />}
+    {savedName === undefined && !error && <ActivityIndicator size="small" color="#FF2E7E" />}
     <TextInput accessibilityLabel="Shop name" autoCapitalize="words" editable={savedName !== undefined && !saving}
       maxLength={80} onChangeText={(value) => { setDraft(value); setNotice(""); }} placeholder="Enter your shop name"
-      placeholderTextColor="#64748B" style={styles.input} value={input} />
+      placeholderTextColor="#8A93A6" style={styles.input} value={input} />
     {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     {notice ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{notice}</Text> : null}
-    <Pressable accessibilityRole="button" disabled={!canSave} onPress={() => void save()}
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !canSave }} disabled={!canSave} onPress={() => void save()}
       style={[styles.button, !canSave && styles.disabled]}>
-      <Text style={styles.buttonText}>{saving ? "Saving…" : "Save shop name"}</Text>
+      <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.buttonInner}>
+        <Text style={styles.buttonText}>{saving ? "Saving…" : "Save shop name"}</Text>
+      </LinearGradient>
     </Pressable>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  card: { borderColor: "#E2E8F0", borderWidth: 1, borderRadius: 14, backgroundColor: "#F8FAFC", padding: 16, marginBottom: 16, gap: 8 },
-  title: { color: "#0F172A", fontSize: 17, fontWeight: "700" },
-  description: { color: "#475569", fontSize: 13 },
-  input: { borderColor: "#CBD5E1", borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, color: "#0F172A", backgroundColor: "#FFFFFF" },
-  button: { backgroundColor: "#0F172A", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10, alignSelf: "flex-start" },
+  card: { borderRadius: 18, backgroundColor: "#FFFFFF", padding: 18, marginBottom: 16, gap: 10, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
+  title: { color: "#0B1226", fontSize: 17, fontWeight: "700" },
+  description: { color: "#5B6478", fontSize: 13, lineHeight: 19 },
+  input: { borderColor: "#E7D9E4", borderWidth: 1, borderRadius: 12, minHeight: 48, paddingHorizontal: 14, paddingVertical: 10, color: "#0B1226", backgroundColor: "#FFFFFF", fontSize: 15 },
+  button: { borderRadius: 999, overflow: "hidden", alignSelf: "flex-start" },
+  buttonInner: { minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 22, borderRadius: 999 },
   buttonText: { color: "#FFFFFF", fontWeight: "700" },
   disabled: { opacity: 0.5 },
   notice: { color: "#166534", fontSize: 13 },

@@ -13,6 +13,9 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { market, photo } from "../src/services/market";
 import { auth } from "../src/config/firebase";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { LinearGradient } from "expo-linear-gradient";
+import GradientBackground from "../src/components/GradientBackground";
 const titles: Record<string, string> = {
   support: "Store support",
   rate: "Review purchase",
@@ -91,18 +94,28 @@ export default function Tools() {
   const button = (label: string, f: () => Promise<void>, key = label) => (
     <Pressable
       key={key}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       disabled={busy}
-      style={{
-        padding: 13,
-        backgroundColor: "#15382F",
-        borderRadius: 12,
-        opacity: busy ? 0.5 : 1,
-      }}
+      style={{ opacity: busy ? 0.5 : 1 }}
       onPress={() => run(f)}
     >
-      <Text style={{ color: "white", textAlign: "center", fontWeight: "700" }}>
-        {label}
-      </Text>
+      <LinearGradient
+        colors={["#FF8A3D", "#FF3D8A"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={{
+          paddingHorizontal: 16,
+          paddingVertical: 13,
+          minHeight: 52,
+          justifyContent: "center",
+          borderRadius: 16,
+        }}
+      >
+        <Text style={{ color: "white", textAlign: "center", fontWeight: "800", fontSize: 15 }}>
+          {label}
+        </Text>
+      </LinearGradient>
     </Pressable>
   );
   const upload = (label: string, url: string, save: (v: string) => void) => (
@@ -110,7 +123,7 @@ export default function Tools() {
       {!!url && (
         <Image
           source={{ uri: url }}
-          style={{ height: 148, borderRadius: 12 }}
+          style={{ height: 148, borderRadius: 16, backgroundColor: "#F3E9EF" }}
         />
       )}
       {button(label, async () => {
@@ -122,10 +135,21 @@ export default function Tools() {
   );
   const input = {
     backgroundColor: "white",
-    borderRadius: 12,
-    padding: 14,
-    color: "#121212",
-  };
+    borderRadius: 16,
+    padding: 16,
+    minHeight: 52,
+    fontSize: 15,
+    color: "#0B1226",
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  } as const;
+  const card = { ...input, borderRadius: 20, gap: 10 } as const;
+  const label = { fontWeight: "700", color: "#0B1226", fontSize: 14 } as const;
+  const muted = { color: "#606571", lineHeight: 20 } as const;
+  const section = { fontWeight: "800", color: "#0B1226", fontSize: 16, marginTop: 10 } as const;
   const staffAction = (
     action: string,
     enabled: boolean,
@@ -167,42 +191,74 @@ export default function Tools() {
       if (["Approved", "Rejected", "Changes requested"].includes(row.action))
         totals[row.actor] = (totals[row.actor] || 0) + 1;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#F2F5F4" }}>
+    <GradientBackground>
+    <SafeAreaView style={{ flex: 1 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          onPress={() => router.back()}
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" }}
+        >
+          <Ionicons name="arrow-back" size={22} color="#0B1226" />
+        </Pressable>
+        <Text style={{ flex: 1, fontSize: 22, fontWeight: "800", color: "#0B1226" }}>
+          {titles[mode] || "Store tools"}
+        </Text>
+        {busy && <ActivityIndicator color="#FF3D8A" />}
+      </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 18, gap: 12 }}
+        contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 32, gap: 12 }}
       >
-        <Pressable onPress={() => router.back()}>
-          <Text style={{ fontSize: 22, fontWeight: "800" }}>
-            ‹ {titles[mode]}
+        {!!error && (
+          <Text style={{ color: "#B32135", backgroundColor: "#FFE8EA", borderRadius: 14, padding: 14, fontWeight: "700", overflow: "hidden" }}>
+            {error}
           </Text>
-        </Pressable>
-        {busy && <ActivityIndicator />}
-        {!!error && <Text style={{ color: "#922632" }}>{error}</Text>}
+        )}
         {mode !== "rate" && button("Refresh", load)}
         {mode === "verification" && data && (
           <>
-            <Text style={{ fontWeight: "700" }}>
-              Business review · {data.status}
-            </Text>
-            {!!data.note && <Text>Owner feedback · {data.note}</Text>}
-            <Text>
-              Submit public business details for manual owner review. Do not
-              enter ID numbers, bank details or personal documents.
-            </Text>
+            <View style={card}>
+              <Text style={label}>Business review</Text>
+              <Text
+                style={{
+                  alignSelf: "flex-start",
+                  fontWeight: "800",
+                  fontSize: 12,
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 999,
+                  overflow: "hidden",
+                  color: data.status === "Reviewed" ? "#126342" : data.status === "Needs changes" ? "#B32135" : "#904212",
+                  backgroundColor: data.status === "Reviewed" ? "#E5F6EE" : data.status === "Needs changes" ? "#FFE8EA" : "#FFF1D6",
+                }}
+              >
+                {data.status}
+              </Text>
+              {!!data.note && <Text style={muted}>Owner feedback · {data.note}</Text>}
+              <Text style={muted}>
+                Submit public business details for manual owner review. Do not
+                enter ID numbers, bank details or personal documents.
+              </Text>
+            </View>
             {["Not submitted", "Needs changes"].includes(data.status) && (
               <>
+                <Text style={label}>Registered business name</Text>
                 <TextInput
                   style={input}
                   placeholder="Registered business name"
+                  placeholderTextColor="#8A8F9C"
                   accessibilityLabel="Registered business name"
                   maxLength={90}
                   value={business}
                   onChangeText={setBusiness}
                 />
+                <Text style={label}>Business country or region</Text>
                 <TextInput
                   style={input}
                   placeholder="Business country or region"
+                  placeholderTextColor="#8A8F9C"
                   accessibilityLabel="Business country or region"
                   maxLength={60}
                   value={region}
@@ -238,26 +294,31 @@ export default function Tools() {
         {mode === "owner" && data && (
           <>
             {data.counts && (
-              <View style={input}>
-                <Text style={{ fontWeight: "800" }}>Marketplace overview</Text>
+              <View style={card}>
+                <Text style={{ fontWeight: "800", color: "#0B1226", fontSize: 16 }}>Marketplace overview</Text>
                 {[
                   "Products awaiting review",
                   "Open support tickets",
                   "Enabled reviewers",
                   "Seller checks pending",
                 ].map((label, i) => (
-                  <Text key={label} style={{ marginTop: 8 }}>
-                    {label} · {data.counts[i]}
+                  <Text key={label} style={{ marginTop: 4, color: "#3A3F52" }}>
+                    {label} · <Text style={{ fontWeight: "800", color: "#B23A6B" }}>{data.counts[i]}</Text>
                   </Text>
                 ))}
               </View>
             )}
+            {!!data.checks && data.checks.length === 0 && (
+              <View style={card}><Text style={muted}>No seller checks waiting.</Text></View>
+            )}
             {data.checks?.map((x: any) => (
-              <View key={x.version} style={{ gap: 9 }}>
-                <Text style={{ fontWeight: "700" }}>
+              <View key={x.version} style={card}>
+                <Text style={{ fontWeight: "800", color: "#0B1226" }}>
                   {x.business} · {x.region}
                 </Text>
-                <Text selectable>Seller UID · {x.id}</Text>
+                <Text style={{ alignSelf: "flex-start", fontWeight: "800", fontSize: 12, color: "#904212", backgroundColor: "#FFF1D6", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, overflow: "hidden" }}>
+                  Pending review
+                </Text>
                 {button("Confirm manual review", async () =>
                   Alert.alert(
                     "Business details checked?",
@@ -283,6 +344,7 @@ export default function Tools() {
                 <TextInput
                   style={input}
                   placeholder="Correction needed"
+                  placeholderTextColor="#8A8F9C"
                   accessibilityLabel="Correction needed"
                   value={notes[x.version] || ""}
                   maxLength={240}
@@ -303,9 +365,11 @@ export default function Tools() {
                 })}
               </View>
             ))}
-            <Text>Manage access by verified account email</Text>
+            <Text style={section}>Manage access by verified account email</Text>
+            <Text style={label}>Account email</Text>
             <TextInput
               style={input}
+              accessibilityLabel="Account email"
               placeholder="Email"
               placeholderTextColor="#676C70"
               autoCapitalize="none"
@@ -324,10 +388,12 @@ export default function Tools() {
             {button("Restore seller tools", async () =>
               staffAction("block", false),
             )}
-            <Text>Commission & payout preview · no transfers</Text>
+            <Text style={section}>Commission & payout preview · no transfers</Text>
+            <Text style={label}>Seller ID</Text>
             <TextInput
               style={input}
-              placeholder="Seller UID"
+              accessibilityLabel="Seller ID"
+              placeholder="Seller ID"
               placeholderTextColor="#676C70"
               autoCapitalize="none"
               value={seller}
@@ -336,8 +402,10 @@ export default function Tools() {
                 preview(null);
               }}
             />
+            <Text style={label}>Commission %</Text>
             <TextInput
               style={input}
+              accessibilityLabel="Commission percent"
               placeholder="Commission %"
               placeholderTextColor="#676C70"
               keyboardType="decimal-pad"
@@ -354,16 +422,24 @@ export default function Tools() {
               );
             })}
             {quote && (
-              <Text>
-                Orders ₹{quote.gross} · Fee ₹{quote.fee} · Estimated payout ₹
-                {quote.net} before taxes and refunds
-              </Text>
+              <View style={card}>
+                <Text style={{ color: "#0B1226", lineHeight: 21 }}>
+                  Orders ₹{quote.gross} · Fee ₹{quote.fee} · Estimated payout ₹
+                  {quote.net} before taxes and refunds
+                </Text>
+              </View>
             )}
-            <Text>REVIEWER ACCESS</Text>
+            <Text style={section}>Reviewer access</Text>
+            {data.roles.length === 0 && (
+              <View style={card}><Text style={muted}>No reviewers yet.</Text></View>
+            )}
             {data.roles.map((x: any) => (
-              <View key={x.id} style={input}>
-                <Text>
-                  {x.email || x.id} · {x.enabled ? "Enabled" : "Disabled"}
+              <View key={x.id} style={card}>
+                <Text style={{ fontWeight: "700", color: "#0B1226" }}>
+                  {x.email || "Reviewer"}
+                </Text>
+                <Text style={{ alignSelf: "flex-start", fontWeight: "800", fontSize: 12, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, overflow: "hidden", color: x.enabled ? "#126342" : "#606571", backgroundColor: x.enabled ? "#E5F6EE" : "#F1F2F5" }}>
+                  {x.enabled ? "Enabled" : "Disabled"}
                 </Text>
                 {!!x.email &&
                   button(
@@ -373,10 +449,13 @@ export default function Tools() {
                   )}
               </View>
             ))}
-            <Text>SUPPORT INBOX</Text>
-            {data.tickets.map((x: any) =>
+            <Text style={section}>Support inbox</Text>
+            {data.tickets.length === 0 && (
+              <View style={card}><Text style={muted}>No support tickets.</Text></View>
+            )}
+            {data.tickets.map((x: any, i: number) =>
               button(
-                x.status + " · " + x.id,
+                x.status + " · Support ticket " + (i + 1),
                 async () =>
                   router.push({
                     pathname: "/store-tools",
@@ -385,16 +464,19 @@ export default function Tools() {
                 x.id,
               ),
             )}
-            <Text>CUSTOMER REVIEWS</Text>
+            <Text style={section}>Customer reviews</Text>
+            {data.reviews.length === 0 && (
+              <View style={card}><Text style={muted}>No reviews waiting for moderation.</Text></View>
+            )}
             {data.reviews.map((x: any) => (
-              <View key={x.id} style={{ ...input, gap: 10 }}>
-                <Text>
+              <View key={x.id} style={card}>
+                <Text style={{ fontWeight: "800", color: "#0B1226" }}>
                   {x.product} · {x.rating}/5
                 </Text>
-                <Text>{x.text}</Text>
+                <Text style={muted}>{x.text}</Text>
                 {!!x.photo && (
                   <Image
-                    style={{ height: 230 }}
+                    style={{ height: 230, borderRadius: 16, backgroundColor: "#F3E9EF" }}
                     resizeMode="contain"
                     source={{ uri: x.photo }}
                   />
@@ -415,20 +497,36 @@ export default function Tools() {
         )}
         {mode === "history" && (
           <>
-            <Text>Decisions in the latest 200 events</Text>
-            {Object.entries(totals).map(([name, n]) => (
-              <Text key={name}>
-                {name} · {n}
-              </Text>
+            <Text style={muted}>Decisions in the latest 200 events</Text>
+            {Object.entries(totals).map(([name, n], i) => (
+              <View key={name} style={card}>
+                <Text style={{ color: "#0B1226" }}>
+                  Reviewer {i + 1} · <Text style={{ fontWeight: "800", color: "#B23A6B" }}>{n} decisions</Text>
+                </Text>
+              </View>
             ))}
+            {!!data && data.length === 0 && (
+              <View style={card}><Text style={muted}>No review activity yet.</Text></View>
+            )}
             {data?.map((x: any, i: number) => (
-              <Text style={input} key={i}>
-                {x.action} {String(x.enabled ?? "")} · {x.target}
-                {"\n"}
-                {x.actor} · {x.at}
-              </Text>
+              <View style={card} key={i}>
+                <Text style={{ fontWeight: "800", color: "#0B1226" }}>
+                  {x.action}
+                  {x.enabled === true ? " · Enabled" : x.enabled === false ? " · Disabled" : ""}
+                </Text>
+                {!!x.at && (
+                  <Text style={muted}>
+                    {new Date(x.at).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                  </Text>
+                )}
+              </View>
             ))}
           </>
+        )}
+        {mode === "support" && !!data && data.length === 0 && (
+          <View style={card}>
+            <Text style={muted}>No messages yet. Send the first message below.</Text>
+          </View>
         )}
         {mode === "support" &&
           data?.map((m: any, i: number) => (
@@ -437,26 +535,34 @@ export default function Tools() {
               selectable
               style={{
                 ...input,
-                backgroundColor: m.mine ? "#D8F3E4" : "white",
+                backgroundColor: m.mine ? "#FFE4F0" : "white",
+                lineHeight: 21,
               }}
             >
-              {m.mine ? "You" : "Reply"} · {m.text}
+              <Text style={{ fontWeight: "800", color: m.mine ? "#8A2A52" : "#0B1226" }}>
+                {m.mine ? "You" : "Reply"}
+              </Text>
+              {" · "}
+              {m.text}
             </Text>
           ))}
         {mode === "rate" && (
           <>
+            <Text style={label}>Your rating</Text>
             <View style={{ flexDirection: "row" }}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <Pressable
                   key={n}
+                  accessibilityRole="button"
                   accessibilityLabel={n + " stars"}
+                  accessibilityState={{ selected: n === stars }}
                   onPress={() => rate(n)}
+                  style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}
                 >
                   <Text
                     style={{
-                      fontSize: 34,
-                      padding: 5,
-                      color: n <= stars ? "#925800" : "#777",
+                      fontSize: 36,
+                      color: n <= stars ? "#FF8A3D" : "#C9B8C6",
                     }}
                   >
                     {n <= stars ? "★" : "☆"}
@@ -469,16 +575,25 @@ export default function Tools() {
         )}
         {mode === "store" && (
           <>
+            <Text style={label}>Store logo</Text>
             {upload("Store logo", image, attach)}
+            <Text style={label}>Store banner</Text>
             {upload("Store banner", banner, cover)}
           </>
         )}
         {["support", "rate", "store"].includes(mode) && (
           <>
-            {!!orderTag && <Text style={{fontWeight:"700"}}>Report issue · Order {order}</Text>}
+            {!!orderTag && (
+              <Text style={{ fontWeight: "800", color: "#8A2A52" }}>
+                Report issue · Order #{String(order).slice(0, 6).toUpperCase()}
+              </Text>
+            )}
+            <Text style={label}>
+              {mode === "store" ? "About your store" : mode === "rate" ? "Your review" : "Message"}
+            </Text>
             <TextInput
               multiline
-              style={{ ...input, minHeight: 100 }}
+              style={{ ...input, minHeight: 110, textAlignVertical: "top" }}
               value={text}
               onChangeText={write}
               maxLength={mode === "support" ? 1500 - orderTag.length : 500}
@@ -533,5 +648,6 @@ export default function Tools() {
         )}
       </ScrollView>
     </SafeAreaView>
+    </GradientBackground>
   );
 }

@@ -1,5 +1,7 @@
 import { useContext, useEffect, useRef } from "react";
-import { Animated, Easing, Image, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
+import GradientBackground from "../src/components/GradientBackground";
 import { router, useRootNavigationState } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AuthContext } from "../src/context/AuthContext";
@@ -36,22 +38,36 @@ export default function Index() {
   }, [authLoading, opacity, rootNavigationState?.key, user]);
 
   return (
-    <View style={styles.screen}>
-      <StatusBar style="light" />
-      <Animated.View style={[styles.brand, { opacity, transform: [{ scale }] }]}>
-        <Image source={require("../assets/images/g-boss-icon.png")} style={styles.logo} resizeMode="contain" />
-        <Animated.View style={[styles.nameWrap, { opacity: nameOpacity }]}>
-          <Text style={styles.name}>G Boss</Text>
+    <GradientBackground>
+      <View style={styles.screen}>
+        <StatusBar style="dark" />
+        <Animated.View
+          accessibilityLabel="DNA TSHIRT"
+          style={[styles.brand, { opacity, transform: [{ scale }] }]}
+        >
+          <Svg width={196} height={78} viewBox="0 0 118 46">
+            <Defs>
+              <SvgLinearGradient id="dnaASplash" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#FF8A00" />
+                <Stop offset="1" stopColor="#FF2E7E" />
+              </SvgLinearGradient>
+            </Defs>
+            <SvgText x="0" y="38" fontSize="44" fontWeight="900" fill="#0B1226">
+              DN<TSpan fill="url(#dnaASplash)">A</TSpan>
+            </SvgText>
+          </Svg>
+          <Animated.View style={[styles.nameWrap, { opacity: nameOpacity }]}>
+            <Text style={styles.name}>T S H I R T</Text>
+          </Animated.View>
         </Animated.View>
-      </Animated.View>
-    </View>
+      </View>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#59071C", alignItems: "center", justifyContent: "center" },
+  screen: { flex: 1, backgroundColor: "transparent", alignItems: "center", justifyContent: "center" },
   brand: { alignItems: "center", justifyContent: "center" },
-  logo: { width: 176, height: 176, borderRadius: 28 },
-  nameWrap: { alignItems: "center", marginTop: 16 },
-  name: { color: "#FFF2D7", fontSize: 30, fontWeight: "800", letterSpacing: 0.5 },
+  nameWrap: { alignItems: "center", marginTop: 10 },
+  name: { color: "#0B1226", fontSize: 20, fontWeight: "800", letterSpacing: 4 },
 });

@@ -19,7 +19,11 @@ export default function RootLayout() {
 
             <OrderUpdatesProvider>
             <Stack
-              screenOptions={{ headerShown: false }}
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: "#FFE8D6" },
+                animation: "fade",
+              }}
               screenLayout={({ route, children }) =>
                 ["index", "(tabs)", "(auth)", "product"].includes(route.name.split("/")[0])
                   ? children : <AccessGate>{children}</AccessGate>

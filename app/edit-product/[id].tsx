@@ -22,6 +22,10 @@ import {
 
 import { PRODUCT_SIZES, ProductSize } from "../../src/types/Product";
 import { logger } from "../../src/utils/logger";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { LinearGradient } from "expo-linear-gradient";
+import GradientBackground from "../../src/components/GradientBackground";
 
 const MAX_IMAGES = 5;
 
@@ -276,7 +280,7 @@ export default function EditProduct() {
     try {
       setUpdating(true);
 
-      await updateProduct(productId!, {
+      const liveStatus = await updateProduct(productId!, {
         name: colour.trim() ? name.trim()+" · "+colour.trim() : name.trim(),
         originalPrice: originalPriceValue,
         price: priceValue,
@@ -295,7 +299,7 @@ export default function EditProduct() {
         status: newTotalStock > 0 ? "Active" : "Out of Stock",
       });
 
-      Alert.alert("Success", "Submitted for staff review.", [
+      Alert.alert("Success", liveStatus === "Pending" ? "Submitted for staff review." : "Product updated and live in the store.", [
         {
           text: "OK",
           onPress: () => router.replace("/admin/manage-products"),
@@ -311,25 +315,39 @@ export default function EditProduct() {
 
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" />
-        <Text style={styles.loadingText}>Loading product...</Text>
-      </View>
+      <GradientBackground>
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color="#FF3D8A" />
+          <Text style={styles.loadingText}>Loading product…</Text>
+        </View>
+      </GradientBackground>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <GradientBackground>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          style={styles.backBtn}
+          onPress={() => router.back()}
+        >
+          <Ionicons name="arrow-back" size={22} color="#0B1226" />
+        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>Edit product</Text>
+          <Text style={styles.subtitle}>Submitting hides this listing until staff approve it again.</Text>
+        </View>
+      </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.eyebrow}>DNATSHIRT · STORE</Text>
-        <Text style={styles.title}>Edit product</Text>
-        <Text style={styles.subtitle}>Submitting hides this listing until staff approve it again.</Text>
-
         {/* MULTIPLE IMAGE PREVIEW */}
+        <View style={styles.card}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Product images</Text>
           <Text style={styles.sectionMeta}>{images.length}/{MAX_IMAGES}</Text>
@@ -346,13 +364,15 @@ export default function EditProduct() {
 
               <Text style={styles.imageLabel}>
                 {index === 0
-                  ? "MAIN / FRONT"
+                  ? "Main / front"
                   : index === 1
                     ? "BACK"
-                    : `VIEW ${index + 1}`}
+                    : `View ${index + 1}`}
               </Text>
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={"Remove image " + (index + 1)}
                 style={styles.removeButton}
                 onPress={() => removeImage(index)}
                 disabled={uploading || updating}
@@ -364,63 +384,78 @@ export default function EditProduct() {
         </ScrollView>
 
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Add product images"
           style={styles.uploadButton}
           onPress={pickImages}
           disabled={uploading || updating || images.length >= MAX_IMAGES}
         >
+          <Ionicons name="images-outline" size={20} color="#B23A6B" />
           <Text style={styles.uploadText}>
-            {uploading ? "UPLOADING IMAGES…" : "+  ADD PRODUCT IMAGES"}
+            {uploading ? "Uploading images…" : "Add product images"}
           </Text>
         </TouchableOpacity>
+        </View>
 
+        <View style={styles.card}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Product details</Text>
         </View>
-        <Text style={styles.fieldLabel}>PRODUCT NAME</Text>
+        <Text style={styles.fieldLabel}>Product name</Text>
         <TextInput
           value={name}
           onChangeText={setName}
           placeholder="Product Name"
+          accessibilityLabel="Product name"
+          placeholderTextColor="#8A8F9C"
           style={styles.input}
         />
 
 <Text style={styles.fieldLabel}>Colour (optional)</Text>
 <TextInput style={styles.input} accessibilityLabel="Colour" maxLength={24} placeholder="Black" value={colour} onChangeText={v=>setColour(v.replace(/·/g,""))}/>
-<Text style={{color:"#626262",marginBottom:12}}>Use the same product name and category for each colour. Submit separate photos and stock per colour.</Text>
+<Text style={styles.hint}>Use the same product name and category for each colour. Submit separate photos and stock per colour.</Text>
         <View style={styles.priceRow}>
           <View style={styles.priceField}>
-            <Text style={styles.fieldLabel}>ACTUAL PRICE</Text>
+            <Text style={styles.fieldLabel}>Actual price</Text>
             <TextInput
+              accessibilityLabel="Actual price"
               value={originalPrice}
               onChangeText={setOriginalPrice}
               placeholder="₹ 0"
+              placeholderTextColor="#8A8F9C"
               keyboardType="numeric"
               style={styles.input}
             />
           </View>
           <View style={styles.priceField}>
-            <Text style={styles.fieldLabel}>OFFER PRICE</Text>
+            <Text style={styles.fieldLabel}>Offer price</Text>
             <TextInput
+              accessibilityLabel="Offer price"
               value={price}
               onChangeText={setPrice}
               placeholder="₹ 0"
+              placeholderTextColor="#8A8F9C"
               keyboardType="numeric"
               style={styles.input}
             />
           </View>
         </View>
 
-        <Text style={styles.fieldLabel}>CATEGORY</Text>
+        <Text style={styles.fieldLabel}>Category</Text>
         <TextInput
           value={category}
           onChangeText={setCategory}
           placeholder="Category"
+          accessibilityLabel="Category"
+          placeholderTextColor="#8A8F9C"
           style={styles.input}
         />
 
-        <Text style={styles.fieldLabel}>DESCRIPTION</Text>
+        <Text style={styles.fieldLabel}>Description</Text>
         <TextInput
           placeholder="Product Description"
+          accessibilityLabel="Description"
+          placeholderTextColor="#8A8F9C"
           value={description}
           onChangeText={setDescription}
           multiline
@@ -428,7 +463,9 @@ export default function EditProduct() {
           style={[styles.input, styles.description]}
         />
 
-        <View style={styles.stockContainer}>
+        </View>
+
+        <View style={[styles.card, styles.stockContainer]}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Size-wise stock</Text>
             <Text style={styles.sectionMeta}>{totalStock} units</Text>
@@ -449,44 +486,93 @@ export default function EditProduct() {
               <Text style={styles.sizeLabel}>{size}</Text>
 
               <TextInput
+                accessibilityLabel={"Stock for " + size}
+                placeholderTextColor="#8A8F9C"
                 value={stockBySize[size]}
                 onChangeText={(value) => updateSizeStock(size, value)}
                 placeholder="Quantity"
                 keyboardType="number-pad"
-                style={styles.stockInput}/><TextInput accessibilityLabel={"Chest in inches for "+size} placeholder="Chest in" placeholderTextColor="#737780" keyboardType="decimal-pad" style={{borderWidth:1,borderColor:"#ddd",borderRadius:8,padding:7,minHeight:44,textAlign:"center",color:"#111"}} value={chest[size]||""} onChangeText={v=>{if(/^\d{0,3}(\.\d{0,2})?$/.test(v))setChest({...chest,[size]:v})}}/>
+                style={styles.stockInput}/><TextInput accessibilityLabel={"Chest in inches for "+size} placeholder="Chest in" placeholderTextColor="#737780" keyboardType="decimal-pad" style={styles.chestInput} value={chest[size]||""} onChangeText={v=>{if(/^\d{0,3}(\.\d{0,2})?$/.test(v))setChest({...chest,[size]:v})}}/>
             </View>
           ))}
 
           <View style={styles.stockSummary}>
-            <Text style={styles.stockSummaryLabel}>TOTAL INVENTORY</Text>
-            <Text style={styles.totalStock}>{totalStock} UNITS</Text>
+            <Text style={styles.stockSummaryLabel}>Total inventory</Text>
+            <Text style={styles.totalStock}>{totalStock} units</Text>
           </View>
         </View>
       </ScrollView>
 
       <View style={styles.footer}>
         <TouchableOpacity
-          style={[styles.updateButton, (updating || uploading) && styles.disabledButton]}
+          accessibilityRole="button"
+          accessibilityLabel="Submit product for review"
+          style={(updating || uploading) && styles.disabledButton}
           disabled={updating || uploading}
           onPress={handleUpdate}
           activeOpacity={0.85}
         >
-          <Text style={styles.updateText}>{updating ? "SAVING CHANGES…" : "SUBMIT FOR REVIEW"}</Text>
+          <LinearGradient
+            colors={["#FF8A3D", "#FF3D8A"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.updateButton}
+          >
+            <Text style={styles.updateText}>{updating ? "Saving changes…" : "Submit for review"}</Text>
+          </LinearGradient>
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  backBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  card: {
     backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 14,
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  hint: { color: "#606571", marginBottom: 12, lineHeight: 19 },
+  chestInput: {
+    width: 92,
+    borderWidth: 1,
+    borderColor: "#E8DCE6",
+    backgroundColor: "#FFFBFD",
+    borderRadius: 12,
+    padding: 7,
+    minHeight: 50,
+    textAlign: "center",
+    color: "#0B1226",
   },
 
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 18,
+    paddingHorizontal: 16,
+    paddingTop: 4,
     paddingBottom: 130,
   },
 
@@ -498,21 +584,20 @@ const styles = StyleSheet.create({
 
   loadingText: {
     marginTop: 12,
-    color: "#737373",
+    color: "#5B5566",
+    fontWeight: "600",
   },
 
   eyebrow: { color: "#737373", fontSize: 10, fontWeight: "800", letterSpacing: 1.8 },
   title: {
-    fontSize: 32,
-    fontWeight: "900",
-    letterSpacing: -1.2,
-    marginTop: 7,
-    color: "#111111",
+    fontSize: 22,
+    fontWeight: "800",
+    color: "#0B1226",
   },
-  subtitle: { color: "#737373", fontSize: 14, marginTop: 5, marginBottom: 25 },
-  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8, marginBottom: 13 },
-  sectionTitle: { color: "#111111", fontSize: 18, fontWeight: "800", letterSpacing: -0.3 },
-  sectionMeta: { color: "#737373", fontSize: 12, fontWeight: "700" },
+  subtitle: { color: "#5B5566", fontSize: 13, marginTop: 2, lineHeight: 18 },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 13 },
+  sectionTitle: { color: "#0B1226", fontSize: 17, fontWeight: "800" },
+  sectionMeta: { color: "#8A2A52", backgroundColor: "#FFE4F0", fontSize: 12, fontWeight: "800", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: "hidden" },
 
   imageList: {
     marginBottom: 5,
@@ -526,27 +611,26 @@ const styles = StyleSheet.create({
   image: {
     width: 148,
     height: 184,
-    borderRadius: 5,
-    backgroundColor: "#F5F5F5",
+    borderRadius: 16,
+    backgroundColor: "#F3E9EF",
   },
 
   imageLabel: {
     textAlign: "center",
     marginTop: 7,
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 0.7,
-    color: "#737373",
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#606571",
   },
 
   removeButton: {
     position: "absolute",
-    top: 7,
-    right: 7,
-    width: 25,
-    height: 25,
-    borderRadius: 20,
-    backgroundColor: "#EF4444",
+    top: 2,
+    right: 2,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,61,138,0.92)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -559,18 +643,18 @@ const styles = StyleSheet.create({
   },
 
   input: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 4,
+    backgroundColor: "#FFFBFD",
+    borderRadius: 14,
     paddingHorizontal: 14,
-    height: 54,
-    marginBottom: 17,
+    minHeight: 52,
+    marginBottom: 14,
     borderWidth: 1,
-    borderColor: "#D6D6D6",
+    borderColor: "#E8DCE6",
     fontSize: 15,
-    color: "#111111",
+    color: "#0B1226",
     fontWeight: "600",
   },
-  fieldLabel: { color: "#555555", fontSize: 10, fontWeight: "800", letterSpacing: 1.1, marginBottom: 8 },
+  fieldLabel: { color: "#0B1226", fontSize: 14, fontWeight: "700", marginBottom: 8 },
   priceRow: { flexDirection: "row", gap: 12 },
   priceField: { flex: 1 },
 
@@ -580,7 +664,6 @@ const styles = StyleSheet.create({
   },
 
   stockContainer: {
-    marginTop: 6,
     marginBottom: 18,
   },
 
@@ -592,9 +675,9 @@ const styles = StyleSheet.create({
   },
 
   notice: {
-    backgroundColor: "#FEF3C7",
+    backgroundColor: "#FFF1D6",
     padding: 12,
-    borderRadius: 4,
+    borderRadius: 14,
     marginBottom: 15,
   },
 
@@ -606,55 +689,60 @@ const styles = StyleSheet.create({
   stockRow: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 8,
     marginBottom: 10,
   },
 
   sizeLabel: {
-    width: 54,
+    width: 48,
     fontSize: 13,
     fontWeight: "800",
-    color: "#111111",
+    color: "#0B1226",
   },
 
   stockInput: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#FFFBFD",
     borderWidth: 1,
-    borderColor: "#D6D6D6",
-    borderRadius: 4,
+    borderColor: "#E8DCE6",
+    borderRadius: 12,
     paddingHorizontal: 14,
-    height: 50,
+    minHeight: 50,
     fontSize: 15,
-    color: "#111111",
+    color: "#0B1226",
   },
 
   totalStock: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#111111",
+    color: "#0B1226",
   },
 
   uploadButton: {
-    backgroundColor: "#111111",
-    height: 50,
+    flexDirection: "row",
+    gap: 8,
+    backgroundColor: "#FFF1F7",
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: "#FFB9D6",
+    minHeight: 54,
+    alignItems: "center",
     justifyContent: "center",
-    borderRadius: 4,
-    marginBottom: 28,
+    borderRadius: 16,
+    marginTop: 12,
   },
 
   uploadText: {
-    color: "#FFFFFF",
+    color: "#B23A6B",
     textAlign: "center",
     fontWeight: "800",
-    fontSize: 11,
-    letterSpacing: 1,
+    fontSize: 14,
   },
 
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 22, backgroundColor: "#FFFFFF", borderTopWidth: 1, borderTopColor: "#EEEEEE" },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 22, backgroundColor: "rgba(255,255,255,0.88)" },
   updateButton: {
-    backgroundColor: "#111111",
-    height: 56,
-    borderRadius: 4,
+    minHeight: 56,
+    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -666,11 +754,10 @@ const styles = StyleSheet.create({
   updateText: {
     color: "#fff",
     textAlign: "center",
-    fontWeight: "900",
-    fontSize: 12,
-    letterSpacing: 1.1,
+    fontWeight: "800",
+    fontSize: 16,
   },
-  stockSummary: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderColor: "#E5E5E5", paddingTop: 15, marginTop: 5 },
-  stockSummaryLabel: { color: "#737373", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
+  stockSummary: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderColor: "#F3E2EC", paddingTop: 15, marginTop: 5 },
+  stockSummaryLabel: { color: "#0B1226", fontSize: 14, fontWeight: "800" },
 });
 

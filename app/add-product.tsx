@@ -23,6 +23,8 @@ import { PRODUCT_SIZES, ProductSize } from "../src/types/Product";
 import { PRODUCT_CATEGORIES } from "../src/constants/productCategories";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { logger } from "../src/utils/logger";
+import { LinearGradient } from "expo-linear-gradient";
+import GradientBackground from "../src/components/GradientBackground";
 
 const MAX_IMAGES = 5;
 
@@ -221,7 +223,7 @@ export default function AddProduct() {
     try {
       setSaving(true);
 
-      await addProduct({
+      const liveStatus = await addProduct({
         name: colour.trim() ? name.trim()+" · "+colour.trim() : name.trim(),
         originalPrice: originalPriceValue,
         price: priceValue,
@@ -243,7 +245,7 @@ export default function AddProduct() {
         createdAt: new Date().toISOString(),
       });
 
-      void AsyncStorage.removeItem(draftKey).catch(()=>{}); Alert.alert("Success", "Submitted for staff review. Only approved products go live.", [
+      void AsyncStorage.removeItem(draftKey).catch(()=>{}); Alert.alert("Success", liveStatus === "Pending" ? "Submitted for staff review. Only approved products go live." : "Product is live in the store.", [
         {
           text: "OK",
           onPress: () => router.back(),
@@ -277,6 +279,7 @@ export default function AddProduct() {
     style: s.field,
   };
   return (
+    <GradientBackground>
     <SafeAreaView style={s.page}>
       <KeyboardAvoidingView
         style={s.flex}
@@ -290,9 +293,9 @@ export default function AddProduct() {
             style={s.back}
             onPress={() => router.back()}
           >
-            <Ionicons name="arrow-back" size={23} />
+            <Ionicons name="arrow-back" size={22} color="#0B1226" />
           </TouchableOpacity>
-          <Text style={[s.title,{flex:1}]}>Add product</Text><TouchableOpacity disabled={busy} onPress={async()=>{try{await AsyncStorage.setItem(draftKey,JSON.stringify({colour,chest,name,images,originalPrice,price,category,description,stockBySize}));Alert.alert("Draft saved","Saved on this device.")}catch{Alert.alert("Could not save draft")}}}><Text style={s.label}>Save draft</Text></TouchableOpacity>
+          <View style={{flex:1}}><Text style={s.title}>Add product</Text><Text style={s.subtitle}>Photos, price and stock by size</Text></View><TouchableOpacity accessibilityRole="button" accessibilityLabel="Save draft" style={s.draftBtn} disabled={busy} onPress={async()=>{try{await AsyncStorage.setItem(draftKey,JSON.stringify({colour,chest,name,images,originalPrice,price,category,description,stockBySize}));Alert.alert("Draft saved","Saved on this device.")}catch{Alert.alert("Could not save draft")}}}><Text style={s.draftText}>Save draft</Text></TouchableOpacity>
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -324,8 +327,8 @@ export default function AddProduct() {
                     >
                       <Ionicons
                         name="close-circle"
-                        color="#111"
-                        size={24}
+                        color="#FF3D8A"
+                        size={26}
                         style={{ backgroundColor: "white", borderRadius: 12 }}
                       />
                     </TouchableOpacity>
@@ -340,7 +343,7 @@ export default function AddProduct() {
                 onPress={pickImages}
                 style={s.upload}
               >
-                <Ionicons name="images-outline" size={22} />
+                <Ionicons name="images-outline" size={22} color="#B23A6B" />
                 <Text style={s.label}>
                   {uploading ? "Uploading…" : "Add photos"}
                 </Text>
@@ -360,7 +363,7 @@ export default function AddProduct() {
             />
 <Text style={s.label}>Colour (optional)</Text>
 <TextInput {...field} accessibilityLabel="Colour" maxLength={24} placeholder="Black" value={colour} onChangeText={v=>setColour(v.replace(/·/g,""))}/>
-<Text style={{color:"#626262",marginBottom:12}}>Use the same product name and category for each colour. Submit separate photos and stock per colour.</Text>
+<Text style={[s.note,{marginBottom:4}]}>Use the same product name and category for each colour. Submit separate photos and stock per colour.</Text>
             <Text style={s.label}>Category</Text>
             <View style={s.wrap}>
               {PRODUCT_CATEGORIES.map((option) => (
@@ -429,7 +432,7 @@ export default function AddProduct() {
                       s.field,
                       { paddingHorizontal: 2, textAlign: "center" },
                     ]}
-                  /><TextInput accessibilityLabel={"Chest in inches for "+size} placeholder="Chest in" placeholderTextColor="#737780" keyboardType="decimal-pad" style={{borderWidth:1,borderColor:"#ddd",borderRadius:8,padding:7,minHeight:44,textAlign:"center",color:"#111"}} value={chest[size]||""} onChangeText={v=>{if(/^\d{0,3}(\.\d{0,2})?$/.test(v))setChest({...chest,[size]:v})}}/>
+                  /><TextInput accessibilityLabel={"Chest in inches for "+size} placeholder="Chest in" placeholderTextColor="#737780" keyboardType="decimal-pad" style={{borderWidth:1,borderColor:"#E8DCE6",backgroundColor:"#FFFBFD",borderRadius:12,padding:7,minHeight:48,textAlign:"center",color:"#0B1226"}} value={chest[size]||""} onChangeText={v=>{if(/^\d{0,3}(\.\d{0,2})?$/.test(v))setChest({...chest,[size]:v})}}/>
                 </View>
               ))}
             </View>
@@ -455,44 +458,70 @@ export default function AddProduct() {
         <View style={s.footer}>
           <TouchableOpacity
             accessibilityRole="button"
+            accessibilityLabel="Submit product for review"
             disabled={busy}
             onPress={handleSave}
-            style={[s.save, busy && { opacity: 0.55 }]}
+            style={busy && { opacity: 0.55 }}
           >
-            <Text style={[s.heading, s.white]}>
-              {saving
-                ? "Saving…"
-                : uploading
-                  ? "Uploading photos…"
-                  : "Submit for review"}
-            </Text>
+            <LinearGradient
+              colors={["#FF8A3D", "#FF3D8A"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={s.save}
+            >
+              <Text style={[s.heading, s.white]}>
+                {saving
+                  ? "Saving…"
+                  : uploading
+                    ? "Uploading photos…"
+                    : "Submit for review"}
+              </Text>
+            </LinearGradient>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "white" },
+  page: { flex: 1 },
   flex: { flex: 1 },
-  bar: { flexDirection: "row", alignItems: "center", gap: 8, padding: 8 },
+  bar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
   back: {
     width: 44,
     height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.85)",
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontSize: 22, fontWeight: "800", color: "#161719" },
-  body: { backgroundColor: "#F3F4F6", padding: 14, gap: 12, flexGrow: 1 },
+  subtitle: { fontSize: 13, color: "#5B5566", marginTop: 2 },
+  draftBtn: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  draftText: { fontSize: 13, fontWeight: "800", color: "#B23A6B" },
+  title: { fontSize: 22, fontWeight: "800", color: "#0B1226" },
+  body: { padding: 16, paddingTop: 4, paddingBottom: 24, gap: 12, flexGrow: 1 },
   card: {
     backgroundColor: "white",
     padding: 16,
-    borderRadius: 16,
+    borderRadius: 20,
     gap: 12,
     width: "100%",
     maxWidth: 620,
     alignSelf: "center",
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
   row: {
     flexDirection: "row",
@@ -502,27 +531,29 @@ const s = StyleSheet.create({
     gap: 6,
   },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  heading: { fontSize: 17, fontWeight: "700", color: "#151619" },
-  label: { fontSize: 14, fontWeight: "600", color: "#292C33" },
+  heading: { fontSize: 17, fontWeight: "800", color: "#0B1226" },
+  label: { fontSize: 14, fontWeight: "700", color: "#0B1226" },
   note: { fontSize: 13, color: "#606571" },
   field: {
-    borderRadius: 10,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#D4D7DE",
-    minHeight: 48,
+    borderColor: "#E8DCE6",
+    backgroundColor: "#FFFBFD",
+    minHeight: 52,
     padding: 12,
     fontSize: 16,
-    color: "#17191C",
+    color: "#0B1226",
   },
   chip: {
-    borderRadius: 24,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#D4D7DE",
+    borderColor: "#E8DCE6",
+    backgroundColor: "#FFFBFD",
     paddingHorizontal: 14,
     minHeight: 44,
     justifyContent: "center",
   },
-  dark: { backgroundColor: "#151619", borderColor: "#151619" },
+  dark: { backgroundColor: "#FF3D8A", borderColor: "#FF3D8A" },
   white: { color: "white" },
   badge: {
     backgroundColor: "#E2F6ED",
@@ -532,35 +563,37 @@ const s = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 10,
   },
-  photo: { width: 112, height: 138, borderRadius: 12 },
+  photo: { width: 112, height: 138, borderRadius: 16, backgroundColor: "#F3E9EF" },
   cover: {
     position: "absolute",
     bottom: 6,
     left: 6,
     color: "white",
-    backgroundColor: "#151619",
-    padding: 5,
-    borderRadius: 6,
+    backgroundColor: "#FF3D8A",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    overflow: "hidden",
+    fontWeight: "700",
     fontSize: 12,
   },
-  remove: { position: "absolute", right: 0, top: 0, padding: 10 },
+  remove: { position: "absolute", right: -4, top: -4, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   upload: {
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: "#939BA8",
-    backgroundColor: "#F8F9FB",
-    borderRadius: 12,
+    borderColor: "#FFB9D6",
+    backgroundColor: "#FFF1F7",
+    borderRadius: 16,
     minHeight: 82,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
   },
-  footer: { padding: 12, borderTopWidth: 1, borderColor: "#EEE" },
+  footer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 16 },
   save: {
-    backgroundColor: "#151619",
-    borderRadius: 14,
-    minHeight: 54,
+    borderRadius: 16,
+    minHeight: 56,
     alignItems: "center",
     justifyContent: "center",
     width: "100%",

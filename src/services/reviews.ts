@@ -82,7 +82,12 @@ export async function decide(
   verified: boolean[],
 ) {
   const u = auth.currentUser;
-  if (!u || u.uid === p.ownerId)
+  if (!u) throw Error("Another reviewer must review this listing.");
+  // A verified approved admin may approve their own listing (the store
+  // owner is often the only reviewer); other reviewers still cannot
+  // review their own products.
+  const admin = !!(u.emailVerified && isApprovedAdminEmail(u.email));
+  if (u.uid === p.ownerId && !admin)
     throw Error("Another reviewer must review this listing.");
   const approve = decision === "Approved";
   if (approve && (!validProduct(p) || !checks.every((_, i) => verified[i])))
@@ -91,7 +96,7 @@ export async function decide(
     throw Error("Tell the seller what needs to change.");
   const ref = doc(db, "products", p.id);
   await runTransaction(db, async (tx) => {
-    if (!(u.emailVerified && isApprovedAdminEmail(u.email))) {
+    if (!admin) {
       const membership = await tx.get(doc(db, "productReviewers", u.uid));
       if (membership.data()?.enabled !== true)
         throw Error("Reviewer access required.");

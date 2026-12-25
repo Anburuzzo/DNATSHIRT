@@ -1,80 +1,39 @@
-import React, {
-  useEffect,
-  useRef,
-  useContext,
-} from "react";
-
-import {
-  View,
-  TouchableOpacity,
-  StyleSheet,
-  Animated,
-  Text,
-} from "react-native";
-
-import {
-  router,
-  usePathname,
-} from "expo-router";
-
+import React, { useEffect, useRef, useContext } from "react";
+import { View, TouchableOpacity, StyleSheet, Animated, Text } from "react-native";
+import { router, usePathname } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { CartContext } from "../context/CartContext";
 import { WishlistContext } from "../context/WishlistContext";
 
+type Tab = {
+  route: string;
+  icon: string;
+  label: string;
+  match: string[];
+};
+
 export default function BottomNavigation() {
   const pathname = usePathname();
-
+  const insets = useSafeAreaInsets();
   const { cartCount } = useContext(CartContext);
   const { wishlistCount } = useContext(WishlistContext);
 
-  const tabs = [
-    {
-      route: "/home",
-      icon: "home",
-      label: "Home",
-      match: ["/home", "/product"],
-    },
-    {
-      route: "/wishlist",
-      icon: "heart",
-      label: "Wishlist",
-      match: ["/wishlist"],
-    },
-    {
-      route: "/cart",
-      icon: "cart",
-      label: "Cart",
-      match: ["/cart"],
-    },
-    {
-      route: "/orders",
-      icon: "receipt",
-      label: "Orders",
-      match: ["/orders", "/tracking"],
-    },
-    {
-      route: "/profile",
-      icon: "person",
-      label: "Profile",
-      match: ["/profile", "/address", "/notification"],
-    },
+  const tabs: Tab[] = [
+    { route: "/home", icon: "home", label: "Home", match: ["/home", "/product"] },
+    { route: "/wishlist", icon: "heart", label: "Wishlist", match: ["/wishlist"] },
+    { route: "/cart", icon: "cart", label: "Cart", match: ["/cart"] },
+    { route: "/orders", icon: "receipt", label: "Orders", match: ["/orders", "/tracking"] },
+    { route: "/profile", icon: "person", label: "Profile", match: ["/profile", "/address", "/notification"] },
   ];
 
   return (
-    <View style={styles.outerWrapper}>
-
-      {/* ONE OUTER BORDER */}
-      {/* <AnimatedBorder />*/}
-
-      {/* WHITE BAR */}
+    <View style={[styles.outerWrapper, { bottom: Math.max(insets.bottom, 12) }]}>
       <View style={styles.bar}>
-
         {tabs.map((tab) => {
-          const isActive = tab.match.some((route) =>
-            pathname.startsWith(route)
-          );
-
+          const isActive = tab.match.some((route) => pathname.startsWith(route));
           return (
             <TabButton
               key={tab.route}
@@ -85,54 +44,10 @@ export default function BottomNavigation() {
             />
           );
         })}
-
       </View>
     </View>
   );
 }
-
-/* =====================================================
-   OUTER ANIMATED BORDER
-   ===================================================== */
-
-// function AnimatedBorder() {
-//   const rotation = useRef(
-//     new Animated.Value(0)
-//   ).current;
-
-//   useEffect(() => {
-//     Animated.loop(
-//       Animated.timing(rotation, {
-//         toValue: 1,
-//         duration: 4000,
-//         useNativeDriver: true,
-//       })
-//     ).start();
-//   }, []);
-
-//   const rotate = rotation.interpolate({
-//     inputRange: [0, 1],
-//     outputRange: ["0deg", "360deg"],
-//   });
-
-//   return (
-//     <Animated.View
-//       pointerEvents="none"
-//       style={[
-//         styles.gradientBorder,
-//         {
-//           transform: [{ rotate }],
-//         },
-//       ]}
-//     >
-//       <View style={styles.borderInner} />
-//     </Animated.View>
-//   );
-// }
-
-/* =====================================================
-   TAB BUTTON
-   ===================================================== */
 
 function TabButton({
   tab,
@@ -140,41 +55,27 @@ function TabButton({
   cartCount,
   wishlistCount,
 }: {
-  tab: {
-    route: string;
-    icon: string;
-    label: string;
-    match: string[];
-  };
-
+  tab: Tab;
   isActive: boolean;
-
   cartCount: number;
-
   wishlistCount: number;
 }) {
-  const scale = useRef(
-    new Animated.Value(1)
-  ).current;
+  const scale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.spring(scale, {
-      toValue: isActive ? 1.05 : 1,
+      toValue: isActive ? 1.04 : 1,
       friction: 6,
       tension: 100,
       useNativeDriver: true,
     }).start();
-  }, [isActive]);
+  }, [isActive, scale]);
 
   const handlePress = () => {
     Animated.sequence([
-      Animated.timing(scale, {
-        toValue: 0.92,
-        duration: 80,
-        useNativeDriver: true,
-      }),
+      Animated.timing(scale, { toValue: 0.92, duration: 80, useNativeDriver: true }),
       Animated.spring(scale, {
-        toValue: isActive ? 1.05 : 1,
+        toValue: isActive ? 1.04 : 1,
         friction: 5,
         tension: 100,
         useNativeDriver: true,
@@ -184,240 +85,118 @@ function TabButton({
     router.push(tab.route as any);
   };
 
+  const badgeCount = tab.route === "/wishlist" ? wishlistCount : tab.route === "/cart" ? cartCount : 0;
+
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={badgeCount > 0 ? `${tab.label}, ${badgeCount} items` : tab.label}
+      accessibilityState={{ selected: isActive }}
       activeOpacity={0.8}
       onPress={handlePress}
       style={styles.touchable}
     >
-      <Animated.View
-        style={[
-          styles.tabButton,
-          isActive && styles.activeTab,
-          {
-            transform: [{ scale }],
-          },
-        ]}
-      >
-
-        <View style={styles.iconContainer}>
-
-          <Ionicons
-            name={tab.icon as any}
-            size={24}
-            color={
-              isActive
-                ? "#FFFFFF"
-                : "#6B7280"
-            }
+      <Animated.View style={[styles.tabButton, { transform: [{ scale }] }]}>
+        {isActive && (
+          <LinearGradient
+            colors={["#FF8A00", "#FF2E7E"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFillObject}
           />
-
-          {/* WISHLIST BADGE */}
-
-          {tab.route === "/wishlist" &&
-            wishlistCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>
-                  {wishlistCount > 99
-                    ? "99+"
-                    : wishlistCount}
-                </Text>
-              </View>
-            )}
-
-          {/* CART BADGE */}
-
-          {tab.route === "/cart" &&
-            cartCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>
-                  {cartCount > 99
-                    ? "99+"
-                    : cartCount}
-                </Text>
-              </View>
-            )}
-
+        )}
+        <View style={styles.iconContainer}>
+          <Ionicons
+            name={(isActive ? tab.icon : `${tab.icon}-outline`) as any}
+            size={23}
+            color={isActive ? "#FFFFFF" : "#5B6478"}
+          />
+          {badgeCount > 0 && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{badgeCount > 99 ? "99+" : badgeCount}</Text>
+            </View>
+          )}
         </View>
-
-        <Text
-          style={[
-            styles.label,
-            isActive && styles.activeLabel,
-          ]}
-        >
+        <Text numberOfLines={1} style={[styles.label, isActive && styles.activeLabel]}>
           {tab.label}
         </Text>
-
       </Animated.View>
     </TouchableOpacity>
   );
 }
 
-/* =====================================================
-   STYLES
-   ===================================================== */
-
 const styles = StyleSheet.create({
-
-  /* ONE OUTER CONTAINER */
-
   outerWrapper: {
     position: "absolute",
-
-    left: 15,
-    right: 15,
-    bottom: 15,
-
-    height: 66,
-
-    borderRadius: 18,
-
+    left: 16,
+    right: 16,
+    borderRadius: 20,
     zIndex: 999,
-
-    elevation: 20,
-
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 5,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
-
-    overflow: "hidden",
+    elevation: 8,
+    shadowColor: "#7A4A6B",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 20,
     backgroundColor: "#FFFFFF",
   },
-
-  /* GRADIENT BORDER */
-
-  gradientBorder: {
-    position: "absolute",
-
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-
-    borderRadius: 22,
-
-    borderWidth: 2,
-
-    borderColor: "#FF4D8D",
-
-    zIndex: 1,
-  },
-
-  /* HIDES BORDER INSIDE */
-
-  borderInner: {
-    position: "absolute",
-
-    top: 2,
-    left: 2,
-    right: 2,
-    bottom: 2,
-
-    borderRadius: 16,
-
-    backgroundColor: "#FFFFFF",
-  },
-
-  /* WHITE BAR */
-
   bar: {
-    position: "absolute",
-
-    top: 1,
-    left: 1,
-    right: 1,
-    bottom: 1,
-
-    borderRadius: 17,
-
+    borderRadius: 20,
     backgroundColor: "#FFFFFF",
-
     flexDirection: "row",
-
-    justifyContent: "space-around",
-
     alignItems: "center",
-
-    zIndex: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
   },
-
   touchable: {
+    flex: 1,
+    minHeight: 56,
     alignItems: "center",
     justifyContent: "center",
   },
-
   tabButton: {
-    width: 58,
-    height: 58,
-
+    alignSelf: "stretch",
+    marginHorizontal: 2,
+    minHeight: 56,
     borderRadius: 16,
-
+    overflow: "hidden",
     justifyContent: "center",
     alignItems: "center",
+    paddingVertical: 6,
   },
-
-  activeTab: {
-    backgroundColor: "#111111",
-  },
-
   iconContainer: {
     position: "relative",
-
-    width: 26,
+    width: 28,
     height: 26,
-
     justifyContent: "center",
     alignItems: "center",
   },
-
   label: {
     marginTop: 2,
-
-    fontSize: 9,
-
-    fontWeight: "500",
-
-    color: "#6B7280",
+    fontSize: 10.5,
+    fontWeight: "600",
+    color: "#5B6478",
   },
-
   activeLabel: {
     color: "#FFFFFF",
-
-    fontWeight: "700",
+    fontWeight: "800",
   },
-
   badge: {
     position: "absolute",
-
-    right: -9,
-    top: -9,
-
+    right: -10,
+    top: -7,
     minWidth: 18,
     height: 18,
-
     paddingHorizontal: 4,
-
-    borderRadius: 10,
-
-    backgroundColor: "#EF4444",
-
+    borderRadius: 9,
+    backgroundColor: "#FF2E7E",
     justifyContent: "center",
     alignItems: "center",
-
     borderWidth: 2,
     borderColor: "#FFFFFF",
   },
-
   badgeText: {
     color: "#FFFFFF",
-
     fontSize: 9,
-
     fontWeight: "800",
   },
 });

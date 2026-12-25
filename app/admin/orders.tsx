@@ -1,4 +1,7 @@
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import GradientBackground from "../../src/components/GradientBackground";
 import React, {
   useEffect,
   useMemo,
@@ -184,29 +187,34 @@ export default function OrdersScreen() {
   if (loading) {
 
     return (
-
-      <View
-        style={styles.loader}
-      >
-
-        <ActivityIndicator
-          size="large"
-          color="#111827"
-        />
-
-      </View>
-
+      <GradientBackground>
+        <View style={styles.loader}>
+          <ActivityIndicator size="large" color="#FF3D8A" />
+          <Text style={styles.loaderText}>Loading orders…</Text>
+        </View>
+      </GradientBackground>
     );
 
   }
 
   return (
-
+    <GradientBackground>
+    <SafeAreaView style={{ flex: 1 }}>
     <View style={styles.container}>
-
-      <Text style={styles.title}>
-        Orders
-      </Text>
+      <View style={styles.header}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          style={styles.backBtn}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/admin"))}
+        >
+          <Ionicons name="arrow-back" size={22} color="#0B1226" />
+        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>Orders</Text>
+          <Text style={styles.subtitle}>Track and update customer orders</Text>
+        </View>
+      </View>
 
       <View style={styles.summaryContainer}>
 
@@ -237,7 +245,9 @@ export default function OrdersScreen() {
 </View>
 
       <TextInput
-        placeholder="Search customer, order ID or product..."
+        placeholder="Search customer, order or product…"
+        placeholderTextColor="#8A8F9C"
+        accessibilityLabel="Search orders"
         value={search}
         onChangeText={setSearch}
         style={styles.searchInput}
@@ -255,6 +265,9 @@ export default function OrdersScreen() {
         renderItem={({ item }) => (
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={"Show " + item + " orders"}
+            accessibilityState={{ selected: selectedFilter === item }}
             style={[
               styles.filterButton,
 
@@ -288,6 +301,7 @@ export default function OrdersScreen() {
       {/* PART 2 STARTS HERE */}
 
       <FlatList
+  contentContainerStyle={{ paddingBottom: 32 }}
   data={filteredOrders}
   keyExtractor={(item) => item.id}
   refreshing={refreshing}
@@ -295,9 +309,9 @@ export default function OrdersScreen() {
   showsVerticalScrollIndicator={false}
   ListEmptyComponent={() => (
     <View style={styles.emptyContainer}>
-      <Text style={styles.emptyText}>
-        No Orders Found
-      </Text>
+      <Ionicons name="receipt-outline" size={36} color="#FF3D8A" />
+      <Text style={styles.emptyText}>No orders found</Text>
+      <Text style={styles.emptySub}>Try another search or status filter.</Text>
     </View>
   )}
   renderItem={({ item }) => (
@@ -323,6 +337,9 @@ export default function OrdersScreen() {
 
     item.status === "Placed" &&
       styles.placedBadge,
+
+    item.status === "Out For Delivery" &&
+      styles.outForDeliveryBadge,
   ]}
 >
 
@@ -334,7 +351,7 @@ export default function OrdersScreen() {
       </View>
 
       <Text style={styles.orderId}>
-        Order ID: {item.id}
+        Order #{String(item.id).slice(0, 6).toUpperCase()}
       </Text>
 
       <Text style={styles.total}>
@@ -362,6 +379,9 @@ export default function OrdersScreen() {
 
     <TouchableOpacity
       key={status}
+      accessibilityRole="button"
+      accessibilityLabel={"Set status " + status}
+      accessibilityState={{ selected: item.status === status }}
       style={[
         styles.statusButton,
 
@@ -398,7 +418,8 @@ export default function OrdersScreen() {
 />
 
     </View>
-
+    </SafeAreaView>
+    </GradientBackground>
   );
 
 }
@@ -407,9 +428,25 @@ const styles = StyleSheet.create({
 
   container: {
     flex: 1,
-    backgroundColor: "#F9FAFB",
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 4,
   },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 12,
+  },
+  backBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  subtitle: { fontSize: 13, color: "#5B5566", marginTop: 2 },
+  loaderText: { color: "#5B5566", fontWeight: "600", marginTop: 12 },
 
   loader: {
     flex: 1,
@@ -418,23 +455,28 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: "#111827",
-    marginBottom: 18,
+    fontSize: 22,
+    fontWeight: "800",
+    color: "#0B1226",
   },
 
   searchInput: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    borderRadius: 16,
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    marginBottom: 16,
+    minHeight: 52,
+    fontSize: 15,
+    color: "#0B1226",
+    marginBottom: 14,
+    shadowColor: "#7A4A6B",
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
 
   filterList: {
-    height: 46,
+    height: 52,
     flexGrow: 0,
     flexShrink: 0,
     marginBottom: 10,
@@ -446,20 +488,20 @@ const styles = StyleSheet.create({
 
   filterButton: {
     paddingHorizontal: 16,
-    height: 38,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 20,
-    backgroundColor: "#E5E7EB",
-    marginRight: 10,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.85)",
+    marginRight: 8,
   },
 
   activeFilter: {
-    backgroundColor: "#111827",
+    backgroundColor: "#FF3D8A",
   },
 
   filterText: {
-    color: "#111827",
+    color: "#3A3F52",
     fontWeight: "600",
   },
 
@@ -469,10 +511,14 @@ const styles = StyleSheet.create({
 
   orderCard: {
   backgroundColor: "#FFFFFF",
-  borderRadius: 18,
+  borderRadius: 20,
   padding: 18,
-  marginBottom: 16,
-  elevation: 4,
+  marginBottom: 12,
+  shadowColor: "#7A4A6B",
+  shadowOpacity: 0.12,
+  shadowRadius: 10,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 3,
 },
 
 rowBetween: {
@@ -484,52 +530,66 @@ rowBetween: {
 customerName: {
   fontSize: 18,
   fontWeight: "700",
-  color: "#111827",
+  color: "#0B1226",
 },
 
 statusBadge: {
-  backgroundColor: "#111827",
-  borderRadius: 20,
+  backgroundColor: "#FFE4F0",
+  borderRadius: 999,
   paddingHorizontal: 12,
   paddingVertical: 6,
 },
 
 statusText: {
-  color: "#FFFFFF",
-  fontWeight: "700",
+  color: "#0B1226",
+  fontWeight: "800",
   fontSize: 12,
 },
 
 orderId: {
-  marginTop: 12,
-  color: "#6B7280",
+  marginTop: 10,
+  color: "#8A2A52",
+  fontWeight: "700",
+  fontSize: 13,
 },
 
 total: {
   marginTop: 8,
   fontSize: 20,
   fontWeight: "bold",
-  color: "#16A34A",
+  color: "#0B1226",
 },
 
 items: {
   marginTop: 5,
-  color: "#374151",
+  color: "#3A3F52",
 },
 
 date: {
   marginTop: 5,
-  color: "#9CA3AF",
+  color: "#606571",
+  fontSize: 12,
 },
 
 emptyContainer: {
-  marginTop: 80,
+  marginTop: 24,
   alignItems: "center",
+  gap: 8,
+  backgroundColor: "#FFFFFF",
+  borderRadius: 20,
+  padding: 28,
+  shadowColor: "#7A4A6B",
+  shadowOpacity: 0.12,
+  shadowRadius: 10,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 3,
 },
+emptySub: { color: "#606571", textAlign: "center" },
 
 emptyText: {
-  fontSize: 18,
-  color: "#9CA3AF",
+  fontSize: 17,
+  fontWeight: "800",
+  color: "#0B1226",
 },
 
 statusRow: {
@@ -539,20 +599,24 @@ statusRow: {
 },
 
 statusButton: {
-  backgroundColor: "#E5E7EB",
-  paddingHorizontal: 12,
-  paddingVertical: 8,
-  borderRadius: 20,
+  backgroundColor: "#FFF1F7",
+  borderWidth: 1,
+  borderColor: "#F3D3E2",
+  paddingHorizontal: 14,
+  minHeight: 44,
+  justifyContent: "center",
+  borderRadius: 999,
   marginRight: 8,
   marginBottom: 8,
 },
 
 activeStatusButton: {
-  backgroundColor: "#111827",
+  backgroundColor: "#FF3D8A",
+  borderColor: "#FF3D8A",
 },
 
 statusButtonText: {
-  color: "#111827",
+  color: "#3A3F52",
   fontWeight: "600",
   fontSize: 12,
 },
@@ -570,37 +634,45 @@ summaryContainer: {
 summaryCard: {
   width: "48%",
   backgroundColor: "#FFFFFF",
-  borderRadius: 18,
+  borderRadius: 20,
   padding: 20,
   alignItems: "center",
-  elevation: 4,
+  shadowColor: "#7A4A6B",
+  shadowOpacity: 0.12,
+  shadowRadius: 10,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 3,
 },
 
 summaryValue: {
   fontSize: 30,
-  fontWeight: "bold",
-  color: "#111827",
+  fontWeight: "800",
+  color: "#0B1226",
 },
 
 summaryTitle: {
   marginTop: 5,
-  color: "#6B7280",
+  color: "#5B5566",
 },
 
 placedBadge: {
-  backgroundColor: "#2563EB",
+  backgroundColor: "#DBEAFE",
 },
 
 packedBadge: {
-  backgroundColor: "#F59E0B",
+  backgroundColor: "#FEF3C7",
 },
 
 shippedBadge: {
-  backgroundColor: "#7C3AED",
+  backgroundColor: "#EDE9FE",
 },
 
 deliveredBadge: {
-  backgroundColor: "#16A34A",
+  backgroundColor: "#DCFCE7",
+},
+
+outForDeliveryBadge: {
+  backgroundColor: "#FFE4F0",
 },
 
 });
