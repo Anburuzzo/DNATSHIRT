@@ -1,0 +1,426 @@
+rules_version = '2';
+
+// DNA TSHIRT — proposed corrected Firestore rules (2026-12-25).
+// NOT deployed. Review docs/firestore-rules.md and diff against the live
+// console rules before publishing. Payment backend uses Admin SDK and
+// bypasses these rules; they govern client (app/web-admin) access only.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('admin', false) == true
+        && !exists(/databases/$(database)/documents/adminBlocks/$(uid()));
+    }
+    // Store owner: verified approved admin email (matches app accountRoles).
+    function isOwner() {
+      return signedIn()
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') == 'anbu9767@gmail.com'
+        && !exists(/databases/$(database)/documents/adminBlocks/$(uid()));
+    }
+    function isReviewer() {
+      return isOwner() || (signedIn()
+        && exists(/databases/$(database)/documents/productReviewers/$(uid()))
+        && get(/databases/$(database)/documents/productReviewers/$(uid())).data.enabled == true);
+    }
+    function own(uidField) { return signedIn() && uidField == uid(); }
+    // Live-rules helpers, restored verbatim in spirit (2026-12-25 console):
+    function isStoreOwner() {
+      return isAdmin() && uid() == 'csZYq2Qf9Nf5RihzR4VABKl6MQb2'
+        && request.auth.token.get('email', '') == 'anbu9767@gmail.com';
+    }
+    function canHandleSellerChat() {
+      let seat = get(/databases/$(database)/documents/staffAccess/$(uid())).data;
+      let provider = request.auth.token.firebase.sign_in_provider;
+      return request.auth.token.get('admin', false) != true
+        && !exists(/databases/$(database)/documents/adminBlocks/$(uid()))
+        && seat.enabled == true
+        && seat.email == request.auth.token.email.lower()
+        && seat.role in ['manager', 'support', 'orders', 'inventory']
+        && (seat.get('permissions', null) == null
+          ? seat.role in ['support', 'manager']
+          : (seat.permissions.get('support', false) == true
+             || seat.permissions.get('manager', false) == true))
+        && (request.auth.token.email_verified == true
+          || (seat.get('ownerAuthenticated', false) == true
+            && (provider == 'password'
+              || (provider == 'custom'
+                && request.auth.token.get('staffPasswordAuthAt', null) is int))));
+    }
+
+    // ---- Users and their private subcollections ----
+    match /users/{userId} {
+      allow get: if own(userId) || isAdmin() || isOwner();
+      allow list: if isAdmin() || isOwner();
+      allow create: if own(userId);
+      allow update: if own(userId) || isAdmin() || isOwner();
+      allow delete: if isOwner();
+      match /{sub}/{docId} {
+        allow read, write: if own(userId) || isAdmin() || isOwner();
+      }
+    }
+    match /carts/{userId} {
+      allow read, write: if own(userId);
+    }
+    match /wishlists/{userId} {
+      allow read, write: if own(userId);
+    }
+    // Restored from live rules: own addresses CRUD.
+    match /addresses/{addressId} {
+      allow get, list, update, delete: if own(resource.data.userId);
+      allow create: if own(request.resource.data.userId);
+    }
+    // Restored from live rules: public reviews, validated create.
+    match /reviews/{reviewId} {
+      function validReview() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['productId','userId','userName','rating','comment','createdAt'])
+          && data.keys().hasAll(['productId','userId','rating','createdAt'])
+          && data.userId == uid()
+          && data.productId is string && data.productId.size() > 0
+          && data.productId.size() <= 128
+          && data.rating is int && data.rating >= 1 && data.rating <= 5
+          && data.createdAt == request.time
+          && (!data.keys().hasAny(['userName'])
+            || (data.userName is string && data.userName.size() <= 100))
+          && (!data.keys().hasAny(['comment'])
+            || (data.comment is string && data.comment.size() <= 2000));
+      }
+      allow read: if true;
+      allow create: if signedIn() && validReview();
+      allow update, delete: if isAdmin() || isOwner()
+        || own(resource.data.userId);
+    }
+    // Restored from live rules: support tickets own/admin.
+    match /supportTickets/{ticketId} {
+      allow get, list: if isAdmin() || isOwner() || own(resource.data.userId);
+      allow create: if own(request.resource.data.userId);
+      allow update: if isAdmin() || isOwner()
+        || (own(resource.data.userId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status','updatedAt']));
+      allow delete: if isAdmin() || isOwner();
+    }
+
+    // ---- Products ----
+    // Public: live products only. Owner/reviewer/admin: everything.
+    // Sellers create/edit as Pending; owner creates/edits live;
+    // reviewers decide Pending listings (owner may decide own).
+    match /products/{id} {
+      function live(d) {
+        return d.status in ['Active', 'Out of Stock']
+          && d.get('reviewState', 'Approved') == 'Approved';
+      }
+      function pendingSubmission(d) {
+        return d.ownerId == uid() && d.status == 'Pending'
+          && d.reviewState == 'Pending' && d.checksComplete == false
+          && d.reviewedBy == null && d.reviewedAt == null
+          && d.reviewNote == ''
+          && d.submissionId is string && d.submissionId.size() == 20;
+      }
+      function ownerLive(d) {
+        return isOwner() && d.ownerId == uid()
+          && d.reviewState == 'Approved' && d.checksComplete == true
+          && d.reviewedBy == uid()
+          && ((d.stock > 0 && d.status == 'Active')
+            || (d.stock == 0 && d.status == 'Out of Stock'));
+      }
+      function decision(d) {
+        return isReviewer()
+          && (resource.data.ownerId != uid() || isOwner())
+          && resource.data.status == 'Pending'
+          && resource.data.reviewState == 'Pending'
+          && d.diff(resource.data).affectedKeys().hasOnly(
+               ['status','reviewState','reviewNote','reviewedBy',
+                'reviewedAt','checksComplete'])
+          && d.reviewedBy == uid() && d.reviewedAt == request.time
+          && ((d.reviewState == 'Approved' && d.checksComplete == true
+                && d.reviewNote == ''
+                && ((d.stock > 0 && d.status == 'Active')
+                  || (d.stock == 0 && d.status == 'Out of Stock')))
+            || (d.reviewState in ['Rejected', 'Changes requested']
+                && d.status == d.reviewState && d.checksComplete == false
+                && d.reviewNote is string
+                && d.reviewNote.size() > 0 && d.reviewNote.size() <= 500));
+      }
+      // Admin cancel-restore: stock fields only, status stays consistent.
+      function stockRestore(d) {
+        return (isAdmin() || isOwner())
+          && d.diff(resource.data).affectedKeys()
+               .hasOnly(['stock', 'stockBySize', 'status'])
+          && d.stock is number && d.stock >= 0;
+      }
+      allow get, list: if live(resource.data) || own(resource.data.ownerId)
+        || isAdmin() || isReviewer();
+      allow create: if signedIn()
+        && (pendingSubmission(request.resource.data)
+            || ownerLive(request.resource.data));
+      allow update: if (signedIn() && resource.data.ownerId == uid()
+            && (pendingSubmission(request.resource.data)
+                || ownerLive(request.resource.data))
+            && request.resource.data.submissionId
+                 != resource.data.get('submissionId', ''))
+        || decision(request.resource.data)
+        || stockRestore(request.resource.data);
+      allow delete: if own(resource.data.ownerId) || isOwner();
+    }
+
+    // Staff reviewer membership. Grants are backend/admin managed;
+    // owner may write from store tools if that flow is client-side.
+    match /productReviewers/{reviewerId} {
+      allow get: if own(reviewerId) || isAdmin() || isOwner();
+      allow list: if isAdmin() || isOwner();
+      allow write: if isOwner();
+    }
+
+    // ---- Orders & payments: created by payment backend only ----
+    match /orders/{id} {
+      allow get, list: if own(resource.data.userId)
+        || own(resource.data.get('sellerId', ''))
+        || isAdmin() || isOwner();
+      allow create: if false;
+      // Admin status flow (Packed/Shipped/Out For Delivery/Delivered/
+      // Cancelled + milestone timestamps), nothing else.
+      allow update: if (isAdmin() || isOwner())
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status','updatedAt','shippedAt','outForDeliveryAt',
+                       'deliveredAt','cancelledAt','stockRestored'])
+        && request.resource.data.status in
+             ['Placed','Packed','Shipped','Out For Delivery','Delivered',
+              'Cancelled'];
+      allow delete: if false;
+    }
+    match /payments/{id} {
+      allow get, list: if own(resource.data.get('userId', ''))
+        || isAdmin() || isOwner();
+      allow write: if false;
+    }
+
+    // ---- Store content ----
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /banners/{id} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /categories/{id} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    // Coupon codes: backend quotes coupons server-side; clients do not
+    // need to read codes. Admin manages them.
+    match /coupons/{id} {
+      allow read, write: if isAdmin() || isOwner();
+    }
+    match /notifications/{id} {
+      allow get, list: if own(resource.data.get('userId', ''))
+        || isAdmin() || isOwner();
+      allow create, delete: if isAdmin() || isOwner();
+      allow update: if own(resource.data.get('userId', ''))
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['read', 'readAt']);
+    }
+
+    // ---- Seller / staff (backend-managed; kept from live rules) ----
+    // Restored from live rules (detailed validation kept).
+    match /sellerConversations/{sellerId} {
+      function isSeller() { return isAdmin() && uid() == sellerId; }
+      function isTeam() {
+        return isStoreOwner() || (signedIn() && canHandleSellerChat());
+      }
+      function validShopName() {
+        let data = request.resource.data;
+        return data.shopName is string && data.shopName.size() >= 2
+          && data.shopName.size() <= 80
+          && data.shopName.matches('^[A-Za-z0-9][A-Za-z0-9 ._&\'-]*$');
+      }
+      function validMessageCreate() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['text','senderId','senderRole','senderName','senderPhotoURL','createdAt'])
+          && data.keys().hasAll(['text','senderId','senderRole','senderName','createdAt'])
+          && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
+          && data.senderId == uid()
+          && ((isSeller() && data.senderRole == 'seller')
+            || (isTeam() && data.senderRole == 'team'))
+          && data.senderName is string && data.senderName.size() > 0
+          && data.senderName.size() <= 100
+          && (!data.keys().hasAny(['senderPhotoURL'])
+            || data.senderPhotoURL == null
+            || (data.senderPhotoURL is string
+              && data.senderPhotoURL.size() <= 500))
+          && data.createdAt == request.time;
+      }
+      function validTeamMessageCreate() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['text','senderId','senderRole','senderName','senderPhotoURL','createdAt','source','customerName','customerPhone','customerUid','customerEmail'])
+          && data.keys().hasAll(['text','senderId','senderRole','senderName','createdAt'])
+          && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
+          && data.senderId == uid() && data.senderRole == 'team'
+          && data.senderName is string && data.senderName.size() > 0
+          && data.senderName.size() <= 100
+          && (!data.keys().hasAny(['senderPhotoURL'])
+            || data.senderPhotoURL == null
+            || (data.senderPhotoURL is string
+              && data.senderPhotoURL.size() <= 500))
+          && data.createdAt == request.time
+          && (!data.keys().hasAny(['source']) || data.source == 'manual')
+          && (!data.keys().hasAny(['customerName'])
+            || (data.customerName is string && data.customerName.size() <= 100))
+          && (!data.keys().hasAny(['customerPhone'])
+            || (data.customerPhone is string && data.customerPhone.size() <= 32))
+          && (!data.keys().hasAny(['customerUid'])
+            || (data.customerUid is string && data.customerUid.size() <= 128))
+          && (!data.keys().hasAny(['customerEmail'])
+            || (data.customerEmail is string && data.customerEmail.size() <= 254));
+      }
+      allow get: if isSeller() || isTeam();
+      allow list: if isTeam();
+      allow create: if isSeller()
+        && request.resource.data.keys().hasOnly(['shopName'])
+        && validShopName();
+      allow update: if isSeller()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['shopName']) && validShopName();
+      allow delete: if false;
+      match /messages/{messageId} {
+        allow get, list: if isSeller() || isTeam();
+        allow create: if (isSeller() && validMessageCreate())
+          || (isTeam() && validTeamMessageCreate());
+        allow update, delete: if false;
+      }
+    }
+    match /staffAccess/{uid_} {
+      allow get: if isStoreOwner() || own(uid_);
+      allow list: if isStoreOwner();
+      allow create, update, delete: if false;
+    }
+    match /adminBlocks/{uid_} {
+      allow get: if isStoreOwner();
+      allow list, create, update, delete: if false;
+    }
+    match /chatRooms/{id} {
+      allow get, list: if signedIn()
+        && uid() in resource.data.get('participants', [])
+        || isAdmin() || isOwner();
+      allow create: if signedIn()
+        && uid() in request.resource.data.get('participants', []);
+      allow update: if signedIn()
+        && uid() in resource.data.get('participants', []);
+      allow delete: if isAdmin() || isOwner();
+      match /{sub}/{docId} {
+        allow read, write: if isAdmin() || isOwner()
+          || (signedIn() && uid() in
+                get(/databases/$(database)/documents/chatRooms/$(id))
+                  .data.get('participants', []));
+      }
+    }
+
+    // ---- Restored from live rules: seller marketplace collections ----
+    match /sellerProfiles/{sellerId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && uid() == sellerId;
+      allow delete: if false;
+    }
+    // NOTE: live behavior kept (public read). Unlike /products this may
+    // expose non-live seller listings if this collection is still used;
+    // restrict like /products only after confirming its doc shape.
+    match /sellerProducts/{productId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.sellerId == uid();
+      allow update, delete: if isAdmin()
+        && resource.data.sellerId == uid();
+    }
+    match /sellerOrders/{orderId} {
+      allow get, list: if isAdmin() && resource.data.sellerId == uid();
+      allow create: if signedIn()
+        && request.resource.data.sellerId is string;
+      allow update: if isAdmin() && resource.data.sellerId == uid()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status','updatedAt']);
+      allow delete: if false;
+    }
+    match /analytics/{docId} {
+      allow read, write: if isAdmin() || isOwner();
+    }
+    // Restored from live rules: public-read store content, admin write.
+    match /inventory/{productId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /shippingZones/{zoneId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /taxRates/{taxId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /currencies/{currencyId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /languages/{languageId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /pages/{pageId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /faqs/{faqId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /testimonials/{testimonialId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /blogPosts/{postId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+
+    // ---- Public form submissions: validated, no public read ----
+    function validForm(d, maxKeys) {
+      return d.keys().size() <= maxKeys
+        && d.get('createdAt', request.time) == request.time;
+    }
+    match /subscribers/{id} {
+      allow create: if validForm(request.resource.data, 5)
+        && request.resource.data.email is string
+        && request.resource.data.email.size() >= 3
+        && request.resource.data.email.size() <= 254;
+      allow read, update, delete: if isAdmin() || isOwner();
+    }
+    match /contactMessages/{id} {
+      allow create: if validForm(request.resource.data, 8)
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 2000;
+      allow read, update, delete: if isAdmin() || isOwner();
+    }
+    match /feedback/{id} {
+      allow create: if validForm(request.resource.data, 8)
+        && request.resource.data.get('message', '') is string
+        && request.resource.data.get('message', '').size() <= 2000;
+      allow read, update, delete: if isAdmin() || isOwner();
+    }
+
+    // Audit logs: backend/admin only (app does not write these).
+    match /auditLogs/{id} {
+      allow read: if isAdmin() || isOwner();
+      allow write: if false;
+    }
+
+    // Default deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
