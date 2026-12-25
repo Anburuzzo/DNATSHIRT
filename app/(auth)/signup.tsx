@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -22,6 +21,7 @@ import { signupUser } from "../../src/services/authService";
 import { logoutUser } from "../../src/services/authService";
 import { AccountType } from "../../src/config/accountRoles";
 import GradientBackground from "../../src/components/GradientBackground";
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -45,7 +45,7 @@ export default function Signup() {
   const handleSignup = async () => {
     if (loading) return;
     if (!email.trim() || password.length < 6) {
-      Alert.alert("Check your details", "Enter an email and a password with at least 6 characters.");
+      showPremiumAlert("Check your details", "Enter an email and a password with at least 6 characters.");
       return;
     }
     try {
@@ -64,15 +64,15 @@ export default function Signup() {
               : request.verificationEmailNeeded
                 ? "Your request is saved. Open Profile to resend the verification email."
                 : "Sign in and open Profile → Request admin access to upload your documents.";
-        Alert.alert("Account created", message, [{ text: "OK", onPress: () => router.replace("/login") }]);
+        showPremiumAlert("Account created", message, [{ text: "OK", onPress: () => router.replace("/login") }]);
         return;
       }
       router.replace("/home");
     } catch (error: any) {
       if (error?.code === "auth/email-already-in-use") {
-        Alert.alert("Account already exists", "Sign in with this email, then request admin access from Profile.", [{ text: "Sign in", onPress: () => router.replace("/login") }]);
+        showPremiumAlert("Account already exists", "Sign in with this email, then request admin access from Profile.", [{ text: "Sign in", onPress: () => router.replace("/login") }]);
       } else {
-        Alert.alert("Could not create account", error?.message || "Please try again.");
+        showPremiumAlert("Could not create account", error?.message || "Please try again.");
       }
     } finally {
       setLoading(false);

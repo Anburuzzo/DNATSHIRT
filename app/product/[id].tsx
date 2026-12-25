@@ -3,7 +3,6 @@ import React, { useContext, useEffect, useRef, useState } from "react";
 
 import {
   ActivityIndicator,
-  Alert,
   Dimensions,
   Image,
   Modal,
@@ -40,6 +39,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 const IMAGE_WIDTH = SCREEN_WIDTH - 40;
 
 type ProductWithImages = Product & {
@@ -183,21 +183,21 @@ export default function ProductDetails() {
 
   const handleAddToCart = () => {
     if (!auth.currentUser) {
-      Alert.alert("Sign in to add to cart", "Sign in to save items to your account.", [
+      showPremiumAlert("Sign in to add to cart", "Sign in to save items to your account.", [
         { text: "Keep browsing", style: "cancel" },
         { text: "Sign in", onPress: () => router.push("/login") },
       ]);
       return;
     }
     if (!selectedSize) {
-      Alert.alert("Select Size", "Please select your size first");
+      showPremiumAlert("Select Size", "Please select your size first");
       return;
     }
 
     const stock = availableStock(selectedSize);
 
     if (stock <= 0) {
-      Alert.alert("Out of Stock", "This size is currently unavailable");
+      showPremiumAlert("Out of Stock", "This size is currently unavailable");
       return;
     }
 
@@ -205,7 +205,7 @@ export default function ProductDetails() {
       item.id === product.id && item.size === selectedSize,
     );
     if (inCart && inCart.quantity >= stock) {
-      Alert.alert("Stock limit", "You already have all available units of this size in your cart.");
+      showPremiumAlert("Stock limit", "You already have all available units of this size in your cart.");
       return;
     }
 
@@ -231,7 +231,7 @@ export default function ProductDetails() {
       }, 1500);
     } catch (error) {
       logger.error("Add to cart error:", error);
-      Alert.alert("Error", "Unable to add product to cart");
+      showPremiumAlert("Error", "Unable to add product to cart");
     }
   };
 

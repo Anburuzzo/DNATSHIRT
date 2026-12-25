@@ -45,7 +45,8 @@ async function wishlist() {
         }
       },
     },
-    "react-native": { Alert: { alert: () => assert.fail() } },
+    "react-native": {},
+    "../components/PremiumDialog": { showPremiumAlert: () => assert.fail() },
     "./AuthContext": {},
     "@react-native-async-storage/async-storage": {
       default: {

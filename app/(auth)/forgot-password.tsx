@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -19,6 +18,7 @@ import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, 
 
 import { requestPasswordReset } from "../../src/services/authService";
 import GradientBackground from "../../src/components/GradientBackground";
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 
 export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState("");
@@ -27,17 +27,17 @@ export default function ForgotPasswordScreen() {
 
   const handleReset = async () => {
     if (!email.trim()) {
-      Alert.alert("Email required", "Enter the email address on your account.");
+      showPremiumAlert("Email required", "Enter the email address on your account.");
       return;
     }
     try {
       setSending(true);
       await requestPasswordReset(email);
-      Alert.alert("Check your email", "We sent a password reset link if an account exists for that email.", [
+      showPremiumAlert("Check your email", "We sent a password reset link if an account exists for that email.", [
         { text: "Back to login", onPress: () => router.replace("/login") },
       ]);
     } catch (error: any) {
-      Alert.alert("Could not send link", error?.message || "Please check the email and try again.");
+      showPremiumAlert("Could not send link", error?.message || "Please check the email and try again.");
     } finally {
       setSending(false);
     }

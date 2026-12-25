@@ -9,7 +9,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Switch,
-  Alert,
   
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -26,6 +25,7 @@ import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import GradientBackground from "../../src/components/GradientBackground";
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 
 export default function SettingsScreen() {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
@@ -77,10 +77,10 @@ if (selectedLogo) {
     setUploadProgress(0);
     setSelectedLogo(null);
 
-    Alert.alert("Success", "Settings saved successfully");
+    showPremiumAlert("Success", "Settings saved successfully");
   } catch (error: any) {
     logger.error(error);
-    Alert.alert("Error", error.message);
+    showPremiumAlert("Error", error.message);
   } finally {
     setLoading(false);
   }
@@ -101,7 +101,7 @@ const pickLogo = async () => {
     await ImagePicker.requestMediaLibraryPermissionsAsync();
 
   if (!permission.granted) {
-    Alert.alert(
+    showPremiumAlert(
       "Permission Required",
       "Please allow gallery access."
     );

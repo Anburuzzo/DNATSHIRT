@@ -1,6 +1,6 @@
 import type { ProductSize } from "../types/Product";
 import React, { useEffect, useState } from "react";
-import { Alert, Text, View, Pressable, StyleSheet } from "react-native";
+import { Text, View, Pressable, StyleSheet } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -8,6 +8,7 @@ import { auth } from "../config/firebase";
 import { watchStoreProduct } from "../services/productService";
 import { router } from "expo-router";
 type Watch = { id: string; name: string; size: ProductSize };
+import { showPremiumAlert } from "./PremiumDialog";
 const key = () => "watch-size:" + auth.currentUser?.uid;
 async function saved(k: string): Promise<Watch[]> {
   return JSON.parse((await AsyncStorage.getItem(k)) || "[]");
@@ -18,18 +19,18 @@ export async function watchSize(id: string, size: ProductSize, name: string) {
       rows = await saved(k);
     if (!rows.some((p) => p.id === id && p.size === size)) {
       if (rows.length >= 20)
-        return Alert.alert("Limit reached", "Remove a size in Updates first.");
+        return showPremiumAlert("Limit reached", "Remove a size in Updates first.");
       await AsyncStorage.setItem(
         k,
         JSON.stringify([...rows, { id, size, name }]),
       );
     }
-    Alert.alert(
+    showPremiumAlert(
       "Size followed",
       "Open Updates on this device to check availability.",
     );
   } catch {
-    Alert.alert("Could not follow size");
+    showPremiumAlert("Could not follow size");
   }
 }
 export function Restock() {
@@ -98,7 +99,7 @@ export function Restock() {
                 await AsyncStorage.setItem(k, JSON.stringify(rest));
                 set(rest);
               } catch {
-                Alert.alert("Could not remove size");
+                showPremiumAlert("Could not remove size");
               }
             }}
           >

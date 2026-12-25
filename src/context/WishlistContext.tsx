@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext } from "./AuthContext";
 
 export const WishlistContext = createContext<any>(null);
+import { showPremiumAlert } from "../components/PremiumDialog";
 type Saved = { id: string };
 let writes = Promise.resolve();
 
@@ -49,7 +49,7 @@ export default function WishlistProvider({ children }: any) {
   function toggleWishlist(product: Saved) {
     if (!ready) {
       if (failed) retry((n) => n + 1);
-      Alert.alert("Loading wishlist", "Please try again in a moment.");
+      showPremiumAlert("Loading wishlist", "Please try again in a moment.");
       return;
     }
     const prev = current.current;
@@ -64,7 +64,7 @@ export default function WishlistProvider({ children }: any) {
           AsyncStorage.setItem(key, JSON.stringify(next.map((x) => x.id))),
         )
         .catch(() =>
-          Alert.alert("Wishlist", "Could not save changes on this device."),
+          showPremiumAlert("Wishlist", "Could not save changes on this device."),
         );
   }
   return (

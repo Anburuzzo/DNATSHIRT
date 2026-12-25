@@ -1,12 +1,13 @@
 import {auth} from "../../src/config/firebase";import {Redirect} from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useFocusEffect, router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { AdminRequest, getPendingAdminRequests, reviewAdminRequest } from "../../src/services/adminAccessService";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 
 export default function AdminRequestsScreen(){return auth.currentUser?.uid==="csZYq2Qf9Nf5RihzR4VABKl6MQb2"?<OwnerRequests/>:<Redirect href="/profile"/>}
 function OwnerRequests(){
@@ -34,7 +35,7 @@ function OwnerRequests(){
 
   const review = (item: AdminRequest, decision: "approve" | "reject") => {
     const action = decision === "approve" ? "Approve" : "Reject";
-    Alert.alert(`${action} admin access?`, `${action} ${item.email}'s request?`, [
+    showPremiumAlert(`${action} admin access?`, `${action} ${item.email}'s request?`, [
       { text: "Cancel", style: "cancel" },
       {
         text: action,
@@ -44,9 +45,9 @@ function OwnerRequests(){
             setBusyUid(item.uid);
             await reviewAdminRequest(item.uid, decision);
             setRequests((current) => current.filter((request) => request.uid !== item.uid));
-            Alert.alert(decision === "approve" ? "Admin approved" : "Request rejected", decision === "approve" ? `${item.email} can access Store Admin after signing in again.` : "The request has been rejected.");
+            showPremiumAlert(decision === "approve" ? "Admin approved" : "Request rejected", decision === "approve" ? `${item.email} can access Store Admin after signing in again.` : "The request has been rejected.");
           } catch (e: any) {
-            Alert.alert("Could not review request", e?.message || "Please try again.");
+            showPremiumAlert("Could not review request", e?.message || "Please try again.");
           } finally {
             setBusyUid(null);
           }

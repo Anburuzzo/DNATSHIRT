@@ -2,7 +2,6 @@ import {useReviewerState} from "../../src/services/reviews";
 import { useContext, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -25,20 +24,21 @@ import { openAdminApplication, requestAdminAccess } from "../../src/services/adm
 import { openAdminDashboard } from "../../src/services/adminDashboardService";
 
 type IconName = keyof typeof Ionicons.glyphMap;
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 
 const accountItems: Array<{ label: string; icon: IconName; onPress: () => void }> = [
   {
     label: "Personal information",
     icon: "person-outline",
     onPress: () =>
-      Alert.alert("Personal information", "Signed in as " + (auth.currentUser?.email || "your account")),
+      showPremiumAlert("Personal information", "Signed in as " + (auth.currentUser?.email || "your account")),
   },
   { label: "Addresses", icon: "location-outline", onPress: () => router.push("/address") },
   { label: "Notifications", icon: "notifications-outline", onPress: () => router.push("/notification") },
   {
     label: "Admin Dashboard",
     icon: "desktop-outline",
-    onPress: () => void openAdminDashboard().catch((error) => Alert.alert("Could not open dashboard", error.message)),
+    onPress: () => void openAdminDashboard().catch((error) => showPremiumAlert("Could not open dashboard", error.message)),
   },
   { label: "Store admin", icon: "briefcase-outline", onPress: () => router.push("/admin") },
 ];
@@ -60,22 +60,22 @@ export default function Profile() {
     try {
       const result = await requestAdminAccess();
       if (result.status === "approved") {
-        Alert.alert("Admin approved", "Sign out and back in to open Store Admin.");
+        showPremiumAlert("Admin approved", "Sign out and back in to open Store Admin.");
       } else if (result.status === "rejected") {
-        Alert.alert("Request rejected", "Contact the store admin if you need help.");
+        showPremiumAlert("Request rejected", "Contact the store admin if you need help.");
       } else {
         const message = result.verificationEmailSent
           ? "Verify your email using the link we sent, then upload your documents for owner review."
           : result.verificationEmailNeeded
             ? "Your request is saved. The verification email could not be sent. Try again shortly."
             : "Your email is verified. Upload your documents for owner review.";
-        Alert.alert("Admin request saved", message, [
+        showPremiumAlert("Admin request saved", message, [
           { text: "Later", style: "cancel" },
-          { text: "Upload documents", onPress: () => void openAdminApplication().catch(() => Alert.alert("Could not open application")) },
+          { text: "Upload documents", onPress: () => void openAdminApplication().catch(() => showPremiumAlert("Could not open application")) },
         ]);
       }
     } catch (error) {
-      Alert.alert("Could not request admin access", error instanceof Error ? error.message : "Please try again.");
+      showPremiumAlert("Could not request admin access", error instanceof Error ? error.message : "Please try again.");
     } finally {
       setRequestingAdmin(false);
     }
@@ -88,7 +88,7 @@ export default function Profile() {
       await logoutUser();
       router.replace("/login");
     } catch (error: any) {
-      Alert.alert("Could not log out", error?.message || "Please try again.");
+      showPremiumAlert("Could not log out", error?.message || "Please try again.");
     } finally {
       setLoggingOut(false);
     }
@@ -166,7 +166,7 @@ export default function Profile() {
           <QuickLink
             icon="pricetag-outline"
             label="COUPONS"
-            onPress={() => Alert.alert("Coupons", "There are no coupons available right now.")}
+            onPress={() => showPremiumAlert("Coupons", "There are no coupons available right now.")}
           />
         </View>
 
@@ -207,7 +207,7 @@ export default function Profile() {
           <SettingsRow icon="shield-checkmark-outline" label="Privacy Policy" onPress={() => router.push("/privacy")} />
           <SettingsRow icon="document-text-outline" label="Terms & Conditions" onPress={() => router.push("/terms")} />
           <SettingsRow icon="resize-outline" label="Size guide" onPress={() => router.push("/size-guide")} />
-          <SettingsRow icon="trash-outline" label="Delete account" last onPress={() => Alert.alert(
+          <SettingsRow icon="trash-outline" label="Delete account" last onPress={() => showPremiumAlert(
             "Delete account?",
             "Account deletion is handled by store support so your orders and refunds stay safe. Send a message saying \"Delete my account\" and we will confirm and delete your account and personal information. Order records we must keep by law may be retained.",
             [

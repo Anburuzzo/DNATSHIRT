@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -28,6 +27,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import GradientBackground from "../src/components/GradientBackground";
 
 const MAX_IMAGES = 5;
+import { showPremiumAlert } from "../src/components/PremiumDialog";
 
 const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/ues5tn61/image/upload";
 
@@ -54,7 +54,7 @@ export default function AddProduct() {
   const confirmNewCategory = () => {
     const name = normalizeCategory(newCategory, categoryOptions);
     if (!name) {
-      Alert.alert("Category name", "Enter a category name (max 30 characters).");
+      showPremiumAlert("Category name", "Enter a category name (max 30 characters).");
       return;
     }
     setCustomCategories((prev) => mergeCategories(prev, [name]));
@@ -77,8 +77,8 @@ export default function AddProduct() {
  AsyncStorage.getItem(draftKey).then(raw=>{
  if(!raw)return
  const d=JSON.parse(raw)
- Alert.alert("Saved draft",d.name||"Untitled product",[{text:"Discard",onPress:()=>void AsyncStorage.removeItem(draftKey)},{text:"Restore",onPress:()=>{setName(d.name);setColour(d.colour||"");setChest(d.chest||{});setImages(d.images);setOriginalPrice(d.originalPrice);setPrice(d.price);setCategory(d.category);setDescription(d.description);setStockBySize(d.stockBySize)}}])
- }).catch(()=>Alert.alert("Could not load draft"))
+ showPremiumAlert("Saved draft",d.name||"Untitled product",[{text:"Discard",onPress:()=>void AsyncStorage.removeItem(draftKey)},{text:"Restore",onPress:()=>{setName(d.name);setColour(d.colour||"");setChest(d.chest||{});setImages(d.images);setOriginalPrice(d.originalPrice);setPrice(d.price);setCategory(d.category);setDescription(d.description);setStockBySize(d.stockBySize)}}])
+ }).catch(()=>showPremiumAlert("Could not load draft"))
  },[draftKey])
  const updateSizeStock = (size: ProductSize, value: string) => {
     if (!/^\d*$/.test(value)) return;
@@ -122,7 +122,7 @@ export default function AddProduct() {
         await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        Alert.alert(
+        showPremiumAlert(
           "Permission Required",
           "Please allow photo library access to select product images.",
         );
@@ -132,7 +132,7 @@ export default function AddProduct() {
       const remainingSlots = MAX_IMAGES - images.length;
 
       if (remainingSlots <= 0) {
-        Alert.alert(
+        showPremiumAlert(
           "Image Limit",
           `You can upload maximum ${MAX_IMAGES} images.`,
         );
@@ -161,14 +161,14 @@ export default function AddProduct() {
 
       setImages((previous) => [...previous, ...uploadedUrls]);
 
-      Alert.alert(
+      showPremiumAlert(
         "Upload Success",
         `${uploadedUrls.length} image(s) uploaded successfully.`,
       );
     } catch (error) {
       logger.error("Image Upload Error:", error);
 
-      Alert.alert(
+      showPremiumAlert(
         "Upload Failed",
         "Unable to upload images. Please try again.",
       );
@@ -192,7 +192,7 @@ export default function AddProduct() {
       !category.trim() ||
       images.length === 0
     ) {
-      Alert.alert(
+      showPremiumAlert(
         "Error",
         "Fill all required fields and upload at least one image.",
       );
@@ -208,12 +208,12 @@ export default function AddProduct() {
       !Number.isFinite(priceValue) ||
       priceValue <= 0
     ) {
-      Alert.alert("Invalid Price", "Enter valid actual and offer prices.");
+      showPremiumAlert("Invalid Price", "Enter valid actual and offer prices.");
       return;
     }
 
     if (priceValue > originalPriceValue) {
-      Alert.alert(
+      showPremiumAlert(
         "Invalid Offer",
         "Offer price must be less than or equal to the actual price.",
       );
@@ -252,7 +252,7 @@ export default function AddProduct() {
         createdAt: new Date().toISOString(),
       });
 
-      void AsyncStorage.removeItem(draftKey).catch(()=>{}); Alert.alert("Success", liveStatus === "Pending" ? "Submitted for staff review. Only approved products go live." : "Product is live in the store.", [
+      void AsyncStorage.removeItem(draftKey).catch(()=>{}); showPremiumAlert("Success", liveStatus === "Pending" ? "Submitted for staff review. Only approved products go live." : "Product is live in the store.", [
         {
           text: "OK",
           onPress: () => router.back(),
@@ -261,7 +261,7 @@ export default function AddProduct() {
     } catch (error) {
       logger.error("Add Product Error:", error);
 
-      Alert.alert("Error", "Unable to save product. Try again.");
+      showPremiumAlert("Error", "Unable to save product. Try again.");
     } finally {
       setSaving(false);
     }
@@ -299,7 +299,7 @@ export default function AddProduct() {
           >
             <Ionicons name="arrow-back" size={22} color="#0B1226" />
           </TouchableOpacity>
-          <View style={{flex:1}}><Text style={s.title}>Add product</Text><Text style={s.subtitle}>Photos, price and stock by size</Text></View><TouchableOpacity accessibilityRole="button" accessibilityLabel="Save draft" style={s.draftBtn} disabled={busy} onPress={async()=>{try{await AsyncStorage.setItem(draftKey,JSON.stringify({colour,chest,name,images,originalPrice,price,category,description,stockBySize}));Alert.alert("Draft saved","Saved on this device.")}catch{Alert.alert("Could not save draft")}}}><Text style={s.draftText}>Save draft</Text></TouchableOpacity>
+          <View style={{flex:1}}><Text style={s.title}>Add product</Text><Text style={s.subtitle}>Photos, price and stock by size</Text></View><TouchableOpacity accessibilityRole="button" accessibilityLabel="Save draft" style={s.draftBtn} disabled={busy} onPress={async()=>{try{await AsyncStorage.setItem(draftKey,JSON.stringify({colour,chest,name,images,originalPrice,price,category,description,stockBySize}));showPremiumAlert("Draft saved","Saved on this device.")}catch{showPremiumAlert("Could not save draft")}}}><Text style={s.draftText}>Save draft</Text></TouchableOpacity>
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"

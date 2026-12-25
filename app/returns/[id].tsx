@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
@@ -14,6 +14,7 @@ import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
 
 type Item = { id?: string; image?: string; name?: string; productName?: string; quantity?: number; size?: string };
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 type Replacement = { status: "Shipped" | "Delivered"; courier: string; awb: string; trackingUrl?: string };
 type Request = { refund?: { status: "Recorded"; amountPaise: number; reference: string }; replacementSize?: string; replacement?: Replacement; id: string; orderId: string; itemIndex: number; kind: string; status: string; pickupReference: string; pickup?: { courier?: string; agent?: string; date?: string; window?: string; trackingUrl?: string } };
 const reasons = ["Size or fit", "Damaged item", "Wrong item", "Other"];
@@ -85,7 +86,7 @@ function ReplacementDetails({ shipment, size }: { shipment: Replacement; size?: 
       {size && <Text style={styles.text}>Replacement size {size}</Text>}
       <Text style={styles.text}>Courier: {shipment.courier}</Text>
       <Text selectable style={styles.text}>AWB: {shipment.awb}</Text>
-      {url && <Pressable accessibilityRole="link" accessibilityLabel="Track replacement parcel" style={styles.linkButton} onPress={() => void Linking.openURL(url).catch(() => Alert.alert("Could not open replacement tracking"))}>
+      {url && <Pressable accessibilityRole="link" accessibilityLabel="Track replacement parcel" style={styles.linkButton} onPress={() => void Linking.openURL(url).catch(() => showPremiumAlert("Could not open replacement tracking"))}>
         <Text style={styles.linkButtonText}>Track replacement</Text>
         <Ionicons name="open-outline" size={15} color="#C81E5B" />
       </Pressable>}
@@ -165,7 +166,7 @@ export default function ReturnRequest() {
       setNote("");
       setPhoto(undefined);
       await load();
-      Alert.alert("Request submitted", "The seller will review your request.");
+      showPremiumAlert("Request submitted", "The seller will review your request.");
     } catch (failure) { setFormError(failure instanceof Error ? failure.message : "Could not submit request."); }
     finally { setBusy(false); }
   }
@@ -237,7 +238,7 @@ export default function ReturnRequest() {
               {["Picked up", "Received"].includes(request.status) && returnTrackingUrl(request) && (
                 <Pressable accessibilityRole="link" accessibilityLabel="Track return parcel" style={styles.linkButton} onPress={() => {
                   const url = returnTrackingUrl(request);
-                  if (url) void Linking.openURL(url).catch(() => Alert.alert("Could not open courier tracking"));
+                  if (url) void Linking.openURL(url).catch(() => showPremiumAlert("Could not open courier tracking"));
                 }}>
                   <Text style={styles.linkButtonText}>Track return parcel</Text>
                   <Ionicons name="open-outline" size={15} color="#C81E5B" />

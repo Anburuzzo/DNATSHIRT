@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -24,6 +23,7 @@ import { googleLogin, googleReady, appleLogin } from "../../src/services/socialL
 import { loginUser } from "../../src/services/authService";
 import { openAdminDashboard } from "../../src/services/adminDashboardService";
 import GradientBackground from "../../src/components/GradientBackground";
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -54,7 +54,7 @@ export default function Login() {
         const token = await user.getIdTokenResult();
         if (token.claims.admin === true) await openAdminDashboard(user);
       } catch {
-        Alert.alert("Dashboard unavailable", "You are signed in. Try Admin Dashboard again from Profile.");
+        showPremiumAlert("Dashboard unavailable", "You are signed in. Try Admin Dashboard again from Profile.");
       }
   }
 
@@ -68,7 +68,7 @@ export default function Login() {
       if (session) await finishLogin(session.user);
     } catch (error: any) {
       if (["ERR_REQUEST_CANCELED", "SIGN_IN_CANCELLED"].includes(error?.code)) return;
-      Alert.alert("Could not sign in", error?.code === "auth/account-exists-with-different-credential"
+      showPremiumAlert("Could not sign in", error?.code === "auth/account-exists-with-different-credential"
         ? "Use your original sign-in method for this email."
         : provider + " sign-in is unavailable. Try again or use email.");
     } finally {
@@ -80,7 +80,7 @@ export default function Login() {
   const handleLogin = async () => {
     if (busy.current) return;
     if (!email.trim() || !password) {
-      Alert.alert("Details needed", "Enter your email and password.");
+      showPremiumAlert("Details needed", "Enter your email and password.");
       return;
     }
     busy.current = true;
@@ -90,7 +90,7 @@ export default function Login() {
       const { user } = await loginUser(email.trim(), password);
       await finishLogin(user);
     } catch (error: any) {
-      Alert.alert("Could not sign in", error?.message || "Check your details and try again.");
+      showPremiumAlert("Could not sign in", error?.message || "Check your details and try again.");
     } finally {
       busy.current = false;
       setLoading(false);

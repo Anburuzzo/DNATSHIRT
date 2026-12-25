@@ -2,10 +2,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext } from "./AuthContext";
 import React, { createContext, useState } from "react";
-import { Alert } from "react-native";
 import { logger } from "../utils/logger";
 
 export const CartContext = createContext<any>(null);
+import { showPremiumAlert } from "../components/PremiumDialog";
 
 export default function CartProvider({ children }: any) {
   const {user}=React.useContext(AuthContext)
@@ -20,20 +20,20 @@ export default function CartProvider({ children }: any) {
  const items=JSON.parse(raw||"[]")
  if(!Array.isArray(items))throw Error("Invalid saved cart")
  save({key,items:items.filter(x=>x?.id&&x.size&&Number.isSafeInteger(x.quantity)&&x.quantity>0),persist:false})
- }).catch(()=>{if(current){save({key,items:[],persist:false});Alert.alert("Cart unavailable","Could not restore saved items.")}})
+ }).catch(()=>{if(current){save({key,items:[],persist:false});showPremiumAlert("Cart unavailable","Could not restore saved items.")}})
  return ()=>{current=false}
  },[key])
  React.useEffect(()=>{
  if(state.persist&&key&&state.key===key)AsyncStorage.setItem(key,JSON.stringify(state.items)).catch(()=>logger.warn("Cart storage unavailable"))
  },[state,key])
  const setCartItems=(value:React.SetStateAction<any[]>)=>{
- if(key!==state.key){Alert.alert("Loading your cart","Try again in a moment.");return}
+ if(key!==state.key){showPremiumAlert("Loading your cart","Try again in a moment.");return}
  save(prev=>prev.key===key?{key,items:typeof value==="function"?value(prev.items):value,persist:true}:prev)
  }
  // ADD TO CART - Product ID + Size
   const addToCart = (product: any) => {
     if (!product.size) {
-      Alert.alert("Select Size", "Please select a size");
+      showPremiumAlert("Select Size", "Please select a size");
       return;
     }
 
@@ -45,7 +45,7 @@ if (
   rawStock === undefined ||
   !Number.isFinite(Number(rawStock))
 ) {
-  Alert.alert(
+  showPremiumAlert(
     "Stock Unavailable",
     "Please try again after stock is updated."
   );
@@ -53,7 +53,7 @@ if (
 }
 
 if (Number(rawStock) <= 0) {
-  Alert.alert("Out of Stock", "This size is unavailable");
+  showPremiumAlert("Out of Stock", "This size is unavailable");
   return;
 }
 
@@ -75,7 +75,7 @@ if (Number(rawStock) <= 0) {
           Number.isFinite(availableStock) &&
           existingItem.quantity >= availableStock
         ) {
-          Alert.alert("Stock Limit", "No more stock available for this size");
+          showPremiumAlert("Stock Limit", "No more stock available for this size");
           return prevItems;
         }
 
@@ -87,7 +87,7 @@ if (Number(rawStock) <= 0) {
       }
 
       if (Number.isFinite(availableStock) && availableStock <= 0) {
-        Alert.alert("Out of Stock", "This size is unavailable");
+        showPremiumAlert("Out of Stock", "This size is unavailable");
         return prevItems;
       }
 
@@ -112,7 +112,7 @@ const increaseQuantity = (id: string, size: string) => {
         rawStock === undefined ||
         !Number.isFinite(Number(rawStock))
       ) {
-        Alert.alert(
+        showPremiumAlert(
           "Stock Unavailable",
           "Please check product stock."
         );
@@ -122,7 +122,7 @@ const increaseQuantity = (id: string, size: string) => {
       const availableStock = Number(rawStock);
 
       if (item.quantity >= availableStock) {
-        Alert.alert(
+        showPremiumAlert(
           "Stock Limit",
           `Only ${availableStock} pieces available in size ${size}.`
         );

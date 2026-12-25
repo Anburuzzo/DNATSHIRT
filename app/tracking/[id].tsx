@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Linking,
   ScrollView,
   StyleSheet,
@@ -20,6 +19,7 @@ import BottomNavigation from "../../src/components/BottomNavigation";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
 import { orderStatusColors } from "../../src/utils/orderStatusColors";
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 
 const steps = [
   { title: "Order placed", status: "Placed", detail: "We’ve received your order." },
@@ -227,7 +227,7 @@ export default function OrderTracking() {
                 style={styles.trackingLink}
                 onPress={() => {
                   const url = tracking.url;
-                  if (url) void Linking.openURL(url).catch(() => Alert.alert("Could not open tracking link"));
+                  if (url) void Linking.openURL(url).catch(() => showPremiumAlert("Could not open tracking link"));
                 }}
               >
                 <Text style={styles.trackingLinkText}>Open courier tracking</Text>

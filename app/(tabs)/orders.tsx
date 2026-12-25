@@ -1,6 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {market} from "../../src/services/market";
-import {Alert as Confirm} from "react-native";
 import {receipt} from "../../src/services/receipt";
 import {download} from "../../src/services/reports";
 
@@ -25,6 +24,7 @@ import { logger } from "../../src/utils/logger";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
 import { ActivityIndicator } from "react-native";
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 
 const getLastThreeMonthsStart = () => {
   const today = new Date();
@@ -525,7 +525,7 @@ export default function Orders() {
                       <TouchableOpacity
                         style={styles.secondary}
                         onPress={() =>
-                          Confirm.alert(
+                          showPremiumAlert(
                             "Cancel this order?",
                             "All items will be cancelled.",
                             [
@@ -540,7 +540,7 @@ export default function Orders() {
                                     });
                                     await loadOrders();
                                   } catch {
-                                    Confirm.alert(
+                                    showPremiumAlert(
                                       "Unable to cancel",
                                       "Refresh the order or contact store support.",
                                     );
