@@ -11,7 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
-import { getAllProducts } from "../../src/services/productService";
+import { getManageableProducts } from "../../src/services/productService";
 import { getOrders, type OrderRecord } from "../../src/services/orderService";
 import { sizesForCategory, type Product } from "../../src/types/Product";
 import { salesCsv, download } from "../../src/services/reports";
@@ -24,7 +24,7 @@ export default function Report() {
   const [error, fail] = useState(false);
   useEffect(() => {
     let active = true;
-    Promise.all([getOrders(), getAllProducts()])
+    Promise.all([getOrders(), getManageableProducts()])
       .then(([orders, products]) => {
         if (active) set({ orders, products });
       })

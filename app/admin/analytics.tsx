@@ -17,7 +17,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import GradientBackground from "../../src/components/GradientBackground";
 
 import {
-  getAllProducts,
+  getManageableProducts,
 } from "../../src/services/productService";
 
 import {
@@ -72,7 +72,7 @@ const loadAnalytics = async () => {
     setLoading(true);
 
     const productData =
-      await getAllProducts();
+      await getManageableProducts();
 
     const orderData =
       await getOrders();

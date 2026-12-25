@@ -148,17 +148,30 @@ service cloud.firestore {
       }
       // Admin cancel-restore: stock fields only, status stays consistent.
       function stockRestore(d) {
-        return (isAdmin() || isOwner())
+        return (own(resource.data.ownerId) || isOwner())
           && d.diff(resource.data).affectedKeys()
                .hasOnly(['stock', 'stockBySize', 'status'])
           && d.stock is number && d.stock >= 0;
       }
+      // No blanket isAdmin(): sellers carry the admin claim, so that let
+      // any seller read every product incl. Pending. Owner/reviewer/own/live.
       allow get, list: if live(resource.data) || own(resource.data.ownerId)
-        || isAdmin() || isReviewer();
+        || isReviewer();
       allow create: if signedIn()
         && (pendingSubmission(request.resource.data)
             || ownerLive(request.resource.data));
-      allow update: if (signedIn() && resource.data.ownerId == uid()
+      function ownerEdit(d) {
+        return isOwner() && d.ownerId == resource.data.ownerId
+          && d.submissionId is string && d.submissionId.size() == 20
+          && d.submissionId != resource.data.get('submissionId', '')
+          && ((d.reviewState == 'Approved' && d.checksComplete == true
+                && ((d.stock > 0 && d.status == 'Active')
+                  || (d.stock == 0 && d.status == 'Out of Stock')))
+            || (d.reviewState in ['Pending', 'Rejected', 'Changes requested']
+                && d.status == d.reviewState));
+      }
+      allow update: if ownerEdit(request.resource.data)
+        || (signedIn() && resource.data.ownerId == uid()
             && (pendingSubmission(request.resource.data)
                 || ownerLive(request.resource.data))
             && request.resource.data.submissionId
@@ -171,8 +184,8 @@ service cloud.firestore {
     // Staff reviewer membership. Grants are backend/admin managed;
     // owner may write from store tools if that flow is client-side.
     match /productReviewers/{reviewerId} {
-      allow get: if own(reviewerId) || isAdmin() || isOwner();
-      allow list: if isAdmin() || isOwner();
+      allow get: if own(reviewerId) || isOwner();
+      allow list: if isOwner();
       allow write: if isOwner();
     }
 
