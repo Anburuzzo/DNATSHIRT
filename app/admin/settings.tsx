@@ -224,7 +224,7 @@ const pickLogo = async () => {
           onChangeText={(v) =>
             update("currency", v)
           }
-          placeholder="AED"
+          placeholder="INR"
           style={styles.input}
         />
 
