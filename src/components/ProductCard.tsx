@@ -1,4 +1,3 @@
-
 import React, { useContext, useEffect, useState } from "react";
 
 import {
@@ -248,14 +247,16 @@ export default function ProductCard({ item }: any) {
           {item.category || "Streetwear"}
         </Text>
 
-        {rating > 0 && (
-          <View style={styles.ratingRow}>
-            <Ionicons name="star" size={13} color="#FF8A00" />
-            <Text style={styles.ratingText}>
-              {rating.toFixed(1)}{reviewCount > 0 ? ` (${reviewCount})` : ""}
-            </Text>
-          </View>
-        )}
+        <View style={styles.ratingRow}>
+          {rating > 0 && (
+            <>
+              <Ionicons name="star" size={12} color="#FF8A00" />
+              <Text style={styles.ratingText}>
+                {rating.toFixed(1)}{reviewCount > 0 ? ` (${reviewCount})` : ""}
+              </Text>
+            </>
+          )}
+        </View>
 
         {shownSizes.length > 0 ? (
           <View style={styles.sizeRow}>
@@ -270,9 +271,13 @@ export default function ProductCard({ item }: any) {
               </View>
             )}
           </View>
-        ) : Number(item.stock) <= 0 ? (
-          <Text style={styles.outOfStock}>Out of stock</Text>
-        ) : null}
+        ) : (
+          <View style={styles.sizeRow}>
+            {Number(item.stock) <= 0 && (
+              <Text style={styles.outOfStock}>Out of stock</Text>
+            )}
+          </View>
+        )}
 
         <View style={styles.bottomRow}>
           <View style={styles.priceGroup}>
@@ -292,13 +297,13 @@ export default function ProductCard({ item }: any) {
           </LinearGradient>
         </View>
 
-        {delivery !== null && (
-          <Text style={freeDelivery ? styles.freeDelivery : styles.deliveryCharge}>
-            {freeDelivery
+        <Text numberOfLines={1} style={freeDelivery ? styles.freeDelivery : styles.deliveryCharge}>
+          {delivery !== null
+            ? freeDelivery
               ? "Free delivery"
-              : `+ ₹${delivery.shippingCharge.toLocaleString("en-IN")} delivery`}
-          </Text>
-        )}
+              : `+ ₹${delivery.shippingCharge.toLocaleString("en-IN")} delivery`
+            : " "}
+        </Text>
       </View>
     </TouchableOpacity>
   );
@@ -308,7 +313,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: "#FFFFFF",
     borderRadius: 18,
-    marginBottom: 16,
+    marginBottom: 12,
     width: "48%",
     elevation: 3,
     shadowColor: "#0B1226",
@@ -359,61 +364,65 @@ const styles = StyleSheet.create({
 
   image: {
     width: "100%",
-    height: 190,
+    aspectRatio: 1.18,
     backgroundColor: "#FFF1E6",
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
   },
 
   content: {
-    padding: 12,
+    paddingHorizontal: 10,
+    paddingTop: 8,
+    paddingBottom: 10,
   },
 
   name: {
-    fontSize: 14,
+    fontSize: 13,
+    lineHeight: 16,
     fontWeight: "800",
     color: "#0B1226",
   },
 
   category: {
-    fontSize: 12,
+    fontSize: 11,
+    lineHeight: 14,
     color: "#5B6478",
-    marginTop: 4,
+    marginTop: 2,
   },
 
   bottomRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 10,
+    marginTop: 6,
   },
 
   price: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "900",
     color: "#0B1226",
   },
   priceGroup: { flexDirection: "row", alignItems: "center", gap: 7, flexShrink: 1 },
-  ratingRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 5 },
-  ratingText: { fontSize: 12, fontWeight: "800", color: "#0B1226" },
-  sizeRow: { flexDirection: "row", flexWrap: "wrap", gap: 5, marginTop: 8 },
+  ratingRow: { flexDirection: "row", alignItems: "center", gap: 4, height: 16, marginTop: 3 },
+  ratingText: { fontSize: 11, fontWeight: "800", color: "#0B1226" },
+  sizeRow: { flexDirection: "row", flexWrap: "nowrap", overflow: "hidden", gap: 4, height: 20, alignItems: "center", marginTop: 5 },
   sizeChip: {
     backgroundColor: "#FFE4F0",
     borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
   },
-  sizeText: { fontSize: 11, fontWeight: "800", color: "#0B1226" },
-  outOfStock: { fontSize: 12, fontWeight: "700", color: "#B91C1C", marginTop: 8 },
+  sizeText: { fontSize: 10, fontWeight: "800", color: "#0B1226" },
+  outOfStock: { fontSize: 11, fontWeight: "700", color: "#B91C1C" },
   arrowButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
   },
-  freeDelivery: { fontSize: 12, fontWeight: "800", color: "#16A34A", marginTop: 6 },
-  deliveryCharge: { fontSize: 12, fontWeight: "700", color: "#5B6478", marginTop: 6 },
-  originalPrice: { fontSize: 12, color: "#8A93A6", textDecorationLine: "line-through" },
+  freeDelivery: { fontSize: 11, lineHeight: 14, fontWeight: "800", color: "#16A34A", marginTop: 4 },
+  deliveryCharge: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: "#5B6478", marginTop: 4 },
+  originalPrice: { fontSize: 11, color: "#8A93A6", textDecorationLine: "line-through" },
 });
