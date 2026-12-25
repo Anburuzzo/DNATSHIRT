@@ -125,7 +125,7 @@ export default function Profile() {
         </View>
 
         <Text style={styles.eyebrow}>MEMBER PROFILE</Text>
-        <Text style={styles.pageTitle}>YOUR ACCOUNT</Text>
+        <Text style={styles.pageTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>YOUR ACCOUNT</Text>
 
         <View style={styles.memberRow}>
           <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>

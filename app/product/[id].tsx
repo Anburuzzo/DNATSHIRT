@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
 
   container: {
     padding: 20,
-    paddingBottom: 190,
+    paddingBottom: 250,
   },
 
   center: {
