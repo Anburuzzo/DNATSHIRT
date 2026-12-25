@@ -25,6 +25,7 @@ import BottomNavigation from "../../src/components/BottomNavigation";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
 import { PRODUCT_CATEGORIES } from "../../src/constants/productCategories";
+import { mergeCategories } from "../../src/utils/categories";
 import { ALL_PRODUCT_SIZES, type Product, type ProductSize } from "../../src/types/Product";
 type PriceRange = "any" | "under500" | "500to999" | "1000plus";
 const PRICE_RANGES: { label: string; value: PriceRange }[] = [
@@ -34,13 +35,14 @@ const PRICE_RANGES: { label: string; value: PriceRange }[] = [
   { label: "₹1,000+", value: "1000plus" },
 ];
 
-const categories = ["All", ...PRODUCT_CATEGORIES];
+
 
 export default function Home() {
   const { user, accountType, loading: authLoading } = useContext(AuthContext);
   const ownerId = accountType === "admin" ? user?.uid as string | undefined : undefined;
   const listRef = useRef<FlatList<Product> | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const categories = ["All", ...mergeCategories(PRODUCT_CATEGORIES, products.map((item) => item.category))];
   const [suggest,showSuggestions]=useState(false);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");

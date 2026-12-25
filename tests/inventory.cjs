@@ -45,4 +45,10 @@ assert.doesNotThrow(() =>
   ),
 );
 assert.throws(() => groupDemand([{ ...shoeLine, size: "UK 12" }]));
+const { normalizeCategory, mergeCategories } = require("../.test-output/utils/categories");
+assert.equal(normalizeCategory("  shoes ", ["Shoes"]), "Shoes");
+assert.equal(normalizeCategory("Caps"), "Caps");
+assert.equal(normalizeCategory("   "), "");
+assert.equal(normalizeCategory("x".repeat(31)), "");
+assert.deepEqual(mergeCategories(["Casual", "Shoes"], ["caps", "SHOES", "Caps"]), ["Casual", "Shoes", "caps"]);
 console.log("Inventory and PDF checks passed");

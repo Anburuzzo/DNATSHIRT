@@ -21,6 +21,7 @@ import {
 } from "../../src/services/productService";
 
 import { ALL_PRODUCT_SIZES, isShoeCategory, sizesForCategory, ProductSize } from "../../src/types/Product";
+import { normalizeCategory } from "../../src/utils/categories";
 import { logger } from "../../src/utils/logger";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -266,7 +267,7 @@ export default function EditProduct() {
         name: colour.trim() ? name.trim()+" · "+colour.trim() : name.trim(),
         originalPrice: originalPriceValue,
         price: priceValue,
-        category: category.trim(),
+        category: normalizeCategory(category) || category.trim(),
         description: description.trim(),
 
         // First image remains the main image
@@ -427,7 +428,7 @@ export default function EditProduct() {
         <TextInput
           value={category}
           onChangeText={setCategory}
-          placeholder="Category"
+          placeholder="Category (type a new one, e.g. Shoes)"
           accessibilityLabel="Category"
           placeholderTextColor="#8A8F9C"
           style={styles.input}

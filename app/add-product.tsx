@@ -18,7 +18,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 
 import { router } from "expo-router";
-import { addProduct } from "../src/services/productService";
+import { addProduct, getAvailableProducts } from "../src/services/productService";
+import { mergeCategories, normalizeCategory } from "../src/utils/categories";
 import { ALL_PRODUCT_SIZES, isShoeCategory, sizesForCategory, ProductSize } from "../src/types/Product";
 import { PRODUCT_CATEGORIES } from "../src/constants/productCategories";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -41,6 +42,26 @@ export default function AddProduct() {
   const [originalPrice, setOriginalPrice] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
+  const [customCategories, setCustomCategories] = useState<string[]>([]);
+  const [newCategory, setNewCategory] = useState("");
+  const [addingCategory, setAddingCategory] = useState(false);
+  const categoryOptions = mergeCategories(PRODUCT_CATEGORIES, customCategories);
+  React.useEffect(() => {
+    getAvailableProducts()
+      .then((items) => setCustomCategories(items.map((item) => item.category || "")))
+      .catch(() => {});
+  }, []);
+  const confirmNewCategory = () => {
+    const name = normalizeCategory(newCategory, categoryOptions);
+    if (!name) {
+      Alert.alert("Category name", "Enter a category name (max 30 characters).");
+      return;
+    }
+    setCustomCategories((prev) => mergeCategories(prev, [name]));
+    setCategory(name);
+    setNewCategory("");
+    setAddingCategory(false);
+  };
   const [description, setDescription] = useState("");
 
   const [images, setImages] = useState<string[]>([]);
@@ -213,7 +234,7 @@ export default function AddProduct() {
         name: colour.trim() ? name.trim()+" · "+colour.trim() : name.trim(),
         originalPrice: originalPriceValue,
         price: priceValue,
-        category: category.trim(),
+        category: normalizeCategory(category, categoryOptions) || category.trim(),
 
         // First image is the main product image
         image: images[0],
@@ -349,7 +370,7 @@ export default function AddProduct() {
 <Text style={[s.note,{marginBottom:4}]}>Use the same product name and category for each colour. Submit separate photos and stock per colour.</Text>
             <Text style={s.label}>Category</Text>
             <View style={s.wrap}>
-              {PRODUCT_CATEGORIES.map((option) => (
+              {categoryOptions.map((option) => (
                 <TouchableOpacity
                   key={option}
                   disabled={saving}
@@ -363,7 +384,40 @@ export default function AddProduct() {
                   </Text>
                 </TouchableOpacity>
               ))}
+              <TouchableOpacity
+                disabled={saving}
+                accessibilityRole="button"
+                accessibilityLabel="Add new category"
+                onPress={() => setAddingCategory((v) => !v)}
+                style={[s.chip, addingCategory && s.dark]}
+              >
+                <Text style={[s.label, addingCategory && s.white]}>+ New category</Text>
+              </TouchableOpacity>
             </View>
+            {addingCategory && (
+              <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+                <TextInput
+                  {...field}
+                  accessibilityLabel="New category name"
+                  placeholder="e.g. Shoes, Caps, Bags"
+                  value={newCategory}
+                  onChangeText={setNewCategory}
+                  maxLength={30}
+                  returnKeyType="done"
+                  onSubmitEditing={confirmNewCategory}
+                  style={[s.field, { flex: 1 }]}
+                />
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Use this category"
+                  onPress={confirmNewCategory}
+                  style={[s.chip, s.dark, { justifyContent: "center" }]}
+                >
+                  <Text style={[s.label, s.white]}>Add</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+            <Text style={s.note}>A new category you add here will also appear on the home page. Shoe categories use UK shoe sizes.</Text>
           </View>
           <View style={s.card}>
             <View style={s.row}>
