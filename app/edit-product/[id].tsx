@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 
 import {
   ActivityIndicator,
-  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -29,6 +28,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import GradientBackground from "../../src/components/GradientBackground";
 
 const MAX_IMAGES = 5;
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 
 const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/ues5tn61/image/upload";
 
@@ -67,7 +67,7 @@ export default function EditProduct() {
   const loadProduct = async () => {
     try {
       if (!productId) {
-        Alert.alert("Error", "Product ID missing");
+        showPremiumAlert("Error", "Product ID missing");
         return;
       }
 
@@ -76,7 +76,7 @@ export default function EditProduct() {
       const product = await getProductById(productId);
 
       if (!product) {
-        Alert.alert("Error", "Product not found");
+        showPremiumAlert("Error", "Product not found");
         router.back();
         return;
       }
@@ -116,7 +116,7 @@ export default function EditProduct() {
       }
     } catch (error) {
       logger.error("Load Product Error:", error);
-      Alert.alert("Error", "Unable to load product");
+      showPremiumAlert("Error", "Unable to load product");
     } finally {
       setLoading(false);
     }
@@ -163,7 +163,7 @@ export default function EditProduct() {
       const remainingSlots = MAX_IMAGES - images.length;
 
       if (remainingSlots <= 0) {
-        Alert.alert("Image Limit", `Maximum ${MAX_IMAGES} images allowed.`);
+        showPremiumAlert("Image Limit", `Maximum ${MAX_IMAGES} images allowed.`);
         return;
       }
 
@@ -171,7 +171,7 @@ export default function EditProduct() {
         await ImagePicker.requestMediaLibraryPermissionsAsync();
 
       if (!permission.granted) {
-        Alert.alert(
+        showPremiumAlert(
           "Permission Required",
           "Please allow photo library access.",
         );
@@ -199,10 +199,10 @@ export default function EditProduct() {
 
       setImages((previous) => [...previous, ...uploadedUrls]);
 
-      Alert.alert("Success", `${uploadedUrls.length} image(s) uploaded.`);
+      showPremiumAlert("Success", `${uploadedUrls.length} image(s) uploaded.`);
     } catch (error) {
       logger.error("Image Upload Error:", error);
-      Alert.alert("Upload Failed", "Please try again.");
+      showPremiumAlert("Upload Failed", "Please try again.");
     } finally {
       setUploading(false);
     }
@@ -211,7 +211,7 @@ export default function EditProduct() {
   // Remove an image
   const removeImage = (index: number) => {
     if (images.length === 1) {
-      Alert.alert(
+      showPremiumAlert(
         "Main Image Required",
         "At least one product image is required.",
       );
@@ -236,7 +236,7 @@ export default function EditProduct() {
       !category.trim() ||
       images.length === 0
     ) {
-      Alert.alert("Error", "Please fill all required fields and add an image.");
+      showPremiumAlert("Error", "Please fill all required fields and add an image.");
       return;
     }
 
@@ -244,12 +244,12 @@ export default function EditProduct() {
     const priceValue = Number(price);
 
     if (!Number.isFinite(originalPriceValue) || originalPriceValue <= 0 || !Number.isFinite(priceValue) || priceValue <= 0) {
-      Alert.alert("Invalid Price", "Enter valid actual and offer prices.");
+      showPremiumAlert("Invalid Price", "Enter valid actual and offer prices.");
       return;
     }
 
     if (priceValue > originalPriceValue) {
-      Alert.alert("Invalid Offer", "Offer price must be less than or equal to the actual price.");
+      showPremiumAlert("Invalid Offer", "Offer price must be less than or equal to the actual price.");
       return;
     }
 
@@ -282,7 +282,7 @@ export default function EditProduct() {
         status: newTotalStock > 0 ? "Active" : "Out of Stock",
       });
 
-      Alert.alert("Success", liveStatus === "Pending" ? "Submitted for staff review." : "Product updated and live in the store.", [
+      showPremiumAlert("Success", liveStatus === "Pending" ? "Submitted for staff review." : "Product updated and live in the store.", [
         {
           text: "OK",
           onPress: () => router.replace("/admin/manage-products"),
@@ -290,7 +290,7 @@ export default function EditProduct() {
       ]);
     } catch (error) {
       logger.error("Update Product Error:", error);
-      Alert.alert("Error", "Failed to update product.");
+      showPremiumAlert("Error", "Failed to update product.");
     } finally {
       setUpdating(false);
     }

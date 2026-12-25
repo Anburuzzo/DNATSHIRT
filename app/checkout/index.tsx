@@ -1,7 +1,6 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -29,6 +28,7 @@ import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
 
 type AddressDraft = Omit<Address, "id">;
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 
 const EMPTY_ADDRESS: AddressDraft = {
   type: "HOME",
@@ -54,7 +54,7 @@ export default function Checkout() {
   const key="payment-check:"+auth.currentUser?.uid
  const [pending,remember]=useState("")
  const [paymentReady,setPaymentReady]=useState(false)
- useEffect(()=>{let active=true;setPaymentReady(false); AsyncStorage.getItem(key).then(id=>{if(active){remember(id||"");setPaymentReady(true)}}).catch(()=>{if(active)Alert.alert("Payment check unavailable","Reopen checkout to retry.")});return ()=>{active=false}},[key])
+ useEffect(()=>{let active=true;setPaymentReady(false); AsyncStorage.getItem(key).then(id=>{if(active){remember(id||"");setPaymentReady(true)}}).catch(()=>{if(active)showPremiumAlert("Payment check unavailable","Reopen checkout to retry.")});return ()=>{active=false}},[key])
  const isSubmitting = useRef(false);
 
   const selectedAddress = addresses.find((address) => address.id === selectedAddressId) || null;
@@ -107,13 +107,13 @@ export default function Checkout() {
   });
 
   const validateCheckout = () => {
-    if(!paymentReady)return false; if(pending){Alert.alert("Check previous payment","Verify your last order before paying again.");return false}
+    if(!paymentReady)return false; if(pending){showPremiumAlert("Check previous payment","Verify your last order before paying again.");return false}
  if (!cartItems.length) {
-      Alert.alert("Cart empty", "Add an item before checking out.");
+      showPremiumAlert("Cart empty", "Add an item before checking out.");
       return false;
     }
     if (!selectedAddress) {
-      Alert.alert("Delivery address needed", "Add or select a delivery address to continue.");
+      showPremiumAlert("Delivery address needed", "Add or select a delivery address to continue.");
       return false;
     }
     return true;
@@ -127,11 +127,11 @@ export default function Checkout() {
       await checkCart(cartItems);
       await placeOrderWithStock(createOrderData("COD"));
       clearCart();
-      Alert.alert("Order placed", "Your Cash on Delivery order has been placed.", [
+      showPremiumAlert("Order placed", "Your Cash on Delivery order has been placed.", [
         { text: "View orders", onPress: () => router.replace("/orders") },
       ]);
     } catch (error: any) {
-      Alert.alert("Could not place order", error?.message || "Please try again.");
+      showPremiumAlert("Could not place order", error?.message || "Please try again.");
     } finally {
       isSubmitting.current = false;
       setLoading(false);
@@ -202,19 +202,19 @@ export default function Checkout() {
       }));
       clearCart();
       remember("");void AsyncStorage.removeItem(key).catch(()=>{})
- Alert.alert("Payment successful", "Your order has been placed.", [
+ showPremiumAlert("Payment successful", "Your order has been placed.", [
         { text: "View orders", onPress: () => router.replace("/orders") },
       ]);
     } catch (error: any) {
       if (!paymentCaptured && (error?.code === 0 || error?.code === "0")) {
-        Alert.alert("Payment cancelled", "You cancelled the payment.");
+        showPremiumAlert("Payment cancelled", "You cancelled the payment.");
       } else if (paymentCaptured) {
-        Alert.alert(
+        showPremiumAlert(
           "Payment received",
           `Payment completed, but the order could not be saved. Contact the store with payment ID ${capturedPaymentId || "from your receipt"}.`,
         );
       } else {
-        Alert.alert("Payment failed", error?.message || "Something went wrong.");
+        showPremiumAlert("Payment failed", error?.message || "Something went wrong.");
       }
     } finally {
       isSubmitting.current = false;
@@ -241,7 +241,7 @@ export default function Checkout() {
       addressDraft.emirate,
     ];
     if (requiredValues.some((value) => !value.trim())) {
-      Alert.alert("Missing details", "Fill in your name, phone, street address, city and emirate.");
+      showPremiumAlert("Missing details", "Fill in your name, phone, street address, city and emirate.");
       return;
     }
 
@@ -265,7 +265,7 @@ export default function Checkout() {
       setAddressDraft(EMPTY_ADDRESS);
       setAddressModalVisible(false);
     } catch (error: any) {
-      Alert.alert("Could not save address", error?.message || "Please try again.");
+      showPremiumAlert("Could not save address", error?.message || "Please try again.");
     } finally {
       setSavingAddress(false);
     }
@@ -292,7 +292,7 @@ export default function Checkout() {
         <Text style={styles.eyebrow}>ALMOST YOURS</Text>
         <Text style={styles.pageTitle}>CHECKOUT</Text>
 
-        {!!pending&&<View style={styles.pendingCard}><View style={styles.pendingHead}><Ionicons name="alert-circle-outline" size={20} color="#9A4A00" /><Text style={styles.pendingTitle}>Check your previous payment</Text></View><Text selectable style={styles.pendingText}>Verify your last order before paying again. Payment reference: {pending}</Text><View style={styles.pendingActions}><TouchableOpacity accessibilityRole="button" accessibilityLabel="View orders to check previous payment" style={styles.pendingButton} onPress={()=>router.push("/orders")}><Text style={styles.pendingButtonText}>View orders →</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" accessibilityLabel="Mark previous payment resolved" style={styles.pendingButton} onPress={()=>Alert.alert("Payment resolved?","Only clear this after confirming the order or refund with the store.",[{text:"Keep reminder"},{text:"Resolved",onPress:async()=>{await AsyncStorage.removeItem(key);remember("")}}])}><Text style={styles.pendingButtonText}>Mark resolved</Text></TouchableOpacity></View></View>}
+        {!!pending&&<View style={styles.pendingCard}><View style={styles.pendingHead}><Ionicons name="alert-circle-outline" size={20} color="#9A4A00" /><Text style={styles.pendingTitle}>Check your previous payment</Text></View><Text selectable style={styles.pendingText}>Verify your last order before paying again. Payment reference: {pending}</Text><View style={styles.pendingActions}><TouchableOpacity accessibilityRole="button" accessibilityLabel="View orders to check previous payment" style={styles.pendingButton} onPress={()=>router.push("/orders")}><Text style={styles.pendingButtonText}>View orders →</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" accessibilityLabel="Mark previous payment resolved" style={styles.pendingButton} onPress={()=>showPremiumAlert("Payment resolved?","Only clear this after confirming the order or refund with the store.",[{text:"Keep reminder"},{text:"Resolved",onPress:async()=>{await AsyncStorage.removeItem(key);remember("")}}])}><Text style={styles.pendingButtonText}>Mark resolved</Text></TouchableOpacity></View></View>}
  <View style={styles.progressRow}>
           <View style={styles.progressStepActive}><Text style={styles.progressNumberActive}>1</Text></View>
           <View style={styles.progressLine} />

@@ -1,7 +1,6 @@
 import React, { useCallback, useContext, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   ScrollView,
@@ -25,6 +24,7 @@ import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
 
 const filters = ["All","Pending","Approved","Changes requested","Rejected", "In stock", "Low stock", "Out of stock"] as const;
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 export default function AdminProducts() {
   const { user } = useContext(AuthContext);
   const uid: string = user.uid;
@@ -72,7 +72,7 @@ function Catalog({ uid }: { uid: string }) {
   );
 
   function confirmDelete(item: Product) {
-    Alert.alert(
+    showPremiumAlert(
       "Delete product?",
       "Remove “" + item.name + "” from your store? This cannot be undone.",
       [
@@ -87,7 +87,7 @@ function Catalog({ uid }: { uid: string }) {
               setProducts((current) => current.filter((p) => p.id !== item.id));
               await load();
             } catch {
-              Alert.alert(
+              showPremiumAlert(
                 "Could not delete product",
                 "Check your connection and try again.",
               );

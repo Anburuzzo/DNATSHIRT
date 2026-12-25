@@ -6,7 +6,6 @@ import {
   Image,
   Pressable,
   ScrollView,
-  Alert,
   ActivityIndicator,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -16,6 +15,7 @@ import { auth } from "../src/config/firebase";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import GradientBackground from "../src/components/GradientBackground";
+import { showPremiumAlert } from "../src/components/PremiumDialog";
 const titles: Record<string, string> = {
   support: "Store support",
   rate: "Review purchase",
@@ -156,8 +156,8 @@ export default function Tools() {
     address = email,
     expectedUid?: string,
   ) => {
-    if (!address.trim()) return Alert.alert("Enter the account email");
-    Alert.alert(
+    if (!address.trim()) return showPremiumAlert("Enter the account email");
+    showPremiumAlert(
       action === "reviewer"
         ? enabled
           ? "Grant reviewer access?"
@@ -179,7 +179,7 @@ export default function Tools() {
               });
               type("");
               await load();
-              Alert.alert("Access updated");
+              showPremiumAlert("Access updated");
             }),
         },
       ],
@@ -267,7 +267,7 @@ export default function Tools() {
                 {button("Submit for owner review", async () => {
                   if (!business.trim() || !region.trim())
                     throw Error("Complete both fields.");
-                  Alert.alert(
+                  showPremiumAlert(
                     "Confirm public business details",
                     business + " · " + region,
                     [
@@ -320,7 +320,7 @@ export default function Tools() {
                   Pending review
                 </Text>
                 {button("Confirm manual review", async () =>
-                  Alert.alert(
+                  showPremiumAlert(
                     "Business details checked?",
                     "Confirm only after independently checking the seller and business. This does not grant permissions.",
                     [
@@ -638,7 +638,7 @@ export default function Tools() {
                     logo: image,
                     banner,
                   });
-                Alert.alert(
+                showPremiumAlert(
                   mode === "rate" ? "Submitted for moderation" : "Store saved",
                 );
                 router.back();

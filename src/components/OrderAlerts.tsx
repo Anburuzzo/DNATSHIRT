@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Constants from "expo-constants";
 import { market } from "../services/market";
+import { showPremiumAlert } from "./PremiumDialog";
 
 export function OrderAlerts() {
   const projectId =
@@ -29,7 +30,7 @@ export function OrderAlerts() {
         if (!permission.granted)
           permission = await push.requestPermissionsAsync();
         if (!permission.granted) {
-          Alert.alert(
+          showPremiumAlert(
             "Notifications off",
             "Allow notifications in device settings to enable order alerts.",
           );
@@ -47,7 +48,7 @@ export function OrderAlerts() {
     } catch {
       uncertain(true);
       if (tapped)
-        Alert.alert(
+        showPremiumAlert(
           "Could not confirm alert settings",
           "Retry or use device settings to turn off notifications.",
         );

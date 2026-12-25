@@ -4,7 +4,6 @@ import {
   View,
   Image,
   ScrollView,
-  Alert,
   TextInput,
   Pressable,
   Modal,
@@ -28,6 +27,7 @@ import {
 import { PRODUCT_SIZES, sizesForCategory, type Product } from "../src/types/Product";
 import { auth } from "../src/config/firebase";
 import GradientBackground from "../src/components/GradientBackground";
+import { showPremiumAlert } from "../src/components/PremiumDialog";
 
 const sellerLabel = (p: Product) =>
   p.sellerName || p.sellerEmail || "Seller";
@@ -135,11 +135,11 @@ function Details({ p, close }: { p: Product; close: () => void }) {
   );
   function submit(action: Decision) {
     if (action !== "Approved" && !reason.trim())
-      return Alert.alert(
+      return showPremiumAlert(
         "Add a reason",
         "Explain what the seller needs to fix.",
       );
-    Alert.alert(
+    showPremiumAlert(
       action === "Approved" ? "Approve listing?" : action + "?",
       p.name,
       [
@@ -152,7 +152,7 @@ function Details({ p, close }: { p: Product; close: () => void }) {
               await decide(p, action, reason, marked);
               close();
             } catch (e) {
-              Alert.alert(
+              showPremiumAlert(
                 "Review failed",
                 e instanceof Error ? e.message : "Try again.",
               );
@@ -381,7 +381,7 @@ function Details({ p, close }: { p: Product; close: () => void }) {
               }
               onError={() => {
                 zoom("");
-                Alert.alert(
+                showPremiumAlert(
                   "Image unavailable",
                   "Ask the seller for a replacement.",
                 );

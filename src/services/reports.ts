@@ -1,9 +1,10 @@
-import { Alert, Platform, Share } from "react-native";
+import { Platform, Share } from "react-native";
 import {
   StorageAccessFramework as SAF,
   EncodingType,
 } from "expo-file-system/legacy";
 import { type OrderRecord } from "./orderService";
+import { showPremiumAlert } from "../components/PremiumDialog";
 function safe(s: unknown) {
   const value = String(s ?? "").replace(/[\r\n]/g, " ");
   return (
@@ -27,15 +28,15 @@ export async function download(name: string, mime: string, body: string) {
   try {
     if (Platform.OS !== "android") {
       if (mime === "text/csv") await Share.share({ message: body });
-      else Alert.alert("PDF export requires Android");
+      else showPremiumAlert("PDF export requires Android");
       return;
     }
     const folder = await SAF.requestDirectoryPermissionsAsync();
     if (!folder.granted) return;
     const file = await SAF.createFileAsync(folder.directoryUri, name, mime);
     await SAF.writeAsStringAsync(file, body, { encoding: EncodingType.UTF8 });
-    Alert.alert("Saved", name);
+    showPremiumAlert("Saved", name);
   } catch {
-    Alert.alert("Export failed", "Choose a writable folder and try again.");
+    showPremiumAlert("Export failed", "Choose a writable folder and try again.");
   }
 }

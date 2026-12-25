@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -22,6 +21,7 @@ import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
 
 type Draft = Omit<Address, "id">;
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 const emptyDraft: Draft = {
   type: "HOME",
   name: "",
@@ -45,7 +45,7 @@ export default function AddressScreen() {
       setLoading(true);
       setAddresses(await getAddresses());
     } catch (error: any) {
-      Alert.alert("Could not load addresses", error?.message || "Please try again.");
+      showPremiumAlert("Could not load addresses", error?.message || "Please try again.");
     } finally {
       setLoading(false);
     }
@@ -55,7 +55,7 @@ export default function AddressScreen() {
 
   const saveNewAddress = async () => {
     if ([draft.name, draft.phone, draft.addressLine1, draft.city, draft.emirate].some((value) => !value.trim())) {
-      Alert.alert("Missing details", "Fill in your name, phone, street address, city and state/emirate.");
+      showPremiumAlert("Missing details", "Fill in your name, phone, street address, city and state/emirate.");
       return;
     }
     const address: Address = {
@@ -76,14 +76,14 @@ export default function AddressScreen() {
       setDraft(emptyDraft);
       setModalVisible(false);
     } catch (error: any) {
-      Alert.alert("Could not save address", error?.message || "Please try again.");
+      showPremiumAlert("Could not save address", error?.message || "Please try again.");
     } finally {
       setSaving(false);
     }
   };
 
   const confirmDelete = (address: Address) => {
-    Alert.alert("Remove address?", `Remove ${address.type.toLowerCase()} address for ${address.name}?`, [
+    showPremiumAlert("Remove address?", `Remove ${address.type.toLowerCase()} address for ${address.name}?`, [
       { text: "Keep", style: "cancel" },
       {
         text: "Remove",
@@ -93,7 +93,7 @@ export default function AddressScreen() {
             await deleteAddress(address.id);
             setAddresses((current) => current.filter((item) => item.id !== address.id));
           } catch (error: any) {
-            Alert.alert("Could not remove address", error?.message || "Please try again.");
+            showPremiumAlert("Could not remove address", error?.message || "Please try again.");
           }
         },
       },
