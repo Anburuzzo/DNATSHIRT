@@ -21,6 +21,7 @@ import ProductCard from "../../src/components/ProductCard";
 import { getAvailableProducts, watchAvailableProducts } from "../../src/services/productService";
 import { uploadImage } from "../../src/services/cloudinary";
 import BottomNavigation from "../../src/components/BottomNavigation";
+import GradientBackground from "../../src/components/GradientBackground";
 import { PRODUCT_CATEGORIES } from "../../src/constants/productCategories";
 import { PRODUCT_SIZES, type Product, type ProductSize } from "../../src/types/Product";
 type PriceRange = "any" | "under500" | "500to999" | "1000plus";
@@ -200,6 +201,7 @@ export default function Home() {
   );
 
     return (
+    <GradientBackground>
     <SafeAreaView style={styles.container}>
       {loading ? (
         <View style={styles.loader}>
@@ -285,13 +287,14 @@ export default function Home() {
       <BottomNavigation />
 
     </SafeAreaView>
+    </GradientBackground>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F7F8FA",
+    backgroundColor: "transparent",
   },
 
   listContent: {
