@@ -1,5 +1,5 @@
 
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useState } from "react";
 
 import {
   View,
@@ -24,12 +24,56 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 
 import { LinearGradient } from "expo-linear-gradient";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../config/firebase";
+import { sizesForCategory } from "../types/Product";
 import { WishlistContext } from "../context/WishlistContext";
 import { logger } from "../utils/logger";
+
+// Store delivery settings, fetched once and shared by every card.
+let settingsPromise: Promise<{ shippingCharge: number; freeShippingAbove: number }> | null = null;
+const loadDeliverySettings = () => {
+  if (!settingsPromise) {
+    settingsPromise = getDoc(doc(db, "settings", "store"))
+      .then((snap) => {
+        const data: any = snap.exists() ? snap.data() : {};
+        return {
+          shippingCharge: Number(data.shippingCharge) || 0,
+          freeShippingAbove: Number(data.freeShippingAbove) || 0,
+        };
+      })
+      .catch(() => ({ shippingCharge: 0, freeShippingAbove: 0 }));
+  }
+  return settingsPromise;
+};
 
 export default function ProductCard({ item }: any) {
   const { wishlistItems, toggleWishlist } =
     useContext(WishlistContext);
+
+  const [delivery, setDelivery] = useState<{ shippingCharge: number; freeShippingAbove: number } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadDeliverySettings().then((value) => { if (alive) setDelivery(value); });
+    return () => { alive = false; };
+  }, []);
+
+  const price = Number(item.price) || 0;
+  const freeDelivery =
+    delivery !== null &&
+    (delivery.shippingCharge <= 0 ||
+      (delivery.freeShippingAbove > 0 && price >= delivery.freeShippingAbove));
+
+  // Only real rating data carried on the product; never invent a rating.
+  const rating = Number(item.averageRating ?? item.rating) || 0;
+  const reviewCount = Number(item.reviewCount ?? item.reviewsCount) || 0;
+
+  // Sizes actually in stock, in category order (UK sizes for shoes).
+  const availableSizes = sizesForCategory(item.category).filter(
+    (size) => Number(item.stockBySize?.[size]) > 0
+  );
+  const shownSizes = availableSizes.slice(0, 4);
+  const extraSizes = availableSizes.length - shownSizes.length;
 
   const isFavorite = wishlistItems.some(
     (wishlistItem: any) => wishlistItem.id === item.id
@@ -120,8 +164,6 @@ export default function ProductCard({ item }: any) {
       activeOpacity={0.95}
       accessibilityRole="button"
       accessibilityLabel={item.name}
-      accessibilityRole="button"
-      accessibilityLabel={item.name}
       onPress={() =>
         router.push({
           pathname: "/product/[id]",
@@ -202,9 +244,35 @@ export default function ProductCard({ item }: any) {
           {item.name}
         </Text>
 
-        <Text style={styles.category}>
+        <Text numberOfLines={1} style={styles.category}>
           {item.category || "Streetwear"}
         </Text>
+
+        {rating > 0 && (
+          <View style={styles.ratingRow}>
+            <Ionicons name="star" size={13} color="#FF8A00" />
+            <Text style={styles.ratingText}>
+              {rating.toFixed(1)}{reviewCount > 0 ? ` (${reviewCount})` : ""}
+            </Text>
+          </View>
+        )}
+
+        {shownSizes.length > 0 ? (
+          <View style={styles.sizeRow}>
+            {shownSizes.map((size) => (
+              <View key={size} style={styles.sizeChip}>
+                <Text style={styles.sizeText}>{size}</Text>
+              </View>
+            ))}
+            {extraSizes > 0 && (
+              <View style={styles.sizeChip}>
+                <Text style={styles.sizeText}>+{extraSizes}</Text>
+              </View>
+            )}
+          </View>
+        ) : Number(item.stock) <= 0 ? (
+          <Text style={styles.outOfStock}>Out of stock</Text>
+        ) : null}
 
         <View style={styles.bottomRow}>
           <View style={styles.priceGroup}>
@@ -214,12 +282,23 @@ export default function ProductCard({ item }: any) {
             )}
           </View>
 
-          <Ionicons
-            name="arrow-forward"
-            size={18}
-            color="#FF2E7E"
-          />
+          <LinearGradient
+            colors={["#FF8A00", "#FF2E7E"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.arrowButton}
+          >
+            <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+          </LinearGradient>
         </View>
+
+        {delivery !== null && (
+          <Text style={freeDelivery ? styles.freeDelivery : styles.deliveryCharge}>
+            {freeDelivery
+              ? "Free delivery"
+              : `+ ₹${delivery.shippingCharge.toLocaleString("en-IN")} delivery`}
+          </Text>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -310,10 +389,31 @@ const styles = StyleSheet.create({
   },
 
   price: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "900",
     color: "#0B1226",
   },
-  priceGroup: { flexDirection: "row", alignItems: "center", gap: 7 },
+  priceGroup: { flexDirection: "row", alignItems: "center", gap: 7, flexShrink: 1 },
+  ratingRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 5 },
+  ratingText: { fontSize: 12, fontWeight: "800", color: "#0B1226" },
+  sizeRow: { flexDirection: "row", flexWrap: "wrap", gap: 5, marginTop: 8 },
+  sizeChip: {
+    backgroundColor: "#FFE4F0",
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  sizeText: { fontSize: 11, fontWeight: "800", color: "#0B1226" },
+  outOfStock: { fontSize: 12, fontWeight: "700", color: "#B91C1C", marginTop: 8 },
+  arrowButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  freeDelivery: { fontSize: 12, fontWeight: "800", color: "#16A34A", marginTop: 6 },
+  deliveryCharge: { fontSize: 12, fontWeight: "700", color: "#5B6478", marginTop: 6 },
   originalPrice: { fontSize: 12, color: "#8A93A6", textDecorationLine: "line-through" },
 });
