@@ -37,11 +37,11 @@ export default function Index() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Animated.View style={[styles.brand, { opacity, transform: [{ scale }] }]}>
         <Image source={require("../assets/images/g-boss-icon.png")} style={styles.logo} resizeMode="contain" />
         <Animated.View style={[styles.nameWrap, { opacity: nameOpacity }]}>
-          <Text style={styles.name}>G Boss</Text>
+          <Text style={styles.name}>DNA</Text>
         </Animated.View>
       </Animated.View>
     </View>
@@ -49,9 +49,9 @@ export default function Index() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#59071C", alignItems: "center", justifyContent: "center" },
+  screen: { flex: 1, backgroundColor: "#FBD3AC", alignItems: "center", justifyContent: "center" },
   brand: { alignItems: "center", justifyContent: "center" },
   logo: { width: 176, height: 176, borderRadius: 28 },
   nameWrap: { alignItems: "center", marginTop: 16 },
-  name: { color: "#FFF2D7", fontSize: 30, fontWeight: "800", letterSpacing: 0.5 },
+  name: { color: "#101828", fontSize: 30, fontWeight: "800", letterSpacing: 0.5 },
 });

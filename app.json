@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "G Boss",
+    "name": "DNA",
     "slug": "Dnatshirt",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,7 +15,7 @@
     "android": {
       "minSdkVersion": 24,
       "adaptiveIcon": {
-        "backgroundColor": "#59071C",
+        "backgroundColor": "#FBD3AC",
         "foregroundImage": "./assets/images/g-boss-adaptive.png"
       },
       "edgeToEdgeEnabled": true,
@@ -35,9 +35,9 @@
           "image": "./assets/images/g-boss-adaptive.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#59071C",
+          "backgroundColor": "#FBD3AC",
           "dark": {
-            "backgroundColor": "#59071C"
+            "backgroundColor": "#FBD3AC"
           }
         }
       ],

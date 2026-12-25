@@ -180,8 +180,8 @@ export default function Checkout() {
         key: razorpayKey,
         amount: data.order.amount,
         currency: data.order.currency || "INR",
-        name: "DNATSHIRT",
-        description: "DNATSHIRT Order Payment",
+        name: "DNA",
+        description: "DNA Order Payment",
         order_id: data.order.id,
         prefill: {
           name: selectedAddress?.name || "",

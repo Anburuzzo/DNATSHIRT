@@ -1,6 +1,6 @@
-# G Boss (DNATSHIRT)
+# DNA (DNATSHIRT)
 
-G Boss is a t-shirt e-commerce app for Android, iOS, and web, built with
+DNA is a t-shirt e-commerce app for Android, iOS, and web, built with
 Expo / React Native and TypeScript. Customers can browse products, manage a
 cart and wishlist, check out with Cash on Delivery or Razorpay (INR), track
 orders, request returns, and write reviews. Store admins get product, order,
