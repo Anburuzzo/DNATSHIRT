@@ -27,6 +27,29 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/productReviewers/$(uid())).data.enabled == true);
     }
     function own(uidField) { return signedIn() && uidField == uid(); }
+    // Live-rules helpers, restored verbatim in spirit (2026-12-25 console):
+    function isStoreOwner() {
+      return isAdmin() && uid() == 'csZYq2Qf9Nf5RihzR4VABKl6MQb2'
+        && request.auth.token.get('email', '') == 'anbu9767@gmail.com';
+    }
+    function canHandleSellerChat() {
+      let seat = get(/databases/$(database)/documents/staffAccess/$(uid())).data;
+      let provider = request.auth.token.firebase.sign_in_provider;
+      return request.auth.token.get('admin', false) != true
+        && !exists(/databases/$(database)/documents/adminBlocks/$(uid()))
+        && seat.enabled == true
+        && seat.email == request.auth.token.email.lower()
+        && seat.role in ['manager', 'support', 'orders', 'inventory']
+        && (seat.get('permissions', null) == null
+          ? seat.role in ['support', 'manager']
+          : (seat.permissions.get('support', false) == true
+             || seat.permissions.get('manager', false) == true))
+        && (request.auth.token.email_verified == true
+          || (seat.get('ownerAuthenticated', false) == true
+            && (provider == 'password'
+              || (provider == 'custom'
+                && request.auth.token.get('staffPasswordAuthAt', null) is int))));
+    }
 
     // ---- Users and their private subcollections ----
     match /users/{userId} {
@@ -44,6 +67,42 @@ service cloud.firestore {
     }
     match /wishlists/{userId} {
       allow read, write: if own(userId);
+    }
+    // Restored from live rules: own addresses CRUD.
+    match /addresses/{addressId} {
+      allow get, list, update, delete: if own(resource.data.userId);
+      allow create: if own(request.resource.data.userId);
+    }
+    // Restored from live rules: public reviews, validated create.
+    match /reviews/{reviewId} {
+      function validReview() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['productId','userId','userName','rating','comment','createdAt'])
+          && data.keys().hasAll(['productId','userId','rating','createdAt'])
+          && data.userId == uid()
+          && data.productId is string && data.productId.size() > 0
+          && data.productId.size() <= 128
+          && data.rating is int && data.rating >= 1 && data.rating <= 5
+          && data.createdAt == request.time
+          && (!data.keys().hasAny(['userName'])
+            || (data.userName is string && data.userName.size() <= 100))
+          && (!data.keys().hasAny(['comment'])
+            || (data.comment is string && data.comment.size() <= 2000));
+      }
+      allow read: if true;
+      allow create: if signedIn() && validReview();
+      allow update, delete: if isAdmin() || isOwner()
+        || own(resource.data.userId);
+    }
+    // Restored from live rules: support tickets own/admin.
+    match /supportTickets/{ticketId} {
+      allow get, list: if isAdmin() || isOwner() || own(resource.data.userId);
+      allow create: if own(request.resource.data.userId);
+      allow update: if isAdmin() || isOwner()
+        || (own(resource.data.userId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status','updatedAt']));
+      allow delete: if isAdmin() || isOwner();
     }
 
     // ---- Products ----
@@ -168,19 +227,81 @@ service cloud.firestore {
     }
 
     // ---- Seller / staff (backend-managed; kept from live rules) ----
-    match /sellerConversations/{id} {
-      allow get: if own(id) || isAdmin() || isOwner();
-      allow list: if isAdmin() || isOwner();
-      allow write: if isAdmin() || isOwner();
+    // Restored from live rules (detailed validation kept).
+    match /sellerConversations/{sellerId} {
+      function isSeller() { return isAdmin() && uid() == sellerId; }
+      function isTeam() {
+        return isStoreOwner() || (signedIn() && canHandleSellerChat());
+      }
+      function validShopName() {
+        let data = request.resource.data;
+        return data.shopName is string && data.shopName.size() >= 2
+          && data.shopName.size() <= 80
+          && data.shopName.matches('^[A-Za-z0-9][A-Za-z0-9 ._&\'-]*$');
+      }
+      function validMessageCreate() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['text','senderId','senderRole','senderName','senderPhotoURL','createdAt'])
+          && data.keys().hasAll(['text','senderId','senderRole','senderName','createdAt'])
+          && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
+          && data.senderId == uid()
+          && ((isSeller() && data.senderRole == 'seller')
+            || (isTeam() && data.senderRole == 'team'))
+          && data.senderName is string && data.senderName.size() > 0
+          && data.senderName.size() <= 100
+          && (!data.keys().hasAny(['senderPhotoURL'])
+            || data.senderPhotoURL == null
+            || (data.senderPhotoURL is string
+              && data.senderPhotoURL.size() <= 500))
+          && data.createdAt == request.time;
+      }
+      function validTeamMessageCreate() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['text','senderId','senderRole','senderName','senderPhotoURL','createdAt','source','customerName','customerPhone','customerUid','customerEmail'])
+          && data.keys().hasAll(['text','senderId','senderRole','senderName','createdAt'])
+          && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
+          && data.senderId == uid() && data.senderRole == 'team'
+          && data.senderName is string && data.senderName.size() > 0
+          && data.senderName.size() <= 100
+          && (!data.keys().hasAny(['senderPhotoURL'])
+            || data.senderPhotoURL == null
+            || (data.senderPhotoURL is string
+              && data.senderPhotoURL.size() <= 500))
+          && data.createdAt == request.time
+          && (!data.keys().hasAny(['source']) || data.source == 'manual')
+          && (!data.keys().hasAny(['customerName'])
+            || (data.customerName is string && data.customerName.size() <= 100))
+          && (!data.keys().hasAny(['customerPhone'])
+            || (data.customerPhone is string && data.customerPhone.size() <= 32))
+          && (!data.keys().hasAny(['customerUid'])
+            || (data.customerUid is string && data.customerUid.size() <= 128))
+          && (!data.keys().hasAny(['customerEmail'])
+            || (data.customerEmail is string && data.customerEmail.size() <= 254));
+      }
+      allow get: if isSeller() || isTeam();
+      allow list: if isTeam();
+      allow create: if isSeller()
+        && request.resource.data.keys().hasOnly(['shopName'])
+        && validShopName();
+      allow update: if isSeller()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['shopName']) && validShopName();
+      allow delete: if false;
+      match /messages/{messageId} {
+        allow get, list: if isSeller() || isTeam();
+        allow create: if (isSeller() && validMessageCreate())
+          || (isTeam() && validTeamMessageCreate());
+        allow update, delete: if false;
+      }
     }
-    match /staffAccess/{id} {
-      allow get: if own(id) || isAdmin() || isOwner();
-      allow list: if isAdmin() || isOwner();
-      allow write: if false;
+    match /staffAccess/{uid_} {
+      allow get: if isStoreOwner() || own(uid_);
+      allow list: if isStoreOwner();
+      allow create, update, delete: if false;
     }
-    match /adminBlocks/{id} {
-      allow get: if own(id) || isOwner();
-      allow list, write: if isOwner();
+    match /adminBlocks/{uid_} {
+      allow get: if isStoreOwner();
+      allow list, create, update, delete: if false;
     }
     match /chatRooms/{id} {
       allow get, list: if signedIn()
@@ -197,6 +318,72 @@ service cloud.firestore {
                 get(/databases/$(database)/documents/chatRooms/$(id))
                   .data.get('participants', []));
       }
+    }
+
+    // ---- Restored from live rules: seller marketplace collections ----
+    match /sellerProfiles/{sellerId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && uid() == sellerId;
+      allow delete: if false;
+    }
+    // NOTE: live behavior kept (public read). Unlike /products this may
+    // expose non-live seller listings if this collection is still used;
+    // restrict like /products only after confirming its doc shape.
+    match /sellerProducts/{productId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        && request.resource.data.sellerId == uid();
+      allow update, delete: if isAdmin()
+        && resource.data.sellerId == uid();
+    }
+    match /sellerOrders/{orderId} {
+      allow get, list: if isAdmin() && resource.data.sellerId == uid();
+      allow create: if signedIn()
+        && request.resource.data.sellerId is string;
+      allow update: if isAdmin() && resource.data.sellerId == uid()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status','updatedAt']);
+      allow delete: if false;
+    }
+    match /analytics/{docId} {
+      allow read, write: if isAdmin() || isOwner();
+    }
+    // Restored from live rules: public-read store content, admin write.
+    match /inventory/{productId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /shippingZones/{zoneId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /taxRates/{taxId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /currencies/{currencyId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /languages/{languageId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /pages/{pageId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /faqs/{faqId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /testimonials/{testimonialId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
+    }
+    match /blogPosts/{postId} {
+      allow read: if true;
+      allow write: if isAdmin() || isOwner();
     }
 
     // ---- Public form submissions: validated, no public read ----

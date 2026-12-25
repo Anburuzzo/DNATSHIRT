@@ -40,10 +40,20 @@ the live console rules, test, then publish.
    requires bounded fields/sizes and server `createdAt`; no public read.
 8. **Coupons admin-only**: backend quotes coupons server-side, so signed-in
    users no longer can read all coupon codes.
-9. Kept: default deny, admin claim + `adminBlocks`, owner pinned to verified
-   admin email, users/carts/wishlists/addresses own-only,
-   settings/banners/categories public read + admin write, staffAccess
-   client-write denied, sellerConversations/chatRooms participant rules.
+9. Kept/restored from live rules (collection-by-collection check
+   2026-12-25): default deny, admin claim + `adminBlocks` (get store-owner
+   only, write denied), `isStoreOwner`/`canHandleSellerChat` helpers,
+   sellerConversations + messages with live validation, staffAccess
+   (get own/store-owner, list store-owner, write denied),
+   users/carts/wishlists/addresses own-only, reviews public read +
+   validated create (rating 1-5), supportTickets own/admin (status-only
+   user update), chatRooms participants, sellerProfiles (public read,
+   admin-own write), sellerProducts (public read kept from live — see
+   risk below), sellerOrders (admin-seller read/status update, signed-in
+   create with string sellerId, as live), analytics admin-only, and
+   inventory/shippingZones/taxRates/currencies/languages/pages/faqs/
+   testimonials/blogPosts public read + admin write.
+   settings/banners/categories public read + admin write.
 
 ## Risks / check before deploy
 
@@ -57,6 +67,15 @@ the live console rules, test, then publish.
   need owner account.
 - Web-admin or support flows using collections not listed here will hit
   default deny — diff against live rules first.
+- `sellerProducts` public read was kept from live rules (not restricted
+  like `/products`) because its document shape/status fields are
+  unconfirmed; if it holds non-live listings, restrict it the same way.
+- `sellerOrders` signed-in create was kept from live rules; confirm the
+  backend does not already create these, then consider denying client
+  create like `/orders`.
+- Rules syntax was NOT emulator-validated (no Firebase emulator run);
+  validate in the console Rules Playground / emulator before publish,
+  and diff the exact live text before publishing.
 
 ## Deploy (Anbu, after review)
 
