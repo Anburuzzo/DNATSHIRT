@@ -13,7 +13,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { getAllProducts } from "../../src/services/productService";
 import { getOrders, type OrderRecord } from "../../src/services/orderService";
-import { PRODUCT_SIZES, type Product } from "../../src/types/Product";
+import { sizesForCategory, type Product } from "../../src/types/Product";
 import { salesCsv, download } from "../../src/services/reports";
 import GradientBackground from "../../src/components/GradientBackground";
 export default function Report() {
@@ -36,7 +36,7 @@ export default function Report() {
   const delivered = data?.orders.filter((x) => x.status === "Delivered") || [];
   const alerts =
     data?.products.flatMap((p) =>
-      PRODUCT_SIZES.filter(
+      sizesForCategory(p.category).filter(
         (k) => p.stockBySize?.[k] != null && p.stockBySize[k] <= 3,
       ).map((k) => ({ name: p.name, k, n: p.stockBySize![k] })),
     ) ?? [];

@@ -25,7 +25,7 @@ import {
   validProduct,
   type Decision,
 } from "../src/services/reviews";
-import { PRODUCT_SIZES, type Product } from "../src/types/Product";
+import { PRODUCT_SIZES, sizesForCategory, type Product } from "../src/types/Product";
 import { auth } from "../src/config/firebase";
 import GradientBackground from "../src/components/GradientBackground";
 
@@ -202,7 +202,7 @@ function Details({ p, close }: { p: Product; close: () => void }) {
           {!!p.description && <Text style={s.muted}>{p.description}</Text>}
           <Text style={s.section}>Stock · {p.stock}</Text>
           <View style={[s.row, { flexWrap: "wrap", gap: 8 }]}>
-            {PRODUCT_SIZES.map((k) => {
+            {sizesForCategory(p.category).map((k) => {
               const qty = p.stockBySize?.[k] ?? 0;
               return (
                 <View key={k} style={[s.chip, qty > 0 ? s.chipOn : s.chipOff]}>

@@ -202,6 +202,21 @@ export default function Profile() {
           </TouchableOpacity>
         )}
 
+        <Text style={[styles.sectionTitle, styles.activityTitle]}>HELP & LEGAL</Text>
+        <View style={styles.settingsList}>
+          <SettingsRow icon="shield-checkmark-outline" label="Privacy Policy" onPress={() => router.push("/privacy")} />
+          <SettingsRow icon="document-text-outline" label="Terms & Conditions" onPress={() => router.push("/terms")} />
+          <SettingsRow icon="resize-outline" label="Size guide" onPress={() => router.push("/size-guide")} />
+          <SettingsRow icon="trash-outline" label="Delete account" last onPress={() => Alert.alert(
+            "Delete account?",
+            "Account deletion is handled by store support so your orders and refunds stay safe. Send a message saying \"Delete my account\" and we will confirm and delete your account and personal information. Order records we must keep by law may be retained.",
+            [
+              { text: "Cancel", style: "cancel" },
+              { text: "Contact support", style: "destructive", onPress: () => router.push({ pathname: "/store-tools", params: { mode: "support" } }) },
+            ],
+          )} />
+        </View>
+
         <Text style={[styles.sectionTitle, styles.activityTitle]}>MY ACTIVITY</Text>
         <View style={styles.activityCard}>
         <SettingsRow
