@@ -68,6 +68,9 @@ export interface Product {
   status: "Active" | "Out of Stock" | "Pending" | "Rejected" | "Changes requested";
   reviewState?: "Pending" | "Approved" | "Rejected" | "Changes requested";
   reviewNote?: string;
+  checksComplete?: boolean;
+  reviewedBy?: string | null;
+  reviewedAt?: unknown;
   submissionId?: string;
   sellerName?: string;
   sellerEmail?: string;

@@ -15,20 +15,29 @@ import {
 
 import { auth, db } from "../config/firebase";
 import { Product } from "../types/Product";
-import { isApprovedAdminEmail } from "../config/accountRoles";
 import { productLiveState } from "./productLiveState";
+import { canManageProduct, isStoreOwnerUser, scopeManageableProducts } from "./productScope";
 
 function isVerifiedAdmin() {
-  const user = auth.currentUser;
-  return !!(user?.emailVerified && isApprovedAdminEmail(user.email));
+  return isStoreOwnerUser(auth.currentUser);
 }
 
-async function submission(product:Partial<Product>){
- const ownerId=productOwnerId()
- const seller=await getDoc(doc(db,"sellerConversations",ownerId)).catch(()=>null)
+async function submission(product:Partial<Product>,existing?:Product){
+ const editorId=productOwnerId()
+ // Editing keeps the original seller as owner (owner editing a seller
+ // product must not take it over); new products belong to the editor.
+ const ownerId=existing?.ownerId||editorId
+ const seller=existing?null:await getDoc(doc(db,"sellerConversations",ownerId)).catch(()=>null)
  // Verified approved admins (the store owner) go live immediately; other
  // sellers wait for staff review as before.
  const admin=isVerifiedAdmin()
+ if(existing&&existing.ownerId!==editorId){
+   // Owner editing a seller product: keep its review state (a Pending
+   // listing still needs review); only stock-driven live status moves.
+   const wasLive=existing.status==="Active"||existing.status==="Out of Stock"
+   const status=wasLive?(Number(product.stock)>0?"Active":"Out of Stock"):existing.status
+   return {...product,ownerId,sellerName:existing.sellerName||"",sellerEmail:existing.sellerEmail||"",status,reviewState:existing.reviewState,checksComplete:existing.checksComplete,submissionId:doc(collection(db,"products")).id,reviewNote:existing.reviewNote||"",reviewedBy:existing.reviewedBy??null,reviewedAt:existing.reviewedAt??null}
+ }
  const live=productLiveState(admin,product.stock)
  return {...product,ownerId,sellerName:seller?.data()?.shopName||"",sellerEmail:auth.currentUser?.email||"",...live,submissionId:doc(collection(db,"products")).id,reviewNote:"",reviewedBy:admin?ownerId:null,reviewedAt:admin?serverTimestamp():null}
 }
@@ -44,11 +53,15 @@ export async function getProducts(): Promise<Product[]> {
   return snapshot.docs.map(toProduct);
 }
 
-// Owner/admin view: every seller's products, including Pending ones waiting
-// for staff review. Firestore rules must allow admin/reviewer reads.
-export async function getAllProducts(): Promise<Product[]> {
+// Manage view for admin/seller screens: the store owner sees every
+// seller's products (including Pending); a seller sees ONLY their own.
+// (Previously this returned all products to any seller with an admin
+// claim, so e.g. Luxe Studio saw the owner's DNA products.)
+export async function getManageableProducts(): Promise<Product[]> {
+  const uid = productOwnerId();
+  if (!isVerifiedAdmin()) return getProducts();
   const snapshot = await getDocs(collection(db, "products"));
-  return snapshot.docs.map(toProduct);
+  return scopeManageableProducts(snapshot.docs.map(toProduct), uid, true);
 }
 
 const hasAvailableStock = (product: Product) => {
@@ -89,7 +102,11 @@ export const watchStoreProduct = (
 
 export const deleteProduct =
   async (productId: string) => {
-
+    const existing = await getDoc(doc(db, "products", productId));
+    if (!existing.exists()) return;
+    if (!canManageProduct(existing.data().ownerId, auth.currentUser?.uid, isVerifiedAdmin())) {
+      throw new Error("You can only delete your own products.");
+    }
     await deleteDoc(
       doc(
         db,
@@ -122,7 +139,7 @@ export const deleteProduct =
       return null;
     }
 
-    if (snapshot.data().ownerId !== productOwnerId()) return null;
+    if (!canManageProduct(snapshot.data().ownerId, productOwnerId(), isVerifiedAdmin())) return null;
     return {
   id: snapshot.id,
   ...(snapshot.data() as Omit<Product, "id">),
@@ -135,7 +152,13 @@ export const updateProduct =
     product: any
   ) => {
 
-    const data = await submission(product);
+    const existingSnap = await getDoc(doc(db, "products", id));
+    if (!existingSnap.exists()) throw new Error("Product not found.");
+    const existing = { ...existingSnap.data(), id } as Product;
+    if (!canManageProduct(existing.ownerId, auth.currentUser?.uid, isVerifiedAdmin())) {
+      throw new Error("You can only edit your own products.");
+    }
+    const data = await submission(product, existing);
     await updateDoc(
       doc(db, "products", id),
       data

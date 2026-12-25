@@ -16,7 +16,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "../../src/config/firebase";
 import { AuthContext } from "../../src/context/AuthContext";
-import { getAllProducts, deleteProduct } from "../../src/services/productService";
+import { getManageableProducts, deleteProduct } from "../../src/services/productService";
 import AdminProductCard, {
   inventory,
 } from "../../src/components/AdminProductCard";
@@ -45,7 +45,7 @@ function Catalog({ uid }: { uid: string }) {
     setLoading(true);
     setError(false);
     try {
-      const data = await getAllProducts();
+      const data = await getManageableProducts();
       if (request.current === id) setProducts(data);
     } catch {
       if (request.current === id) setError(true);
