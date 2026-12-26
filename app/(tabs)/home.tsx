@@ -123,17 +123,17 @@ export default function Home() {
         <View accessibilityLabel="DNA TSHIRT">
           <Svg width={136} height={44} viewBox="0 0 150 46">
             <Defs>
-              <SvgLinearGradient id="dnaLogo11" x1="0" y1="0" x2="1" y2="1">
+              <SvgLinearGradient id="dnaLogo13" x1="0" y1="0" x2="1" y2="1">
                 <Stop offset="0" stopColor="#FF8A00" />
                 <Stop offset="1" stopColor="#FF2E7E" />
               </SvgLinearGradient>
             </Defs>
-            {/* Logo 11 shape — rounded DNA, navy D/N, orange-pink gradient A */}
+            {/* Logo 13 — rounded bold DNA, home top only; — rounded DNA, navy D/N, orange-pink gradient A */}
             <Path
               d="M13 38 V8 H29 Q45 8 45 23 Q45 38 29 38 H13"
               fill="none"
               stroke="#0B1226"
-              strokeWidth={10.5}
+              strokeWidth={11}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -141,15 +141,15 @@ export default function Home() {
               d="M58 38 V8 L84 38 V8"
               fill="none"
               stroke="#0B1226"
-              strokeWidth={10.5}
+              strokeWidth={11}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
             <Path
               d="M92 38 L110 8 L128 38 M99 27 H121"
               fill="none"
-              stroke="url(#dnaLogo11)"
-              strokeWidth={10.5}
+              stroke="url(#dnaLogo13)"
+              strokeWidth={11}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
