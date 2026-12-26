@@ -118,8 +118,12 @@ export default function Index() {
         {!videoFailed ? (
           <VideoView
             player={player}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
+            style={[StyleSheet.absoluteFill, styles.video]}
+            // contain, not cover: the 9:16 video on taller phones was
+            // cropped left/right, cutting the dress sleeves. The matching
+            // peach-pink-purple GradientBackground behind blends with the
+            // video's own gradient, so the full dress stays visible.
+            contentFit="contain"
             nativeControls={false}
           />
         ) : null}
@@ -134,4 +138,5 @@ const styles = StyleSheet.create({
   brand: { alignItems: "center", justifyContent: "center" },
   nameWrap: { alignItems: "center", marginTop: 10 },
   name: { color: "#0B1226", fontSize: 20, fontWeight: "800", letterSpacing: 4 },
+  video: { backgroundColor: "transparent" },
 });
