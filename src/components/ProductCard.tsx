@@ -23,25 +23,22 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 
 import { LinearGradient } from "expo-linear-gradient";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "../config/firebase";
 import { sizesForCategory } from "../types/Product";
+import { getStorefrontSettings } from "../services/settingsService";
+import {
+  calculateDeliveryCharge,
+  StorefrontSettings,
+} from "../services/delivery";
 import { WishlistContext } from "../context/WishlistContext";
 import { logger } from "../utils/logger";
 
-// Store delivery settings, fetched once and shared by every card.
-let settingsPromise: Promise<{ shippingCharge: number; freeShippingAbove: number }> | null = null;
+// Store delivery settings (settings/store via settingsService), fetched
+// once and shared by every card. Same helper Cart/Checkout use, so the
+// card's "+ ₹X delivery" / "Free delivery" matches the charged amount.
+let settingsPromise: Promise<StorefrontSettings> | null = null;
 const loadDeliverySettings = () => {
   if (!settingsPromise) {
-    settingsPromise = getDoc(doc(db, "settings", "store"))
-      .then((snap) => {
-        const data: any = snap.exists() ? snap.data() : {};
-        return {
-          shippingCharge: Number(data.shippingCharge) || 0,
-          freeShippingAbove: Number(data.freeShippingAbove) || 0,
-        };
-      })
-      .catch(() => ({ shippingCharge: 0, freeShippingAbove: 0 }));
+    settingsPromise = getStorefrontSettings();
   }
   return settingsPromise;
 };
@@ -52,7 +49,7 @@ export default function ProductCard({ item, photoFirst = false }: any) {
   const { wishlistItems, toggleWishlist } =
     useContext(WishlistContext);
 
-  const [delivery, setDelivery] = useState<{ shippingCharge: number; freeShippingAbove: number } | null>(null);
+  const [delivery, setDelivery] = useState<StorefrontSettings | null>(null);
   useEffect(() => {
     let alive = true;
     loadDeliverySettings().then((value) => { if (alive) setDelivery(value); });
@@ -60,10 +57,9 @@ export default function ProductCard({ item, photoFirst = false }: any) {
   }, []);
 
   const price = Number(item.price) || 0;
-  const freeDelivery =
-    delivery !== null &&
-    (delivery.shippingCharge <= 0 ||
-      (delivery.freeShippingAbove > 0 && price >= delivery.freeShippingAbove));
+  const deliveryCharge =
+    delivery !== null ? calculateDeliveryCharge(price, delivery) : null;
+  const freeDelivery = deliveryCharge === 0;
 
   // Only real rating data carried on the product; never invent a rating.
   const rating = Number(item.averageRating ?? item.rating) || 0;
@@ -292,10 +288,10 @@ export default function ProductCard({ item, photoFirst = false }: any) {
               )}
             </View>
             <Text numberOfLines={1} style={freeDelivery ? styles.freeDelivery : styles.deliveryCharge}>
-              {delivery !== null
+              {deliveryCharge !== null
                 ? freeDelivery
                   ? "Free delivery"
-                  : `+ ₹${delivery.shippingCharge.toLocaleString("en-IN")} delivery`
+                  : `+ ₹${deliveryCharge.toLocaleString("en-IN")} delivery`
                 : " "}
             </Text>
           </View>

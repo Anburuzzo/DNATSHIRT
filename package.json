@@ -9,7 +9,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "tsc --target es2020 --module commonjs --skipLibCheck --outDir .test-output src/services/inventory.ts src/services/receipt.ts src/services/productLiveState.ts src/services/productScope.ts src/services/orderScope.ts src/utils/categories.ts && node tests/inventory.cjs && node tests/store-improvements.cjs && node tests/product-live.cjs && node tests/product-scope.cjs && node tests/order-scope.cjs"
+    "test": "tsc --target es2020 --module commonjs --skipLibCheck --outDir .test-output src/services/inventory.ts src/services/receipt.ts src/services/productLiveState.ts src/services/productScope.ts src/services/orderScope.ts src/services/delivery.ts src/utils/categories.ts && node tests/inventory.cjs && node tests/store-improvements.cjs && node tests/product-live.cjs && node tests/product-scope.cjs && node tests/order-scope.cjs && node tests/delivery.cjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

@@ -69,10 +69,15 @@ if (selectedLogo) {
   logoUrl = uploaded.secure_url;
 }
 
-    await saveSettings({
+    const saved = await saveSettings({
       ...settings,
       logo: logoUrl,
     });
+    if (!saved) {
+      throw new Error(
+        "Settings could not be saved. Check your connection and try again."
+      );
+    }
 
     setUploadProgress(0);
     setSelectedLogo(null);
