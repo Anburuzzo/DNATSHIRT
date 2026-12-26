@@ -43,18 +43,19 @@ const loadDeliverySettings = () => {
   return settingsPromise;
 };
 
-// photoFirst (home grid): no size chips / star rating, taller photo,
-// smaller heart + arrow visuals so the product photo stays clear.
+// photoFirst (home grid): no size chips / star rating / delivery text,
+// taller photo, compact details so the product photo stays clear.
 export default function ProductCard({ item, photoFirst = false }: any) {
   const { wishlistItems, toggleWishlist } =
     useContext(WishlistContext);
 
   const [delivery, setDelivery] = useState<StorefrontSettings | null>(null);
   useEffect(() => {
+    if (photoFirst) return;
     let alive = true;
     loadDeliverySettings().then((value) => { if (alive) setDelivery(value); });
     return () => { alive = false; };
-  }, []);
+  }, [photoFirst]);
 
   const price = Number(item.price) || 0;
   const deliveryCharge =
@@ -236,12 +237,12 @@ export default function ProductCard({ item, photoFirst = false }: any) {
       />
 
       {/* PRODUCT DETAILS */}
-      <View style={styles.content}>
+      <View style={[styles.content, photoFirst && styles.contentPhotoFirst]}>
         <Text numberOfLines={1} style={styles.name}>
           {item.name}
         </Text>
 
-        <View style={styles.metaRow}>
+        <View style={[styles.metaRow, photoFirst && styles.metaRowPhotoFirst]}>
           <Text numberOfLines={1} style={styles.category}>
             {item.category || "Streetwear"}
           </Text>
@@ -279,7 +280,7 @@ export default function ProductCard({ item, photoFirst = false }: any) {
           </View>
         ))}
 
-        <View style={styles.bottomRow}>
+        <View style={[styles.bottomRow, photoFirst && styles.bottomRowPhotoFirst]}>
           <View style={styles.priceGroup}>
             <View style={styles.priceLine}>
               <Text style={styles.price}>₹{Number(item.price).toLocaleString("en-IN")}</Text>
@@ -287,13 +288,15 @@ export default function ProductCard({ item, photoFirst = false }: any) {
                 <Text style={styles.originalPrice}>₹{Number(item.originalPrice).toLocaleString("en-IN")}</Text>
               )}
             </View>
-            <Text numberOfLines={1} style={freeDelivery ? styles.freeDelivery : styles.deliveryCharge}>
-              {deliveryCharge !== null
-                ? freeDelivery
-                  ? "Free delivery"
-                  : `+ ₹${deliveryCharge.toLocaleString("en-IN")} delivery`
-                : " "}
-            </Text>
+            {!photoFirst && (
+              <Text numberOfLines={1} style={freeDelivery ? styles.freeDelivery : styles.deliveryCharge}>
+                {deliveryCharge !== null
+                  ? freeDelivery
+                    ? "Free delivery"
+                    : `+ ₹${deliveryCharge.toLocaleString("en-IN")} delivery`
+                  : " "}
+              </Text>
+            )}
           </View>
 
           <LinearGradient
@@ -364,7 +367,10 @@ const styles = StyleSheet.create({
 
   heartPhotoFirst: {},
   heartCircleSmall: {},
-  imagePhotoFirst: { aspectRatio: 1.2 },
+  imagePhotoFirst: { aspectRatio: 1.02 },
+  contentPhotoFirst: { paddingTop: 5, paddingBottom: 6 },
+  metaRowPhotoFirst: { height: 13, marginTop: 0 },
+  bottomRowPhotoFirst: { marginTop: 2 },
   arrowButtonSmall: { width: 26, height: 26, borderRadius: 13 },
 
   burst: {
