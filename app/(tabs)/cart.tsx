@@ -1,8 +1,10 @@
-import React, { useContext } from "react";
+import React, { useCallback, useContext, useState } from "react";
 import { View, Text, FlatList, Image, ScrollView, StyleSheet, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { CartContext } from "../../src/context/CartContext";
+import { getStorefrontSettings } from "../../src/services/settingsService";
+import { calculateDeliveryCharge, StorefrontSettings } from "../../src/services/delivery";
 import GradientBackground from "../../src/components/GradientBackground";
 import YouMayAlsoLike from "../../src/components/YouMayAlsoLike";
 import { LinearGradient } from "expo-linear-gradient";
@@ -10,7 +12,17 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 
 export default function Cart() {
   const { cartItems, increaseQuantity, decreaseQuantity, removeItem } = useContext(CartContext);
-  const total = cartItems.reduce((sum: number, item: any) => sum + Number(item.price) * item.quantity, 0);
+  const subtotal = cartItems.reduce((sum: number, item: any) => sum + Number(item.price) * item.quantity, 0);
+  // Delivery from settings/store (Admin > Settings), refreshed each time
+  // the bag is opened so an admin change shows without restarting the app.
+  const [storeSettings, setStoreSettings] = useState<StorefrontSettings | null>(null);
+  useFocusEffect(useCallback(() => {
+    let alive = true;
+    getStorefrontSettings().then((value) => { if (alive) setStoreSettings(value); });
+    return () => { alive = false; };
+  }, []));
+  const deliveryCharge = storeSettings ? calculateDeliveryCharge(subtotal, storeSettings) : null;
+  const total = subtotal + (deliveryCharge ?? 0);
 
   if (!cartItems.length) return (
     <GradientBackground>
@@ -48,7 +60,7 @@ export default function Cart() {
           </View>
         </View>
       )} />
-      <View style={styles.footer}><View style={styles.totalRow}><Text style={styles.totalLabel}>Subtotal</Text><Text style={styles.total}>₹{total.toLocaleString("en-IN")}</Text></View><Text style={styles.footerNote}>Delivery and taxes calculated at checkout.</Text><TouchableOpacity accessibilityRole="button" style={styles.blackButton} onPress={() => router.push("/checkout")}>
+      <View style={styles.footer}><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Subtotal</Text><Text style={styles.summaryValue}>₹{subtotal.toLocaleString("en-IN")}</Text></View><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Delivery</Text><Text style={[styles.summaryValue, deliveryCharge === 0 && styles.freeValue]}>{deliveryCharge === null ? "…" : deliveryCharge === 0 ? "Free" : `₹${deliveryCharge.toLocaleString("en-IN")}`}</Text></View><View style={styles.totalRow}><Text style={styles.totalLabel}>Total</Text><Text style={styles.total}>₹{total.toLocaleString("en-IN")}</Text></View><TouchableOpacity accessibilityRole="button" style={styles.blackButton} onPress={() => router.push("/checkout")}>
         <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.buttonInner}>
           <Text style={styles.buttonText}>CHECK OUT</Text>
           <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
@@ -84,10 +96,13 @@ const styles = StyleSheet.create({
   qtyText:{fontSize:17,lineHeight:20,fontWeight:"700",color:"#0B1226"},
   qtyValue:{fontSize:15,fontWeight:"800",marginHorizontal:2,minWidth:20,textAlign:"center",color:"#0B1226"},
   footer:{paddingHorizontal:20,paddingTop:16,paddingBottom:112,backgroundColor:"#FFFFFF",borderTopLeftRadius:20,borderTopRightRadius:20,elevation:6,shadowColor:"#0B1226",shadowOffset:{width:0,height:-4},shadowOpacity:0.08,shadowRadius:16},
-  totalRow:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},
+  summaryRow:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:6},
+  summaryLabel:{fontSize:14,fontWeight:"600",color:"#5B6478"},
+  summaryValue:{fontSize:14,fontWeight:"800",color:"#0B1226"},
+  freeValue:{color:"#15803D"},
+  totalRow:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",borderTopWidth:1,borderTopColor:"#F3E4EC",paddingTop:10,marginTop:2},
   totalLabel:{fontSize:16,fontWeight:"700",color:"#0B1226"},
   total:{fontSize:20,fontWeight:"900",color:"#0B1226"},
-  footerNote:{fontSize:12,color:"#5B6478",marginTop:6,marginBottom:6},
   blackButton:{borderRadius:999,overflow:"hidden",marginTop:12,alignSelf:"stretch"},
   buttonInner:{minHeight:54,borderRadius:999,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:10,paddingHorizontal:24},
   buttonText:{fontSize:13,fontWeight:"900",letterSpacing:1,color:"#fff"},

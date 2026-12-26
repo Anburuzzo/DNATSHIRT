@@ -22,6 +22,12 @@ import { CartContext } from "../../src/context/CartContext";
 import {checkCart} from "../../src/services/reviews";
 import { placeOrderWithStock } from "../../src/services/orderService";
 import { Address, AddressType, getAddresses, saveAddress } from "../../src/services/addressService";
+import { getStorefrontSettings } from "../../src/services/settingsService";
+import {
+  calculateDeliveryCharge,
+  paymentAvailability,
+  StorefrontSettings,
+} from "../../src/services/delivery";
 import { auth } from "../../src/config/firebase";
 import { logger } from "../../src/utils/logger";
 import GradientBackground from "../../src/components/GradientBackground";
@@ -58,10 +64,40 @@ export default function Checkout() {
  const isSubmitting = useRef(false);
 
   const selectedAddress = addresses.find((address) => address.id === selectedAddressId) || null;
-  const totalAmount = cartItems.reduce(
+  // Delivery + payment toggles come from settings/store (Admin > Settings),
+  // the same source ProductCard and Cart read. Null until loaded; ordering
+  // stays blocked until then so the total below is never understated.
+  const [storeSettings, setStoreSettings] = useState<StorefrontSettings | null>(null);
+  useEffect(() => {
+    let active = true;
+    getStorefrontSettings().then((value) => {
+      if (active) setStoreSettings(value);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const razorpayKey = process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID;
+  const availability = storeSettings
+    ? paymentAvailability(storeSettings, !!razorpayKey)
+    : null;
+  // If the chosen method is turned off in settings (or the Razorpay key is
+  // missing from this build), fall back to the enabled method.
+  const selectedMethod =
+    availability &&
+    ((paymentMethod === "COD" && !availability.codEnabled) ||
+      (paymentMethod === "ONLINE" && !availability.onlineEnabled)) &&
+    availability.defaultMethod
+      ? availability.defaultMethod
+      : paymentMethod;
+  const itemsSubtotal = cartItems.reduce(
     (total: number, item: any) => total + Number(item.price) * item.quantity,
     0,
   );
+  const deliveryCharge = storeSettings
+    ? calculateDeliveryCharge(itemsSubtotal, storeSettings)
+    : null;
+  const totalAmount = itemsSubtotal + (deliveryCharge ?? 0);
   const totalQuantity = cartItems.reduce(
     (total: number, item: any) => total + Number(item.quantity || 0),
     0,
@@ -98,6 +134,8 @@ export default function Checkout() {
       size: item.size,
     })),
     shippingAddress: selectedAddress,
+    subtotal: itemsSubtotal,
+    deliveryCharge: deliveryCharge ?? 0,
     total: totalAmount,
     status: "Placed",
     paymentMethod: method,
@@ -114,6 +152,14 @@ export default function Checkout() {
     }
     if (!selectedAddress) {
       showPremiumAlert("Delivery address needed", "Add or select a delivery address to continue.");
+      return false;
+    }
+    if (!storeSettings || !availability) {
+      showPremiumAlert("One moment", "Store settings are still loading. Try again in a second.");
+      return false;
+    }
+    if (!availability.anyEnabled) {
+      showPremiumAlert("No payment method available", "Payments are turned off right now. Please contact the store.");
       return false;
     }
     return true;
@@ -139,6 +185,12 @@ export default function Checkout() {
   };
 
   const handleOnlinePayment = async () => {
+    // Check the Razorpay key before anything else: without it no payment
+    // can open, so never create a backend order/intent first.
+    if (!razorpayKey) {
+      showPremiumAlert("Online payment unavailable", "Online payment is not available in this app build yet. Please choose Cash on delivery if available.");
+      return;
+    }
     if (!validateCheckout() || isSubmitting.current) return;
     isSubmitting.current = true;
     setLoading(true);
@@ -174,9 +226,8 @@ export default function Checkout() {
         throw new Error(data?.message || "Unable to create payment order.");
       }
 
+      // totalAmount includes the delivery charge, matching the backend total.
       if(data.order.currency!=="INR"||Number(data.order.amount)!==Math.round(totalAmount*100))throw Error("Payment total changed. Check your cart before paying.")
- const razorpayKey = process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID;
-      if (!razorpayKey) throw new Error("Razorpay Key ID is missing.");
 
       const paymentData = await RazorpayCheckout.open({
         key: razorpayKey,
@@ -224,7 +275,7 @@ export default function Checkout() {
 
   const handlePayment = () => {
     if (isSubmitting.current || loading) return;
-    if (paymentMethod === "COD") handlePlaceCODOrder();
+    if (selectedMethod === "COD") handlePlaceCODOrder();
     else handleOnlinePayment();
   };
 
@@ -390,9 +441,19 @@ export default function Checkout() {
               </View>
             </View>
           ))}
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>ITEMS</Text>
+            <Text style={styles.summaryValue}>₹{itemsSubtotal.toLocaleString("en-IN")}</Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>DELIVERY</Text>
+            <Text style={[styles.summaryValue, deliveryCharge === 0 && styles.freeValue]}>
+              {deliveryCharge === null ? "…" : deliveryCharge === 0 ? "FREE" : `₹${deliveryCharge.toLocaleString("en-IN")}`}
+            </Text>
+          </View>
           <View style={styles.totalRow}>
             <View>
-              <Text style={styles.totalLabel}>ITEMS TOTAL</Text>
+              <Text style={styles.totalLabel}>TOTAL</Text>
             </View>
             <Text style={styles.totalAmount}>₹{totalAmount.toLocaleString("en-IN")}</Text>
           </View>
@@ -400,37 +461,58 @@ export default function Checkout() {
 
         <Text style={styles.sectionTitle}>PAYMENT</Text>
         <View style={styles.paymentList}>
-          <PaymentOption
-            title="Cash on delivery"
-            subtitle="Pay when your order arrives"
-            icon="cash-outline"
-            selected={paymentMethod === "COD"}
-            onPress={() => setPaymentMethod("COD")}
-            disabled={loading}
-          />
-          <PaymentOption
-            title="Pay online"
-            subtitle="UPI, card or net banking"
-            icon="card-outline"
-            selected={paymentMethod === "ONLINE"}
-            onPress={() => setPaymentMethod("ONLINE")}
-            disabled={loading}
-          />
+          {!availability ? (
+            <View style={styles.loadingAddress}>
+              <ActivityIndicator color="#FF2E7E" />
+              <Text style={styles.mutedText}>Loading payment options…</Text>
+            </View>
+          ) : !availability.anyEnabled ? (
+            <View style={styles.noAddressCard}>
+              <View style={styles.noAddressIcon}><Ionicons name="alert-circle-outline" size={22} color="#FF2E7E" /></View>
+              <View style={styles.noAddressCopy}>
+                <Text style={styles.noAddressTitle}>NO PAYMENT METHOD AVAILABLE</Text>
+                <Text style={styles.mutedText}>{availability.onlineSettingEnabled && !razorpayKey ? "Online payment is not available in this app build yet, and Cash on delivery is turned off." : "Payments are turned off right now. Please contact the store."}</Text>
+              </View>
+            </View>
+          ) : (
+            <>
+              {availability.codEnabled && (
+                <PaymentOption
+                  title="Cash on delivery"
+                  subtitle="Pay when your order arrives"
+                  icon="cash-outline"
+                  selected={selectedMethod === "COD"}
+                  onPress={() => setPaymentMethod("COD")}
+                  disabled={loading}
+                />
+              )}
+              {availability.onlineSettingEnabled && (
+                <PaymentOption
+                  title="Pay online"
+                  subtitle={razorpayKey ? "UPI, card or net banking" : "Not available in this app build yet"}
+                  icon="card-outline"
+                  selected={selectedMethod === "ONLINE"}
+                  onPress={() => setPaymentMethod("ONLINE")}
+                  disabled={loading || !razorpayKey}
+                />
+              )}
+            </>
+          )}
         </View>
 
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel={paymentMethod === "COD" ? "Place order, cash on delivery" : "Pay now online"}
-          accessibilityState={{ disabled: loading || !cartItems.length, busy: loading }}
-          style={[styles.placeOrderButton, (loading || !cartItems.length) && styles.buttonDisabled]}
-          disabled={loading || !cartItems.length}
+          accessibilityLabel={selectedMethod === "COD" ? "Place order, cash on delivery" : "Pay now online"}
+          accessibilityState={{ disabled: loading || !cartItems.length || !availability?.anyEnabled, busy: loading }}
+          style={[styles.placeOrderButton, (loading || !cartItems.length || !availability?.anyEnabled) && styles.buttonDisabled]}
+          disabled={loading || !cartItems.length || !availability?.anyEnabled}
           onPress={handlePayment}
           activeOpacity={0.85}
         >
           <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.placeOrderInner}>
             {loading ? <ActivityIndicator color="#FFFFFF" /> : (
               <>
-                <Text style={styles.placeOrderText}>{paymentMethod === "COD" ? "PLACE ORDER" : "PAY NOW"}</Text>
+                <Text style={styles.placeOrderText}>{selectedMethod === "COD" ? "PLACE ORDER" : "PAY NOW"}</Text>
                 <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
               </>
             )}
@@ -533,7 +615,7 @@ function PaymentOption({
       accessibilityRole="radio"
       accessibilityLabel={`${title}. ${subtitle}${selected ? ", selected" : ""}`}
       accessibilityState={{ selected, disabled }}
-      style={[styles.paymentOption, selected && styles.paymentOptionSelected]}
+      style={[styles.paymentOption, selected && styles.paymentOptionSelected, disabled && styles.paymentOptionDisabled]}
       onPress={onPress}
       disabled={disabled}
     >
@@ -639,12 +721,17 @@ const styles = StyleSheet.create({
   itemPrice: { color: colors.black, fontSize: 14, fontWeight: "800" },
   itemPriceGroup: { alignItems: "flex-end", marginLeft: 8 },
   itemOriginalPrice: { color: colors.gray, fontSize: 11, textDecorationLine: "line-through", marginTop: 2 },
+  summaryRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 12 },
+  summaryLabel: { color: colors.gray, fontSize: 12, fontWeight: "800", letterSpacing: 0.8 },
+  summaryValue: { color: colors.black, fontSize: 14, fontWeight: "800" },
+  freeValue: { color: "#15803D" },
   totalRow: { minHeight: 68, borderTopWidth: 1, borderTopColor: "#F3E4EC", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   totalLabel: { color: colors.black, fontSize: 12, fontWeight: "900", letterSpacing: 0.8 },
   totalAmount: { color: colors.black, fontSize: 20, fontWeight: "900" },
   paymentList: { marginTop: 10, marginBottom: 16, gap: 10 },
   paymentOption: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 68, borderWidth: 1.5, borderColor: "#FFFFFF", flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, gap: 12 },
   paymentOptionSelected: { borderColor: "#FF2E7E", backgroundColor: "#FFF7FA" },
+  paymentOptionDisabled: { opacity: 0.55 },
   paymentIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center" },
   paymentCopy: { flex: 1 },
   paymentTitle: { color: colors.black, fontSize: 14, fontWeight: "700" },
