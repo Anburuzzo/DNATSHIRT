@@ -252,7 +252,7 @@ export default function Home() {
           columnWrapperStyle={styles.productRow}
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) => (
-            <ProductCard item={item} />
+            <ProductCard item={item} photoFirst />
           )}
           showsVerticalScrollIndicator={false}
         />
