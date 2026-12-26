@@ -87,7 +87,7 @@ export default function AddressScreen() {
       city: draft.city.trim(),
       emirate: draft.emirate.trim(),
       postalCode: draft.postalCode?.trim(),
-      isDefault: !!draft.isDefault || addresses.length === 0,
+      isDefault: !!draft.isDefault || addresses.length === 0 || !addresses.some((a) => a.id !== editingId && a.isDefault),
     };
     try {
       setSaving(true);

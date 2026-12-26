@@ -147,7 +147,8 @@ export default function ReturnRequest() {
   const availableItems = items.flatMap((item, index) =>
     requests.some((request) => request.itemIndex === index) ? [] : [{ item, index }]);
   const selectedItem = availableItems.length === 1 ? availableItems[0].index : itemIndex;
-  const effectiveSize = selectedItem === undefined || items[selectedItem]?.size === replacementSize ? "" : replacementSize;
+  const allowedSizes = selectedItem === undefined ? [] : exchangeSizesForItem(items[selectedItem]?.size, items[selectedItem]?.category);
+  const effectiveSize = !allowedSizes.includes(replacementSize) || items[selectedItem!]?.size === replacementSize ? "" : replacementSize;
 
   async function submit() {
     if (busy) return;
