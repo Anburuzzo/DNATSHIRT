@@ -1,7 +1,8 @@
+import { ProductSkeletons } from "../../src/components/StoreSkeleton";
 import { storefrontSellerId } from "../../src/services/productScope";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Keyboard, ActivityIndicator, Animated,
+  Keyboard, Animated,
   FlatList,
   Modal,
   Pressable,
@@ -245,7 +246,7 @@ export default function Home() {
       <View style={styles.sectionHeader} onLayout={(event) => setCatalogOffset(event.nativeEvent.layout.y + 16)}>
         <Text style={styles.sectionTitle}>Trending Products</Text>
         <View style={styles.sectionActions}>
-          <Text style={styles.productCount}>{filteredProducts.length} items</Text>
+          {!loading && <Text style={styles.productCount}>{filteredProducts.length} items</Text>}
           <Pressable accessibilityRole="button" accessibilityLabel="Filter products" style={styles.filterButton} onPress={() => setFilterOpen(true)}>
             <Ionicons name="options-outline" size={16} color="#0B1226" />
             <Text style={styles.filterButtonText}>Filter</Text>
@@ -292,12 +293,6 @@ export default function Home() {
     return (
     <GradientBackground>
     <SafeAreaView style={styles.container}>
-      {loading ? (
-        <View style={styles.loader}>
-          <ActivityIndicator size="large" color="#FF2E7E" />
-          <Text style={styles.loaderText}>Loading products…</Text>
-        </View>
-      ) : (
         <FlatList
           ref={listRef}
           keyboardShouldPersistTaps="handled"
@@ -313,7 +308,7 @@ export default function Home() {
           numColumns={2}
           keyExtractor={(item) => item.id}
           ListHeaderComponent={renderHeader()}
-          ListEmptyComponent={
+          ListEmptyComponent={loading ? <ProductSkeletons /> :
             <View style={styles.emptyState}>
               <Ionicons name="shirt-outline" size={34} color="#FF2E7E" />
               <Text style={styles.emptyTitle}>
@@ -331,7 +326,6 @@ export default function Home() {
           )}
           showsVerticalScrollIndicator={false}
         />
-      )}
 
       <Modal visible={filterOpen} transparent animationType="slide" onRequestClose={() => setFilterOpen(false)}>
         <View style={styles.filterBackdrop}>
@@ -557,11 +551,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-  loader: {
-    alignItems: "center",
-    flex: 1,
-    justifyContent: "center",
-    gap: 14,
-  },
-  loaderText: { color: "#5B6478", fontSize: 14, fontWeight: "600" },
 });

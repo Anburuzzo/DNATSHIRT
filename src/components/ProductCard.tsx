@@ -1,3 +1,4 @@
+import { Shimmer } from "./StoreSkeleton";
 import React, { useContext, useEffect, useState } from "react";
 
 import {
@@ -45,6 +46,17 @@ const loadDeliverySettings = () => {
 
 // photoFirst (home grid): no size chips / star rating / delivery text,
 // taller photo, compact details so the product photo stays clear.
+function ProductPhoto({ uri, photoFirst }: { uri: string; photoFirst: boolean }) {
+  const [pending, setPending] = useState(Boolean(uri && photoFirst));
+  return (
+    <View style={[styles.image, photoFirst && styles.imagePhotoFirst, { overflow: "hidden" }]}>
+      <Image source={{ uri }} style={StyleSheet.absoluteFillObject}
+        resizeMode="cover" onLoadEnd={() => setPending(false)} />
+      {pending && <Shimmer />}
+    </View>
+  );
+}
+
 export default function ProductCard({ item, photoFirst = false }: any) {
   const { wishlistItems, toggleWishlist } =
     useContext(WishlistContext);
@@ -228,13 +240,7 @@ export default function ProductCard({ item, photoFirst = false }: any) {
       )}
 
       {/* PRODUCT IMAGE */}
-      <Image
-        source={{
-          uri: item.image,
-        }}
-        style={[styles.image, photoFirst && styles.imagePhotoFirst]}
-        resizeMode="cover"
-      />
+      <ProductPhoto key={item.image} uri={item.image} photoFirst={photoFirst} />
 
       {/* PRODUCT DETAILS */}
       <View style={[styles.content, photoFirst && styles.contentPhotoFirst]}>

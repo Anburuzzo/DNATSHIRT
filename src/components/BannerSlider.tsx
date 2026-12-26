@@ -1,3 +1,4 @@
+import { Shimmer } from "./StoreSkeleton";
 import { useIsFocused } from "@react-navigation/native";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -49,6 +50,7 @@ type BannerSliderProps = {
 };
 
 export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
+  const [settled, setSettled] = useState<Record<string, boolean>>({});
   const focused = useIsFocused();
   const scrollRef = useRef<ScrollView>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -93,7 +95,8 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
       >
         {banners.map((banner, index) => (
           <ImageBackground
-            key={`${banner.category}-${index}`}
+            key={`${banner.image}-${index}`}
+            onLoadEnd={() => setSettled(prev => ({ ...prev, [banner.image]: true }))}
             source={{ uri: banner.image }}
             style={[styles.slide, { width: cardWidth }]}
             imageStyle={styles.photo}
@@ -118,6 +121,7 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
               </Pressable>
             </View>
             <Text style={styles.slideNumber}>0{currentIndex + 1} / 0{banners.length}</Text>
+            {!settled[banner.image] && <Shimmer />}
           </ImageBackground>
         ))}
       </ScrollView>
