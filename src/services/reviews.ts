@@ -105,7 +105,9 @@ export async function decide(
     if (
       !current ||
       current.status !== "Pending" ||
-      current.reviewState !== "Pending" ||
+      // Also allow re-approving a stuck listing: reviewState already
+      // Approved but status never moved to Active, so it never went live.
+      !(current.reviewState === "Pending" || (approve && current.reviewState === "Approved")) ||
       [
         "name",
         "category",

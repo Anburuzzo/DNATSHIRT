@@ -134,7 +134,10 @@ service cloud.firestore {
         return isReviewer()
           && (resource.data.ownerId != uid() || isOwner())
           && resource.data.status == 'Pending'
-          && resource.data.reviewState == 'Pending'
+          // 'Approved' too: stuck listings approved outside this flow
+          // (status never moved to Active) can be re-approved to go live;
+          // the Approved branch below still forces Active/Out of Stock.
+          && resource.data.reviewState in ['Pending', 'Approved']
           && d.diff(resource.data).affectedKeys().hasOnly(
                ['status','reviewState','reviewNote','reviewedBy',
                 'reviewedAt','checksComplete'])

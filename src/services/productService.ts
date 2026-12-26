@@ -15,7 +15,7 @@ import {
 
 import { auth, db } from "../config/firebase";
 import { Product } from "../types/Product";
-import { productLiveState } from "./productLiveState";
+import { approvedLiveStatus, productLiveState } from "./productLiveState";
 import { canManageProduct, isStoreOwnerUser, scopeManageableProducts } from "./productScope";
 
 function isVerifiedAdmin() {
@@ -35,7 +35,9 @@ async function submission(product:Partial<Product>,existing?:Product){
    // Owner editing a seller product: keep its review state (a Pending
    // listing still needs review); only stock-driven live status moves.
    const wasLive=existing.status==="Active"||existing.status==="Out of Stock"
-   const status=wasLive?(Number(product.stock)>0?"Active":"Out of Stock"):existing.status
+   // Approved listings go (back) live on owner edit, even if status was
+   // stuck at Pending; unapproved listings keep waiting for review.
+   const status=wasLive||existing.reviewState==="Approved"?approvedLiveStatus(product.stock):existing.status
    return {...product,ownerId,sellerName:existing.sellerName||"",sellerEmail:existing.sellerEmail||"",status,reviewState:existing.reviewState,checksComplete:existing.checksComplete,submissionId:doc(collection(db,"products")).id,reviewNote:existing.reviewNote||"",reviewedBy:existing.reviewedBy??null,reviewedAt:existing.reviewedAt??null}
  }
  const live=productLiveState(admin,product.stock)
