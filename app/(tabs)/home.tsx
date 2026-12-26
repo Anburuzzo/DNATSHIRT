@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Path, Polygon, Stop } from "react-native-svg";
 
 import { AuthContext } from "../../src/context/AuthContext";
 import BannerSlider from "../../src/components/BannerSlider";
@@ -109,16 +109,31 @@ export default function Home() {
     <View style={styles.headerContent}>
       <View style={styles.topBar}>
         <View accessibilityLabel="DNA TSHIRT">
-          <Svg width={118} height={46} viewBox="0 0 118 46">
+          <Svg width={136} height={44} viewBox="0 0 150 46">
             <Defs>
-              <SvgLinearGradient id="dnaA" x1="0" y1="0" x2="0" y2="1">
+              <SvgLinearGradient id="dnaA" x1="0" y1="0" x2="1" y2="1">
                 <Stop offset="0" stopColor="#FF8A00" />
                 <Stop offset="1" stopColor="#FF2E7E" />
               </SvgLinearGradient>
             </Defs>
-            <SvgText x="0" y="38" fontSize="44" fontWeight="900" fill="#0B1226">
-              DN<TSpan fill="url(#dnaA)">A</TSpan>
-            </SvgText>
+            {/* D — sharp cut top-left */}
+            <Path
+              fill="#0B1226"
+              fillRule="evenodd"
+              d="M6 42 V18 L20 4 H36 Q54 4 54 23 Q54 42 34 42 Z M19 33 H32 Q42 33 42 23 Q42 13 32 13 H19 Z"
+            />
+            {/* N — bold navy */}
+            <Path
+              fill="#0B1226"
+              d="M60 42 V4 H71 L87 29 V4 H99 V42 H88 L72 17 V42 Z"
+            />
+            {/* A — orange-pink gradient with sharp slash */}
+            <Path
+              fill="url(#dnaA)"
+              fillRule="evenodd"
+              d="M102 42 L119 4 H132 L148 42 H135 L131 31 H115 L111 42 Z M118 22 H127 L123 12 Z"
+            />
+            <Polygon fill="#FF2E7E" points="108,36 149,19 150,24 113,40" />
           </Svg>
           <Text style={styles.logoSub}>T S H I R T</Text>
         </View>
@@ -331,7 +346,7 @@ const styles = StyleSheet.create({
     color: "#0B1226",
     fontSize: 14,
     fontWeight: "800",
-    letterSpacing: 5,
+    letterSpacing: 6.5,
     marginTop: -2,
   },
 
