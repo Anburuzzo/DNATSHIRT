@@ -123,17 +123,16 @@ export default function Home() {
         <View accessibilityLabel="DNA TSHIRT">
           <Svg width={136} height={44} viewBox="0 0 150 46">
             <Defs>
-              <SvgLinearGradient id="dnaLogo11" x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor="#7C1DFF" />
-                <Stop offset="0.55" stopColor="#E91E9C" />
-                <Stop offset="1" stopColor="#FF4D7D" />
+              <SvgLinearGradient id="dnaLogo11" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor="#FF8A00" />
+                <Stop offset="1" stopColor="#FF2E7E" />
               </SvgLinearGradient>
             </Defs>
-            {/* Logo 11 — rounded DNA, purple to pink gradient */}
+            {/* Logo 11 shape — rounded DNA, navy D/N, orange-pink gradient A */}
             <Path
               d="M13 38 V8 H29 Q45 8 45 23 Q45 38 29 38 H13"
               fill="none"
-              stroke="url(#dnaLogo11)"
+              stroke="#0B1226"
               strokeWidth={10.5}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -141,7 +140,7 @@ export default function Home() {
             <Path
               d="M58 38 V8 L84 38 V8"
               fill="none"
-              stroke="url(#dnaLogo11)"
+              stroke="#0B1226"
               strokeWidth={10.5}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -363,7 +362,7 @@ const styles = StyleSheet.create({
   },
 
   logoSub: {
-    color: "#8E1E63",
+    color: "#0B1226",
     fontSize: 14,
     fontWeight: "800",
     letterSpacing: 6.5,
