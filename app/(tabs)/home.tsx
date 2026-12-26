@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import Svg, { Defs, LinearGradient as SvgLinearGradient, Path, Polygon, Stop } from "react-native-svg";
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Path, Stop } from "react-native-svg";
 
 import { AuthContext } from "../../src/context/AuthContext";
 import BannerSlider from "../../src/components/BannerSlider";
@@ -123,29 +123,37 @@ export default function Home() {
         <View accessibilityLabel="DNA TSHIRT">
           <Svg width={136} height={44} viewBox="0 0 150 46">
             <Defs>
-              <SvgLinearGradient id="dnaA" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor="#FF8A00" />
-                <Stop offset="1" stopColor="#FF2E7E" />
+              <SvgLinearGradient id="dnaLogo11" x1="0" y1="0" x2="1" y2="0">
+                <Stop offset="0" stopColor="#7C1DFF" />
+                <Stop offset="0.55" stopColor="#E91E9C" />
+                <Stop offset="1" stopColor="#FF4D7D" />
               </SvgLinearGradient>
             </Defs>
-            {/* D — sharp cut top-left */}
+            {/* Logo 11 — rounded DNA, purple to pink gradient */}
             <Path
-              fill="#0B1226"
-              fillRule="evenodd"
-              d="M6 42 V18 L20 4 H36 Q54 4 54 23 Q54 42 34 42 Z M19 33 H32 Q42 33 42 23 Q42 13 32 13 H19 Z"
+              d="M13 38 V8 H29 Q45 8 45 23 Q45 38 29 38 H13"
+              fill="none"
+              stroke="url(#dnaLogo11)"
+              strokeWidth={10.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
             />
-            {/* N — bold navy */}
             <Path
-              fill="#0B1226"
-              d="M60 42 V4 H71 L87 29 V4 H99 V42 H88 L72 17 V42 Z"
+              d="M58 38 V8 L84 38 V8"
+              fill="none"
+              stroke="url(#dnaLogo11)"
+              strokeWidth={10.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
             />
-            {/* A — orange-pink gradient with sharp slash */}
             <Path
-              fill="url(#dnaA)"
-              fillRule="evenodd"
-              d="M102 42 L119 4 H132 L148 42 H135 L131 31 H115 L111 42 Z M118 22 H127 L123 12 Z"
+              d="M92 38 L110 8 L128 38 M99 27 H121"
+              fill="none"
+              stroke="url(#dnaLogo11)"
+              strokeWidth={10.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
             />
-            <Polygon fill="#FF2E7E" points="108,36 149,19 150,24 113,40" />
           </Svg>
           <Text style={styles.logoSub}>T S H I R T</Text>
         </View>
@@ -355,7 +363,7 @@ const styles = StyleSheet.create({
   },
 
   logoSub: {
-    color: "#0B1226",
+    color: "#8E1E63",
     fontSize: 14,
     fontWeight: "800",
     letterSpacing: 6.5,
