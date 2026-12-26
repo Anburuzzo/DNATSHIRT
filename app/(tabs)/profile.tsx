@@ -1,8 +1,10 @@
 import {useReviewerState} from "../../src/services/reviews";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Modal,
   ScrollView,
+  TextInput,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -17,7 +19,8 @@ import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, 
 import GradientBackground from "../../src/components/GradientBackground";
 
 import { auth } from "../../src/config/firebase";
-import { logoutUser } from "../../src/services/authService";
+import { changePassword, getProfileDetails, hasPasswordProvider, logoutUser, updateProfileDetails } from "../../src/services/authService";
+import { isValidPhone, normalizePhone } from "../../src/utils/validation";
 import { AuthContext } from "../../src/context/AuthContext";
 import { openAdminApplication, requestAdminAccess } from "../../src/services/adminAccessService";
 
@@ -27,12 +30,6 @@ type IconName = keyof typeof Ionicons.glyphMap;
 import { showPremiumAlert } from "../../src/components/PremiumDialog";
 
 const accountItems: Array<{ label: string; icon: IconName; onPress: () => void }> = [
-  {
-    label: "Personal information",
-    icon: "person-outline",
-    onPress: () =>
-      showPremiumAlert("Personal information", "Signed in as " + (auth.currentUser?.email || "your account")),
-  },
   { label: "Addresses", icon: "location-outline", onPress: () => router.push("/address") },
   { label: "Notifications", icon: "notifications-outline", onPress: () => router.push("/notification") },
   {
@@ -52,7 +49,47 @@ export default function Profile() {
   const isOwner=user?.uid==="csZYq2Qf9Nf5RihzR4VABKl6MQb2";
  const isAdmin = accountType === "admin";
   const visibleAccountItems = accountItems.filter((item) => isAdmin || !["Store admin", "Admin Dashboard"].includes(item.label));
-  const displayName = user?.displayName || user?.email?.split("@")[0] || "there";
+  const [profileName, setProfileName] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [editVisible, setEditVisible] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const displayName = profileName || user?.displayName || user?.email?.split("@")[0] || "there";
+
+  useEffect(() => {
+    let active = true;
+    getProfileDetails().then((details) => {
+      if (!active) return;
+      setProfileName(details.name);
+      setProfilePhone(details.phone);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const saveProfile = async () => {
+    if (!profileName.trim()) { showPremiumAlert("Name needed", "Enter your name."); return; }
+    if (profilePhone.trim() && !isValidPhone(profilePhone)) {
+      showPremiumAlert("Check phone number", "Enter a valid phone number (7 to 15 digits), or leave it empty.");
+      return;
+    }
+    if (newPassword || currentPassword || confirmPassword) {
+      if (!currentPassword) { showPremiumAlert("Current password needed", "Enter your current password to change it."); return; }
+      if (newPassword.length < 6) { showPremiumAlert("Password too short", "New password must be at least 6 characters."); return; }
+      if (newPassword !== confirmPassword) { showPremiumAlert("Passwords do not match", "New password and confirm password must match."); return; }
+    }
+    try {
+      setSavingProfile(true);
+      await updateProfileDetails(profileName, normalizePhone(profilePhone));
+      if (newPassword) await changePassword(currentPassword, newPassword);
+      setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
+      setEditVisible(false);
+      showPremiumAlert("Profile saved", newPassword ? "Your profile and password are updated." : "Your profile is updated.");
+    } catch (error: any) {
+      showPremiumAlert("Could not save profile", error?.message || "Please try again.");
+    } finally { setSavingProfile(false); }
+  };
 
   const handleAdminRequest = async () => {
     if (requestingAdmin) return;
@@ -175,6 +212,7 @@ export default function Profile() {
           {reviewStatus==="offline"&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Retry checking staff access" style={styles.adminRequestCard} onPress={retry}><Text style={styles.adminRequestTitle}>Couldn’t check staff access · Retry</Text></TouchableOpacity>}
  {reviewer&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Product reviews" style={styles.adminRequestCard} onPress={()=>router.push("/product-reviews")}><Ionicons name="clipboard-outline" size={22} color="#C2185B"/><Text style={styles.adminRequestTitle}>  Product reviews</Text></TouchableOpacity>}
           {[["support","Store support"],...(reviewer?[["history","Review activity"]]:[]),...(isOwner?[["owner","Team & moderation"]]:[])].map(([mode,label])=><SettingsRow key={mode} label={label} icon="chatbox-outline" last={false} onPress={()=>router.push({pathname:"/store-tools",params:{mode}})}/>)}
+ <SettingsRow icon="person-outline" label="Personal information" onPress={() => setEditVisible(true)} />
  {visibleAccountItems.map((item, index) => (
             <SettingsRow
               key={item.label}
@@ -238,6 +276,44 @@ export default function Profile() {
           <Text style={styles.logoutText}>{loggingOut ? "SIGNING OUT…" : "LOG OUT"}</Text>
         </TouchableOpacity>
       </ScrollView>
+        <Modal visible={editVisible} transparent animationType="slide" onRequestClose={() => setEditVisible(false)}>
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalCard}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Personal information</Text>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close personal information" style={styles.closeButton} onPress={() => setEditVisible(false)}>
+                  <Ionicons name="close" size={20} color={colors.black} />
+                </TouchableOpacity>
+              </View>
+              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                <Text style={styles.fieldLabel}>EMAIL</Text>
+                <Text style={styles.emailText}>{user?.email || ""}</Text>
+                <Text style={styles.fieldLabel}>NAME</Text>
+                <TextInput accessibilityLabel="Name" style={styles.input} value={profileName} onChangeText={setProfileName} placeholder="Your name" placeholderTextColor="#9CA3AF" autoCorrect={false} />
+                <Text style={styles.fieldLabel}>PHONE NUMBER</Text>
+                <TextInput accessibilityLabel="Phone number" style={styles.input} value={profilePhone} onChangeText={setProfilePhone} placeholder="Phone number" placeholderTextColor="#9CA3AF" keyboardType="phone-pad" autoCorrect={false} />
+                {hasPasswordProvider() ? (
+                  <>
+                    <Text style={styles.sectionTitle}>CHANGE PASSWORD</Text>
+                    <Text style={styles.fieldLabel}>CURRENT PASSWORD</Text>
+                    <TextInput accessibilityLabel="Current password" style={styles.input} value={currentPassword} onChangeText={setCurrentPassword} placeholder="Current password" placeholderTextColor="#9CA3AF" secureTextEntry autoCorrect={false} />
+                    <Text style={styles.fieldLabel}>NEW PASSWORD</Text>
+                    <TextInput accessibilityLabel="New password" style={styles.input} value={newPassword} onChangeText={setNewPassword} placeholder="New password" placeholderTextColor="#9CA3AF" secureTextEntry autoCorrect={false} />
+                    <Text style={styles.fieldLabel}>CONFIRM NEW PASSWORD</Text>
+                    <TextInput accessibilityLabel="Confirm new password" style={styles.input} value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Confirm new password" placeholderTextColor="#9CA3AF" secureTextEntry autoCorrect={false} />
+                  </>
+                ) : (
+                  <Text style={styles.emailText}>Password change is not available for Google/Apple sign-in.</Text>
+                )}
+              </ScrollView>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save profile" accessibilityState={{ disabled: savingProfile, busy: savingProfile }} style={[styles.saveButton, savingProfile && styles.buttonDisabled]} onPress={saveProfile} disabled={savingProfile}>
+                <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveButtonInner}>
+                  {savingProfile ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveButtonText}>SAVE</Text>}
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
     </SafeAreaView>
     </GradientBackground>
   );
@@ -364,4 +440,16 @@ const styles = StyleSheet.create({
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.08, shadowRadius: 16, elevation: 2,
   },
   logoutText: { color: "#C2185B", fontSize: 13, fontWeight: "900", letterSpacing: 0.8 },
+  modalOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(11,18,38,0.45)" },
+  modalCard: { maxHeight: "92%", backgroundColor: "#FFFFFF", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 24 },
+  modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  modalTitle: { color: colors.black, fontSize: 20, fontWeight: "900" },
+  closeButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFF1E6", alignItems: "center", justifyContent: "center" },
+  fieldLabel: { color: colors.black, fontSize: 10, fontWeight: "900", letterSpacing: 0.7, marginBottom: 7, marginTop: 10 },
+  emailText: { color: colors.gray, fontSize: 14, marginBottom: 6 },
+  input: { minHeight: 50, borderWidth: 1, borderColor: "#E7D9E4", borderRadius: 14, paddingHorizontal: 14, color: colors.black, fontSize: 14, backgroundColor: "#FFF7FA" },
+  saveButton: { borderRadius: 999, overflow: "hidden", marginTop: 16 },
+  saveButtonInner: { minHeight: 54, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  buttonDisabled: { opacity: 0.55 },
+  saveButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900", letterSpacing: 0.7 },
 });

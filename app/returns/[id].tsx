@@ -13,12 +13,12 @@ import { StatusBar } from "expo-status-bar";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
 
-type Item = { id?: string; image?: string; name?: string; productName?: string; quantity?: number; size?: string };
+type Item = { id?: string; image?: string; name?: string; productName?: string; quantity?: number; size?: string; category?: string };
 import { showPremiumAlert } from "../../src/components/PremiumDialog";
 type Replacement = { status: "Shipped" | "Delivered"; courier: string; awb: string; trackingUrl?: string };
 type Request = { refund?: { status: "Recorded"; amountPaise: number; reference: string }; replacementSize?: string; replacement?: Replacement; id: string; orderId: string; itemIndex: number; kind: string; status: string; pickupReference: string; pickup?: { courier?: string; agent?: string; date?: string; window?: string; trackingUrl?: string } };
 const reasons = ["Size or fit", "Damaged item", "Wrong item", "Other"];
-const sizes = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+import { exchangeSizesForItem } from "../../src/utils/validation";
 
 async function call<T>(body: object): Promise<T> {
   const user = auth.currentUser;
@@ -275,7 +275,7 @@ export default function ReturnRequest() {
           ))}</View>
           <Text style={styles.label}>Request type</Text>
           {choices(["Return", "Exchange"], kind, setKind)}
-          {kind === "Exchange" && <><Text style={styles.label}>Replacement size</Text>{choices(sizes.filter((size) => size !== (selectedItem === undefined ? undefined : items[selectedItem]?.size)), effectiveSize, setReplacementSize)}</>}
+          {kind === "Exchange" && <><Text style={styles.label}>Replacement size</Text>{choices(exchangeSizesForItem(selectedItem === undefined ? undefined : items[selectedItem]?.size, selectedItem === undefined ? undefined : items[selectedItem]?.category).filter((size) => size !== (selectedItem === undefined ? undefined : items[selectedItem]?.size)), effectiveSize, setReplacementSize)}</>}
           <Text style={styles.label}>Reason</Text>
           {choices(reasons, reason, setReason)}
           <Text style={styles.label}>Additional details <Text style={styles.optional}>(optional)</Text></Text>

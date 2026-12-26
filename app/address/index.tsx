@@ -16,7 +16,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useFocusEffect } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
-import { Address, AddressType, deleteAddress, getAddresses, saveAddress } from "../../src/services/addressService";
+import { Address, AddressType, deleteAddress, getAddresses, saveAddress, setDefaultAddress } from "../../src/services/addressService";
+import { isValidPhone, isValidPostalCode, normalizePhone } from "../../src/utils/validation";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
 
@@ -31,6 +32,7 @@ const emptyDraft: Draft = {
   city: "",
   emirate: "",
   postalCode: "",
+  isDefault: false,
 };
 
 export default function AddressScreen() {
@@ -39,6 +41,7 @@ export default function AddressScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const loadAddresses = useCallback(async () => {
     try {
@@ -53,32 +56,59 @@ export default function AddressScreen() {
 
   useFocusEffect(useCallback(() => { loadAddresses(); }, [loadAddresses]));
 
+  const openAdd = () => { setEditingId(null); setDraft({ ...emptyDraft, isDefault: addresses.length === 0 }); setModalVisible(true); };
+  const openEdit = (address: Address) => {
+    setEditingId(address.id);
+    const { id, ...rest } = address;
+    setDraft({ ...emptyDraft, ...rest });
+    setModalVisible(true);
+  };
+
   const saveNewAddress = async () => {
     if ([draft.name, draft.phone, draft.addressLine1, draft.city, draft.emirate].some((value) => !value.trim())) {
       showPremiumAlert("Missing details", "Fill in your name, phone, street address, city and state/emirate.");
       return;
     }
+    if (!isValidPhone(draft.phone)) {
+      showPremiumAlert("Check phone number", "Enter a valid phone number (7 to 15 digits).");
+      return;
+    }
+    if (!isValidPostalCode(draft.postalCode)) {
+      showPremiumAlert("Check postal code", "Enter a valid postal code, or leave it empty.");
+      return;
+    }
     const address: Address = {
       ...draft,
-      id: `address_${Date.now()}`,
+      id: editingId || `address_${Date.now()}`,
       name: draft.name.trim(),
-      phone: draft.phone.trim(),
+      phone: normalizePhone(draft.phone),
       addressLine1: draft.addressLine1.trim(),
       addressLine2: draft.addressLine2?.trim(),
       city: draft.city.trim(),
       emirate: draft.emirate.trim(),
       postalCode: draft.postalCode?.trim(),
+      isDefault: !!draft.isDefault || addresses.length === 0,
     };
     try {
       setSaving(true);
       await saveAddress(address);
-      setAddresses((current) => [address, ...current]);
+      await loadAddresses();
       setDraft(emptyDraft);
+      setEditingId(null);
       setModalVisible(false);
     } catch (error: any) {
       showPremiumAlert("Could not save address", error?.message || "Please try again.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const makeDefault = async (address: Address) => {
+    try {
+      await setDefaultAddress(address.id);
+      await loadAddresses();
+    } catch (error: any) {
+      showPremiumAlert("Could not set default", error?.message || "Please try again.");
     }
   };
 
@@ -91,7 +121,7 @@ export default function AddressScreen() {
         onPress: async () => {
           try {
             await deleteAddress(address.id);
-            setAddresses((current) => current.filter((item) => item.id !== address.id));
+            await loadAddresses();
           } catch (error: any) {
             showPremiumAlert("Could not remove address", error?.message || "Please try again.");
           }
@@ -100,7 +130,7 @@ export default function AddressScreen() {
     ]);
   };
 
-  const updateDraft = (key: keyof Draft, value: string) => {
+  const updateDraft = (key: "type" | "name" | "phone" | "addressLine1" | "addressLine2" | "city" | "emirate" | "postalCode", value: string) => {
     setDraft((current) => ({ ...current, [key]: value }));
   };
 
@@ -128,7 +158,7 @@ export default function AddressScreen() {
           accessibilityRole="button"
           accessibilityLabel="Add an address"
           style={styles.addIcon}
-          onPress={() => { setDraft(emptyDraft); setModalVisible(true); }}
+          onPress={openAdd}
         >
           <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.addIconInner}>
             <Ionicons name="add" size={24} color="#FFFFFF" />
@@ -156,6 +186,16 @@ export default function AddressScreen() {
               {!!address.addressLine2 && <Text style={styles.addressLine}>{address.addressLine2}</Text>}
               <Text style={styles.addressLine}>{address.city}, {address.emirate}{address.postalCode ? ` ${address.postalCode}` : ""}</Text>
               <Text style={styles.phone}>{address.phone}</Text>
+              <View style={styles.cardActions}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit address for ${address.name}`} style={styles.actionButton} onPress={() => openEdit(address)}>
+                  <Ionicons name="create-outline" size={16} color="#C81E5B" /><Text style={styles.actionText}>Edit</Text>
+                </TouchableOpacity>
+                {!address.isDefault && (
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Set address for ${address.name} as default`} style={styles.actionButton} onPress={() => makeDefault(address)}>
+                    <Ionicons name="star-outline" size={16} color="#C81E5B" /><Text style={styles.actionText}>Set default</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             </View>
           ))}
         </ScrollView>
@@ -164,7 +204,7 @@ export default function AddressScreen() {
           <View style={styles.emptyIcon}><Ionicons name="location-outline" size={27} color="#FF2E7E" /></View>
           <Text style={styles.emptyTitle}>NO SAVED ADDRESSES</Text>
           <Text style={styles.emptyText}>Add an address for a faster checkout next time.</Text>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add your first address" style={styles.emptyButton} onPress={() => setModalVisible(true)}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add your first address" style={styles.emptyButton} onPress={openAdd}>
             <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.emptyButtonInner}>
               <Text style={styles.emptyButtonText}>ADD YOUR FIRST ADDRESS</Text>
               <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
@@ -178,8 +218,8 @@ export default function AddressScreen() {
           <View style={styles.modalCard}>
             <View style={styles.modalHandle} />
             <View style={styles.modalHeader}>
-              <View><Text style={styles.eyebrow}>DELIVERY DETAILS</Text><Text style={styles.modalTitle}>ADD ADDRESS</Text></View>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close add address" style={styles.closeButton} onPress={() => setModalVisible(false)}><Ionicons name="close" size={20} color={colors.black} /></TouchableOpacity>
+              <View><Text style={styles.eyebrow}>DELIVERY DETAILS</Text><Text style={styles.modalTitle}>{editingId ? "EDIT ADDRESS" : "ADD ADDRESS"}</Text></View>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close address form" style={styles.closeButton} onPress={() => setModalVisible(false)}><Ionicons name="close" size={20} color={colors.black} /></TouchableOpacity>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <Text style={styles.fieldLabel}>SAVE ADDRESS AS</Text>
@@ -197,6 +237,10 @@ export default function AddressScreen() {
               <Field label="CITY" value={draft.city} onChangeText={(value) => updateDraft("city", value)} placeholder="City" />
               <Field label="STATE / EMIRATE" value={draft.emirate} onChangeText={(value) => updateDraft("emirate", value)} placeholder="State or emirate" />
               <Field label="POSTAL CODE (OPTIONAL)" value={draft.postalCode || ""} onChangeText={(value) => updateDraft("postalCode", value)} placeholder="Postal code" />
+              <TouchableOpacity accessibilityRole="switch" accessibilityLabel="Set as default address" accessibilityState={{ checked: !!draft.isDefault }} style={styles.defaultToggle} onPress={() => setDraft((current) => ({ ...current, isDefault: !current.isDefault }))}>
+                <Ionicons name={draft.isDefault ? "checkbox" : "square-outline"} size={22} color="#FF2E7E" />
+                <Text style={styles.defaultToggleText}>Set as default address</Text>
+              </TouchableOpacity>
             </ScrollView>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save address" accessibilityState={{ disabled: saving, busy: saving }} style={[styles.saveButton, saving && styles.buttonDisabled]} onPress={saveNewAddress} disabled={saving}>
               <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveButtonInner}>
@@ -266,4 +310,11 @@ const styles = StyleSheet.create({
   saveButtonInner: { minHeight: 54, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
   buttonDisabled: { opacity: 0.55 },
   saveButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900", letterSpacing: 0.7 },
+  defaultBadge: { backgroundColor: "#DCFCE7", borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
+  defaultText: { color: "#166534", fontSize: 10, fontWeight: "900", letterSpacing: 0.7 },
+  cardActions: { flexDirection: "row", gap: 10, marginTop: 14 },
+  actionButton: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#FFE3EE", borderRadius: 999, paddingHorizontal: 16 },
+  actionText: { color: "#C81E5B", fontSize: 13, fontWeight: "800" },
+  defaultToggle: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6 },
+  defaultToggleText: { color: colors.black, fontSize: 14, fontWeight: "700" },
 });
