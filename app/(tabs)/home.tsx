@@ -170,7 +170,8 @@ export default function Home() {
       <View style={styles.searchBox}>
         <Ionicons name="search-outline" size={20} color="#6B7280" />
         <TextInput
-          placeholder={`Search ${searchHints[placeholderIndex % searchHints.length]}...`}
+          accessibilityLabel="Search products"
+          placeholder={`${searchHints[placeholderIndex % searchHints.length]}...`}
           placeholderTextColor="#9CA3AF"
           value={search}
           onChangeText={v=>{setSearch(v);showSuggestions(true)}} onFocus={()=>setSearchFocused(true)} onBlur={()=>setSearchFocused(false)} onSubmitEditing={()=>showSuggestions(false)}
