@@ -30,6 +30,7 @@ import {
 } from "../../src/services/delivery";
 import { auth } from "../../src/config/firebase";
 import { normalizeCouponCode } from "../../src/services/storefrontHelpers";
+import { isValidPhone, isValidPostalCode, normalizePhone } from "../../src/utils/validation";
 import { logger } from "../../src/utils/logger";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
@@ -46,6 +47,7 @@ const EMPTY_ADDRESS: AddressDraft = {
   city: "",
   emirate: "",
   postalCode: "",
+  isDefault: false,
 };
 
 export default function Checkout() {
@@ -430,7 +432,7 @@ export default function Checkout() {
     else handleOnlinePayment();
   };
 
-  const updateAddressDraft = (key: keyof AddressDraft, value: string) => {
+  const updateAddressDraft = (key: "type" | "name" | "phone" | "addressLine1" | "addressLine2" | "city" | "emirate" | "postalCode", value: string) => {
     setAddressDraft((current) => ({ ...current, [key]: value }));
   };
 
@@ -446,18 +448,27 @@ export default function Checkout() {
       showPremiumAlert("Missing details", "Fill in your name, phone, street address, city and emirate.");
       return;
     }
+    if (!isValidPhone(addressDraft.phone)) {
+      showPremiumAlert("Check phone number", "Enter a valid phone number (7 to 15 digits).");
+      return;
+    }
+    if (!isValidPostalCode(addressDraft.postalCode)) {
+      showPremiumAlert("Check postal code", "Enter a valid postal code, or leave it empty.");
+      return;
+    }
 
     setSavingAddress(true);
     const address: Address = {
       ...addressDraft,
       id: `address_${Date.now()}`,
       name: addressDraft.name.trim(),
-      phone: addressDraft.phone.trim(),
+      phone: normalizePhone(addressDraft.phone),
       addressLine1: addressDraft.addressLine1.trim(),
       addressLine2: addressDraft.addressLine2?.trim(),
       city: addressDraft.city.trim(),
       emirate: addressDraft.emirate.trim(),
       postalCode: addressDraft.postalCode?.trim(),
+      isDefault: addresses.length === 0,
     };
 
     try {
@@ -536,7 +547,7 @@ export default function Checkout() {
                   <View style={styles.addressCopy}>
                     <View style={styles.addressNameRow}>
                       <Text style={styles.addressName}>{address.name}</Text>
-                      <View style={styles.addressTypeChip}><Text style={styles.addressType}>{address.type}</Text></View>
+                      <View style={styles.addressTypeChip}><Text style={styles.addressType}>{address.type}</Text></View>{address.isDefault && <View style={styles.addressTypeChip}><Text style={styles.addressType}>DEFAULT</Text></View>}
                     </View>
                     <Text style={styles.addressLine}>{address.addressLine1}</Text>
                     {!!address.addressLine2 && <Text style={styles.addressLine}>{address.addressLine2}</Text>}
