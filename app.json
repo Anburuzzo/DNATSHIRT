@@ -15,7 +15,7 @@
     "android": {
       "minSdkVersion": 24,
       "adaptiveIcon": {
-        "backgroundColor": "#FFE8D6",
+        "backgroundColor": "#FBD3AC",
         "foregroundImage": "./assets/images/g-boss-adaptive.png"
       },
       "edgeToEdgeEnabled": true,
@@ -33,11 +33,11 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/g-boss-adaptive.png",
-          "imageWidth": 260,
+          "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#FFE8D6",
+          "backgroundColor": "#FBD3AC",
           "dark": {
-            "backgroundColor": "#FFE8D6"
+            "backgroundColor": "#FBD3AC"
           }
         }
       ],
