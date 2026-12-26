@@ -1,7 +1,7 @@
 import { storefrontSellerId } from "../../src/services/productScope";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Keyboard, ActivityIndicator,
+  Keyboard, ActivityIndicator, Animated,
   FlatList,
   Modal,
   Pressable,
@@ -39,6 +39,50 @@ const PRICE_RANGES: { label: string; value: PriceRange }[] = [
 
 
 
+const HINT_HEIGHT = 24;
+
+function RollingHint({ hints }: { hints: readonly string[] }) {
+  const [index, setIndex] = useState(0);
+  const offset = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (hints.length < 2) return;
+    let active = true;
+    const slide = Animated.sequence([
+      Animated.delay(1680),
+      Animated.timing(offset, {
+        toValue: -HINT_HEIGHT,
+        duration: 320,
+        useNativeDriver: true,
+      }),
+    ]);
+    slide.start(({ finished }) => {
+      if (active && finished) {
+        offset.setValue(0);
+        setIndex(i => (i + 1) % hints.length);
+      }
+    });
+    return () => {
+      active = false;
+      slide.stop();
+    };
+  }, [index, hints.length, offset]);
+
+  return (
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      style={{ position: "absolute", left: 10, right: 10, height: HINT_HEIGHT, overflow: "hidden" }}>
+      <Animated.View style={{ height: HINT_HEIGHT * 2, transform: [{ translateY: offset }] }}>
+        {[index, index + 1].map((i, row) => (
+          <Text key={row} numberOfLines={1} maxFontSizeMultiplier={1.2}
+            style={{ height: HINT_HEIGHT, lineHeight: HINT_HEIGHT, fontSize: 15, color: "#9CA3AF" }}>
+            {hints[i % hints.length]}...
+          </Text>
+        ))}
+      </Animated.View>
+    </View>
+  );
+}
+
 export default function Home() {
   const { user, accountType, loading: authLoading } = useContext(AuthContext);
   const ownerId = storefrontSellerId(accountType, user);
@@ -47,17 +91,10 @@ export default function Home() {
   const categories = ["All", ...mergeCategories(PRODUCT_CATEGORIES, products.map((item) => item.category))];
   const [suggest,showSuggestions]=useState(false);
   const [search, setSearch] = useState("");
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const searchHints = useMemo(() => {
     const hints = categories.filter((c) => c !== "All").map((c) => c.toLowerCase());
     return hints.length ? hints : ["t-shirts", "shoes", "oversized"];
   }, [categories.join("|")]);
-  useEffect(() => {
-    if (search || searchFocused || searchHints.length < 2) return;
-    const id = setInterval(() => setPlaceholderIndex((i) => (i + 1) % searchHints.length), 2200);
-    return () => clearInterval(id);
-  }, [search, searchFocused, searchHints.length]);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -169,14 +206,16 @@ export default function Home() {
 
       <View style={styles.searchBox}>
         <Ionicons name="search-outline" size={20} color="#6B7280" />
-        <TextInput
-          accessibilityLabel="Search products"
-          placeholder={`${searchHints[placeholderIndex % searchHints.length]}...`}
-          placeholderTextColor="#9CA3AF"
-          value={search}
-          onChangeText={v=>{setSearch(v);showSuggestions(true)}} onFocus={()=>setSearchFocused(true)} onBlur={()=>setSearchFocused(false)} onSubmitEditing={()=>showSuggestions(false)}
-          style={styles.searchInput}
-        />
+        <View style={{ flex: 1, justifyContent: "center" }}>
+          {!search && <RollingHint key={searchHints.join("|")} hints={searchHints} />}
+          <TextInput
+            accessibilityLabel="Search products"
+            value={search}
+            onChangeText={v => { setSearch(v); showSuggestions(true); }}
+            onSubmitEditing={() => showSuggestions(false)}
+            style={styles.searchInput}
+          />
+        </View>
         {search.length > 0 && (
           <Pressable
             accessibilityLabel="Clear search"
@@ -401,7 +440,6 @@ const styles = StyleSheet.create({
 
   searchInput: {
     color: "#0B1226",
-    flex: 1,
     fontSize: 15,
     paddingHorizontal: 10,
     paddingVertical: 12,
