@@ -217,7 +217,7 @@ export default function ProductCard({ item, photoFirst = false }: any) {
           <Animated.View style={heartAnimatedStyle}>
             <Ionicons
               name={isFavorite ? "heart" : "heart-outline"}
-              size={photoFirst ? 17 : 21}
+              size={14}
               color={isFavorite ? "#FF2E7E" : "#0B1226"}
             />
           </Animated.View>
@@ -343,43 +343,31 @@ const styles = StyleSheet.create({
     top: 8,
     right: 8,
     zIndex: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "transparent",
     width: 44,
     height: 44,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 22,
-    elevation: 2,
-    shadowColor: "#0B1226",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
   },
 
+  // Visual circle is 26dp; the 44dp touch target above stays for tapping.
   heartAnimationContainer: {
-    width: 22,
-    height: 22,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: "#FFFFFF",
     justifyContent: "center",
     alignItems: "center",
-  },
-
-  // Home photoFirst: 44pt touch target stays, white circle shrinks to 32.
-  heartPhotoFirst: {
-    backgroundColor: "transparent",
-    elevation: 0,
-    shadowOpacity: 0,
-  },
-  heartCircleSmall: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#FFFFFF",
     elevation: 2,
     shadowColor: "#0B1226",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.12,
     shadowRadius: 8,
   },
+
+  heartPhotoFirst: {},
+  heartCircleSmall: {},
   imagePhotoFirst: { aspectRatio: 1.2 },
   arrowButtonSmall: { width: 26, height: 26, borderRadius: 13 },
 
