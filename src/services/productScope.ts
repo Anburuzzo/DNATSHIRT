@@ -28,3 +28,13 @@ export function scopeManageableProducts<T extends { ownerId?: string }>(
   if (!uid) return [];
   return products.filter((p) => p.ownerId === uid);
 }
+
+
+// Storefront queries still require active stock. Only seller accounts
+// narrow that public catalogue to their own listings.
+export function storefrontSellerId(
+  accountType: string,
+  user?: { uid: string; email?: string | null; emailVerified?: boolean } | null,
+): string | undefined {
+  return accountType === "admin" && !isStoreOwnerUser(user) ? user?.uid : undefined;
+}

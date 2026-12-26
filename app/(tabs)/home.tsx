@@ -1,3 +1,4 @@
+import { storefrontSellerId } from "../../src/services/productScope";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   Keyboard, ActivityIndicator,
@@ -40,7 +41,7 @@ const PRICE_RANGES: { label: string; value: PriceRange }[] = [
 
 export default function Home() {
   const { user, accountType, loading: authLoading } = useContext(AuthContext);
-  const ownerId = accountType === "admin" ? user?.uid as string | undefined : undefined;
+  const ownerId = storefrontSellerId(accountType, user);
   const listRef = useRef<FlatList<Product> | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const categories = ["All", ...mergeCategories(PRODUCT_CATEGORIES, products.map((item) => item.category))];

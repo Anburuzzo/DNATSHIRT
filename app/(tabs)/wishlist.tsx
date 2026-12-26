@@ -1,3 +1,4 @@
+import { storefrontSellerId } from "../../src/services/productScope";
 import { useContext, useEffect, useState } from "react";
 import {
   FlatList,
@@ -22,8 +23,7 @@ import { ActivityIndicator } from "react-native";
 
 export default function Wishlist() {
   const { user, accountType, loading: authLoading } = useContext(AuthContext);
-  const ownerId =
-    accountType === "admin" ? (user?.uid as string | undefined) : undefined;
+  const ownerId = storefrontSellerId(accountType, user);
   const { wishlistItems, ready, failed, retry } = useContext(WishlistContext);
   const [catalog, setCatalog] = useState<Map<
     string,
