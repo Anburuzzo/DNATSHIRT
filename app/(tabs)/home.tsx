@@ -46,6 +46,17 @@ export default function Home() {
   const categories = ["All", ...mergeCategories(PRODUCT_CATEGORIES, products.map((item) => item.category))];
   const [suggest,showSuggestions]=useState(false);
   const [search, setSearch] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+  const searchHints = useMemo(() => {
+    const hints = categories.filter((c) => c !== "All").map((c) => c.toLowerCase());
+    return hints.length ? hints : ["t-shirts", "shoes", "oversized"];
+  }, [categories.join("|")]);
+  useEffect(() => {
+    if (search || searchFocused || searchHints.length < 2) return;
+    const id = setInterval(() => setPlaceholderIndex((i) => (i + 1) % searchHints.length), 2200);
+    return () => clearInterval(id);
+  }, [search, searchFocused, searchHints.length]);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -151,10 +162,10 @@ export default function Home() {
       <View style={styles.searchBox}>
         <Ionicons name="search-outline" size={20} color="#6B7280" />
         <TextInput
-          placeholder="Search t-shirts, hoodies..."
+          placeholder={`Search ${searchHints[placeholderIndex % searchHints.length]}...`}
           placeholderTextColor="#9CA3AF"
           value={search}
-          onChangeText={v=>{setSearch(v);showSuggestions(true)}} onSubmitEditing={()=>showSuggestions(false)}
+          onChangeText={v=>{setSearch(v);showSuggestions(true)}} onFocus={()=>setSearchFocused(true)} onBlur={()=>setSearchFocused(false)} onSubmitEditing={()=>showSuggestions(false)}
           style={styles.searchInput}
         />
         {search.length > 0 && (
