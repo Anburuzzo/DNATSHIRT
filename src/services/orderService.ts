@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 
 import { auth, db } from "../config/firebase";
+import { isStoreOwnerUser } from "./productScope";
 
 export type OrderRecord = Record<string, any> & { id: string };
 
@@ -108,11 +109,15 @@ export const getOrdersForUser = async (userId: string): Promise<OrderRecord[]> =
   })) as OrderRecord[];
 };
 
-// Seller reports must only include orders assigned to the signed-in admin.
+// Admin/seller order list: the store owner sees every seller's orders;
+// a seller sees only orders assigned to them. Query shape must match
+// Firestore rules (owner: all, seller: sellerId == uid).
 export const getOrders = async (): Promise<OrderRecord[]> => {
-  const sellerId = auth.currentUser?.uid;
-  if (!sellerId) throw new Error("Sign in to view your orders.");
-  const snapshot = await getDocs(query(collection(db, "orders"), where("sellerId", "==", sellerId)));
+  const user = auth.currentUser;
+  if (!user) throw new Error("Sign in to view your orders.");
+  const snapshot = isStoreOwnerUser(user)
+    ? await getDocs(collection(db, "orders"))
+    : await getDocs(query(collection(db, "orders"), where("sellerId", "==", user.uid)));
 
   return snapshot.docs.map((item) => ({
     ...item.data(),
