@@ -38,8 +38,12 @@ export default function Index() {
   // no rectangular box edge is visible.
   const videoWidth = Math.min(screenWidth, (screenHeight * 9) / 16);
   const videoHeight = (videoWidth * 16) / 9;
-  const videoLeft = (screenWidth - videoWidth) / 2;
-  const videoTop = (screenHeight - videoHeight) / 2;
+  // NOTE: do not position with left/top offsets. The parent centres its
+  // children (alignItems: "center"), so the Pressable shrink-wraps to the
+  // logo width and absolute left/top were measured from that narrow,
+  // centred box -- shifting the whole video right off screen. A
+  // full-screen centring wrapper below places the 9:16 rect exactly in
+  // the middle on every phone.
   const fade = Math.round(videoWidth * 0.22);
   // Side fades stay narrow so the sleeve tips (~9% in) are not washed out.
   const fadeX = Math.round(videoWidth * 0.1);
@@ -130,13 +134,11 @@ export default function Index() {
           </Animated.View>
         </Animated.View>
         {!videoFailed ? (
-          <>
+          <View style={styles.videoWrap} pointerEvents="none">
+            <View style={{ width: videoWidth, height: videoHeight }}>
             <VideoView
               player={player}
-              style={[
-                styles.video,
-                { left: videoLeft, top: videoTop, width: videoWidth, height: videoHeight },
-              ]}
+              style={styles.video}
               contentFit="contain"
               nativeControls={false}
             />
@@ -147,28 +149,29 @@ export default function Index() {
             <LinearGradient
               pointerEvents="none"
               colors={["rgba(255,232,214,1)", "rgba(255,232,214,0)"]}
-              style={[styles.fade, { left: videoLeft, top: videoTop, width: videoWidth, height: fade }]}
+              style={[styles.fade, { left: 0, top: 0, width: videoWidth, height: fade }]}
             />
             <LinearGradient
               pointerEvents="none"
               colors={["rgba(227,215,255,0)", "rgba(227,215,255,1)"]}
-              style={[styles.fade, { left: videoLeft, top: videoTop + videoHeight - fade, width: videoWidth, height: fade }]}
+              style={[styles.fade, { left: 0, top: videoHeight - fade, width: videoWidth, height: fade }]}
             />
             <LinearGradient
               pointerEvents="none"
               colors={["rgba(255,214,232,1)", "rgba(255,214,232,0)"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
-              style={[styles.fade, { left: videoLeft, top: videoTop, width: fadeX, height: videoHeight }]}
+              style={[styles.fade, { left: 0, top: 0, width: fadeX, height: videoHeight }]}
             />
             <LinearGradient
               pointerEvents="none"
               colors={["rgba(255,214,232,0)", "rgba(255,214,232,1)"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
-              style={[styles.fade, { left: videoLeft + videoWidth - fadeX, top: videoTop, width: fadeX, height: videoHeight }]}
+              style={[styles.fade, { left: videoWidth - fadeX, top: 0, width: fadeX, height: videoHeight }]}
             />
-          </>
+            </View>
+          </View>
         ) : null}
       </Pressable>
       </Animated.View>
@@ -177,10 +180,11 @@ export default function Index() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "transparent", alignItems: "center", justifyContent: "center" },
-  brand: { alignItems: "center", justifyContent: "center" },
+  screen: { flex: 1, width: "100%", backgroundColor: "transparent" },
+  brand: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  videoWrap: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
   nameWrap: { alignItems: "center", marginTop: 10 },
   name: { color: "#0B1226", fontSize: 20, fontWeight: "800", letterSpacing: 4 },
-  video: { position: "absolute", backgroundColor: "transparent" },
+  video: { ...StyleSheet.absoluteFillObject, backgroundColor: "transparent" },
   fade: { position: "absolute" },
 });
