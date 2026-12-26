@@ -81,8 +81,8 @@ export default function Profile() {
     }
     try {
       setSavingProfile(true);
-      await updateProfileDetails(profileName, normalizePhone(profilePhone));
       if (newPassword) await changePassword(currentPassword, newPassword);
+      await updateProfileDetails(profileName, normalizePhone(profilePhone));
       setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
       setEditVisible(false);
       showPremiumAlert("Profile saved", newPassword ? "Your profile and password are updated." : "Your profile is updated.");
