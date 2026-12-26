@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import {
   View,
@@ -11,7 +12,8 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { market, photo } from "../src/services/market";
-import { auth } from "../src/config/firebase";
+import { auth, db } from "../src/config/firebase";
+import { addDoc, collection, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import GradientBackground from "../src/components/GradientBackground";
@@ -68,7 +70,13 @@ export default function Tools() {
           ? await market("history")
           : mode === "store"
             ? await market("store", { seller: auth.currentUser?.uid })
-            : await market("messages", customer ? { customer } : {});
+            : await (async () => {
+              const me = auth.currentUser?.uid;
+              if (!me) return [];
+              const target = typeof customer === "string" && customer ? customer : me;
+              const snap = await getDocs(query(collection(db, "marketTickets", target, "messages"), orderBy("at", "desc"), limit(60)));
+              return snap.docs.reverse().map((m) => ({ text: m.get("text"), mine: m.get("sender") === me }));
+            })();
     set(d);
     if (mode === "store") {
       write(d?.description || "");
@@ -83,7 +91,8 @@ export default function Tools() {
     try {
       await f();
     } catch (e) {
-      fail(e instanceof Error ? e.message : "Please try again.");
+      const code = (e as any)?.code || "";
+      fail(code.includes("not-found") ? "Support is being set up. Please try again shortly." : e instanceof Error && !/^(functions|firestore)\//.test(code) ? e.message : "Please try again.");
     } finally {
       wait(false);
     }
@@ -616,10 +625,12 @@ export default function Tools() {
                 if (!text.trim() || (mode === "rate" && !stars))
                   throw Error("Complete all required fields.");
                 if (mode === "support") {
-                  await market(
-                    "support",
-                    customer ? { customer, text } : { text: orderTag + text.trim() },
-                  );
+                  const me = auth.currentUser?.uid;
+                  if (!me) throw Error("Please sign in first.");
+                  const target = typeof customer === "string" && customer ? customer : me;
+                  const ticket = doc(db, "marketTickets", target);
+                  await setDoc(ticket, { status: target === me ? "Open" : "Answered", updated: serverTimestamp() }, { merge: true });
+                  await addDoc(collection(ticket, "messages"), { sender: me, text: target === me ? orderTag + text.trim() : text.trim(), at: serverTimestamp() });
                   write("");
                   await load();
                   return;

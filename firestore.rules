@@ -1,3 +1,4 @@
+
 rules_version = '2';
 
 // DNA TSHIRT — Firestore rules. Batch 1 (2026-12-26): sellers carry an
@@ -324,6 +325,28 @@ service cloud.firestore {
     match /adminBlocks/{uid_} {
       allow get: if isStoreOwner();
       allow list, create, update, delete: if false;
+    }
+
+    // Store support tickets: customer owns marketTickets/{uid}; owner replies.
+    match /marketTickets/{customerId} {
+      allow get: if own(customerId) || isOwner();
+      allow list: if isOwner();
+      allow create, update: if (own(customerId) || isOwner())
+        && request.resource.data.keys().hasOnly(['status', 'updated'])
+        && request.resource.data.status in ['Open', 'Answered']
+        && request.resource.data.updated == request.time;
+      allow delete: if false;
+      match /messages/{messageId} {
+        allow get, list: if own(customerId) || isOwner();
+        allow create: if (own(customerId) || isOwner())
+          && request.resource.data.keys().hasOnly(['sender', 'text', 'at'])
+          && request.resource.data.sender == uid()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1500
+          && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
     }
     match /chatRooms/{id} {
       allow get, list: if (signedIn()
