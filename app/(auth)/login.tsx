@@ -21,7 +21,6 @@ import * as Apple from "expo-apple-authentication";
 import type { User } from "firebase/auth";
 import { googleLogin, googleReady, appleLogin } from "../../src/services/socialLogin";
 import { loginUser } from "../../src/services/authService";
-import { openAdminDashboard } from "../../src/services/adminDashboardService";
 import GradientBackground from "../../src/components/GradientBackground";
 import { showPremiumAlert } from "../../src/components/PremiumDialog";
 import { resolveReturnTo } from "../../src/services/storefrontHelpers";
@@ -51,17 +50,11 @@ export default function Login() {
     if (Platform.OS === "ios") Apple.isAvailableAsync().then(setAppleReady).catch(() => setAppleReady(false));
   }, []);
 
-  async function finishLogin(user: User) {
+  async function finishLogin(_user: User) {
+      // Always land on home (or the return destination) after sign-in.
+      // Admins open the dashboard manually from Profile > Admin Dashboard;
+      // auto-opening it here sent owners home first, then jumped away.
       router.replace(destination as any);
-      // A checkout/cart/orders return destination wins over the admin
-      // dashboard shortcut; plain sign-in still opens it for admins.
-      if (destination !== "/home") return;
-      try {
-        const token = await user.getIdTokenResult();
-        if (token.claims.admin === true) await openAdminDashboard(user);
-      } catch {
-        showPremiumAlert("Dashboard unavailable", "You are signed in. Try Admin Dashboard again from Profile.");
-      }
   }
 
   async function social(provider: "Google" | "Apple") {
