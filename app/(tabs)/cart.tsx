@@ -3,6 +3,7 @@ import { View, Text, FlatList, Image, ScrollView, StyleSheet, TouchableOpacity }
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { CartContext } from "../../src/context/CartContext";
+import { AuthContext } from "../../src/context/AuthContext";
 import { getStorefrontSettings } from "../../src/services/settingsService";
 import { calculateDeliveryCharge, StorefrontSettings } from "../../src/services/delivery";
 import GradientBackground from "../../src/components/GradientBackground";
@@ -12,6 +13,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 
 export default function Cart() {
   const { cartItems, increaseQuantity, decreaseQuantity, removeItem } = useContext(CartContext);
+  const { user, loading: authLoading } = useContext(AuthContext);
   const subtotal = cartItems.reduce((sum: number, item: any) => sum + Number(item.price) * item.quantity, 0);
   // Delivery from settings/store (Admin > Settings), refreshed each time
   // the bag is opened so an admin change shows without restarting the app.
@@ -60,9 +62,9 @@ export default function Cart() {
           </View>
         </View>
       )} />
-      <View style={styles.footer}><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Subtotal</Text><Text style={styles.summaryValue}>₹{subtotal.toLocaleString("en-IN")}</Text></View><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Delivery</Text><Text style={[styles.summaryValue, deliveryCharge === 0 && styles.freeValue]}>{deliveryCharge === null ? "…" : deliveryCharge === 0 ? "Free" : `₹${deliveryCharge.toLocaleString("en-IN")}`}</Text></View><View style={styles.totalRow}><Text style={styles.totalLabel}>Total</Text><Text style={styles.total}>₹{total.toLocaleString("en-IN")}</Text></View><TouchableOpacity accessibilityRole="button" style={styles.blackButton} onPress={() => router.push("/checkout")}>
+      <View style={styles.footer}><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Subtotal</Text><Text style={styles.summaryValue}>₹{subtotal.toLocaleString("en-IN")}</Text></View><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Delivery</Text><Text style={[styles.summaryValue, deliveryCharge === 0 && styles.freeValue]}>{deliveryCharge === null ? "…" : deliveryCharge === 0 ? "Free" : `₹${deliveryCharge.toLocaleString("en-IN")}`}</Text></View><View style={styles.totalRow}><Text style={styles.totalLabel}>Total</Text><Text style={styles.total}>₹{total.toLocaleString("en-IN")}</Text></View><TouchableOpacity accessibilityRole="button" accessibilityLabel={user ? "Check out" : "Sign in to check out"} style={styles.blackButton} disabled={authLoading} onPress={() => user ? router.push("/checkout") : router.push("/login?returnTo=/checkout" as any)}>
         <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.buttonInner}>
-          <Text style={styles.buttonText}>CHECK OUT</Text>
+          <Text style={styles.buttonText}>{user ? "CHECK OUT" : "SIGN IN TO CHECK OUT"}</Text>
           <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
         </LinearGradient>
       </TouchableOpacity></View>

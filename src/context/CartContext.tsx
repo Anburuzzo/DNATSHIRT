@@ -3,31 +3,57 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext } from "./AuthContext";
 import React, { createContext, useState } from "react";
 import { logger } from "../utils/logger";
+import { mergeCartItems } from "../services/storefrontHelpers";
+
+const GUEST_CART_KEY = "cart:v2:guest";
 
 export const CartContext = createContext<any>(null);
 import { showPremiumAlert } from "../components/PremiumDialog";
 
 export default function CartProvider({ children }: any) {
-  const {user}=React.useContext(AuthContext)
- const key=user?.uid?"cart:v2:"+user.uid:""
+  const {user,loading:authLoading}=React.useContext(AuthContext)
+ // Guests keep their own cart; while auth is still resolving there is no key
+ // yet, so nothing loads (or is added) against the wrong cart.
+ const key=authLoading?"":user?.uid?"cart:v2:"+user.uid:GUEST_CART_KEY
  const [state,save]=useState<{key:string;items:any[];persist:boolean}>({key:"",items:[],persist:false})
  const cartItems=state.key===key?state.items:[]
  React.useEffect(()=>{
  let current=true
  if(!key){ save({key:"",items:[],persist:false});return }
- AsyncStorage.getItem(key).then(raw=>{
- if(!current)return
- const items=JSON.parse(raw||"[]")
- if(!Array.isArray(items))throw Error("Invalid saved cart")
- save({key,items:items.filter(x=>x?.id&&x.size&&Number.isSafeInteger(x.quantity)&&x.quantity>0),persist:false})
- }).catch(()=>{if(current){save({key,items:[],persist:false});showPremiumAlert("Cart unavailable","Could not restore saved items.")}})
+ const parseCart=(raw:string|null)=>{
+   const items=JSON.parse(raw||"[]")
+   if(!Array.isArray(items))throw Error("Invalid saved cart")
+   return items.filter((x:any)=>x?.id&&x.size&&Number.isSafeInteger(x.quantity)&&x.quantity>0)
+ }
+ const load=async()=>{
+   if(key===GUEST_CART_KEY){
+     const items=parseCart(await AsyncStorage.getItem(key))
+     if(current)save({key,items,persist:false})
+     return
+   }
+   // Signed in: merge any guest cart into the account cart (id + size,
+   // capped at stock), persist the merged cart first, then clear the guest
+   // cart so it is never merged twice.
+   const [accountRaw,guestRaw]=await Promise.all([
+     AsyncStorage.getItem(key),
+     AsyncStorage.getItem(GUEST_CART_KEY),
+   ])
+   const guestItems=guestRaw?parseCart(guestRaw):[]
+   const items=mergeCartItems(parseCart(accountRaw),guestItems)
+   if(guestItems.length){
+     await AsyncStorage.setItem(key,JSON.stringify(items))
+     await AsyncStorage.removeItem(GUEST_CART_KEY)
+   }
+   if(current)save({key,items,persist:false})
+ }
+ load().catch(()=>{if(current){save({key,items:[],persist:false});showPremiumAlert("Cart unavailable","Could not restore saved items.")}})
  return ()=>{current=false}
  },[key])
  React.useEffect(()=>{
  if(state.persist&&key&&state.key===key)AsyncStorage.setItem(key,JSON.stringify(state.items)).catch(()=>logger.warn("Cart storage unavailable"))
  },[state,key])
  const setCartItems=(value:React.SetStateAction<any[]>)=>{
- if(key!==state.key){showPremiumAlert("Loading your cart","Try again in a moment.");return}
+ if(!key||key!==state.key){showPremiumAlert("Loading your cart","Try again in a moment.");return}
  save(prev=>prev.key===key?{key,items:typeof value==="function"?value(prev.items):value,persist:true}:prev)
  }
  // ADD TO CART - Product ID + Size

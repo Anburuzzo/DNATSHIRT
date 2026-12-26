@@ -65,13 +65,17 @@ export const placeOrderWithStock = async (order: any) => {
     throw new Error("Your order has no products.");
   }
 
-  const { items, shippingAddress, paymentMethod, razorpayOrderId, razorpayPaymentId } = order;
+  const { items, shippingAddress, paymentMethod, razorpayOrderId, razorpayPaymentId, couponCode, expectedAmount } = order;
   const payload = {
     items: items.map(({ id, size, quantity }: OrderItem) => ({ id, size, quantity })),
     shippingAddress,
     paymentMethod,
     razorpayOrderId,
     razorpayPaymentId,
+    // Coupon fields ride inside the save-order `order` object (the shape the
+    // backend expects) for both COD and online orders; omitted when no
+    // coupon was applied so the backend total check stays as before.
+    ...(couponCode ? { couponCode, expectedAmount } : {}),
   };
   const checkoutKey = JSON.stringify([user.uid, payload]);
   const token = await user.getIdToken();

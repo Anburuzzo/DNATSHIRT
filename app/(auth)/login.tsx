@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
 
@@ -24,8 +24,11 @@ import { loginUser } from "../../src/services/authService";
 import { openAdminDashboard } from "../../src/services/adminDashboardService";
 import GradientBackground from "../../src/components/GradientBackground";
 import { showPremiumAlert } from "../../src/components/PremiumDialog";
+import { resolveReturnTo } from "../../src/services/storefrontHelpers";
 
 export default function Login() {
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
+  const destination = resolveReturnTo(returnTo);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -49,7 +52,10 @@ export default function Login() {
   }, []);
 
   async function finishLogin(user: User) {
-      router.replace("/home");
+      router.replace(destination as any);
+      // A checkout/cart/orders return destination wins over the admin
+      // dashboard shortcut; plain sign-in still opens it for admins.
+      if (destination !== "/home") return;
       try {
         const token = await user.getIdTokenResult();
         if (token.claims.admin === true) await openAdminDashboard(user);
@@ -211,7 +217,7 @@ export default function Login() {
               accessibilityRole="button"
               accessibilityLabel="Create account"
               style={styles.footerButton}
-              onPress={() => router.push("/(auth)/signup")}
+              onPress={() => router.push((destination !== "/home" ? `/(auth)/signup?returnTo=${destination}` : "/(auth)/signup") as any)}
             >
               <Text style={styles.footerLink}>Create account</Text>
             </TouchableOpacity>
