@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
 import { useVideoPlayer, VideoView } from "expo-video";
 import GradientBackground from "../src/components/GradientBackground";
@@ -29,6 +30,19 @@ export default function Index() {
   const [videoDone, setVideoDone] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const startedAt = useRef(Date.now()).current;
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  // The video is 9:16 (720x1280) and the dress sleeves reach ~9% from
+  // each side, so "cover" on taller phones crops the sleeves. Keep the
+  // full dress with an explicit 9:16 rect (contain inside it), then
+  // fade all four video edges into the matching gradient behind it so
+  // no rectangular box edge is visible.
+  const videoWidth = Math.min(screenWidth, (screenHeight * 9) / 16);
+  const videoHeight = (videoWidth * 16) / 9;
+  const videoLeft = (screenWidth - videoWidth) / 2;
+  const videoTop = (screenHeight - videoHeight) / 2;
+  const fade = Math.round(videoWidth * 0.22);
+  // Side fades stay narrow so the sleeve tips (~9% in) are not washed out.
+  const fadeX = Math.round(videoWidth * 0.1);
   const navigated = useRef(false);
 
   const player = useVideoPlayer(SPLASH_VIDEO, (videoPlayer) => {
@@ -116,16 +130,45 @@ export default function Index() {
           </Animated.View>
         </Animated.View>
         {!videoFailed ? (
-          <VideoView
-            player={player}
-            style={[StyleSheet.absoluteFill, styles.video]}
-            // contain, not cover: the 9:16 video on taller phones was
-            // cropped left/right, cutting the dress sleeves. The matching
-            // peach-pink-purple GradientBackground behind blends with the
-            // video's own gradient, so the full dress stays visible.
-            contentFit="contain"
-            nativeControls={false}
-          />
+          <>
+            <VideoView
+              player={player}
+              style={[
+                styles.video,
+                { left: videoLeft, top: videoTop, width: videoWidth, height: videoHeight },
+              ]}
+              contentFit="contain"
+              nativeControls={false}
+            />
+            {/* Edge fades: video gradient stops do not line up with the
+                screen gradient, which showed a box. Fading each edge
+                from the background colour to transparent hides the
+                seam; the dress in the centre is untouched. */}
+            <LinearGradient
+              pointerEvents="none"
+              colors={["rgba(255,232,214,1)", "rgba(255,232,214,0)"]}
+              style={[styles.fade, { left: videoLeft, top: videoTop, width: videoWidth, height: fade }]}
+            />
+            <LinearGradient
+              pointerEvents="none"
+              colors={["rgba(227,215,255,0)", "rgba(227,215,255,1)"]}
+              style={[styles.fade, { left: videoLeft, top: videoTop + videoHeight - fade, width: videoWidth, height: fade }]}
+            />
+            <LinearGradient
+              pointerEvents="none"
+              colors={["rgba(255,214,232,1)", "rgba(255,214,232,0)"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={[styles.fade, { left: videoLeft, top: videoTop, width: fadeX, height: videoHeight }]}
+            />
+            <LinearGradient
+              pointerEvents="none"
+              colors={["rgba(255,214,232,0)", "rgba(255,214,232,1)"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={[styles.fade, { left: videoLeft + videoWidth - fadeX, top: videoTop, width: fadeX, height: videoHeight }]}
+            />
+          </>
         ) : null}
       </Pressable>
       </Animated.View>
@@ -138,5 +181,6 @@ const styles = StyleSheet.create({
   brand: { alignItems: "center", justifyContent: "center" },
   nameWrap: { alignItems: "center", marginTop: 10 },
   name: { color: "#0B1226", fontSize: 20, fontWeight: "800", letterSpacing: 4 },
-  video: { backgroundColor: "transparent" },
+  video: { position: "absolute", backgroundColor: "transparent" },
+  fade: { position: "absolute" },
 });
