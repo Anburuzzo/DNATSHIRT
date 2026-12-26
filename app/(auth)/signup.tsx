@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
 
@@ -22,8 +22,12 @@ import { logoutUser } from "../../src/services/authService";
 import { AccountType } from "../../src/config/accountRoles";
 import GradientBackground from "../../src/components/GradientBackground";
 import { showPremiumAlert } from "../../src/components/PremiumDialog";
+import { resolveReturnTo } from "../../src/services/storefrontHelpers";
 
 export default function Signup() {
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
+  const destination = resolveReturnTo(returnTo);
+  const loginHref = (destination !== "/home" ? `/login?returnTo=${destination}` : "/login") as any;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -64,13 +68,13 @@ export default function Signup() {
               : request.verificationEmailNeeded
                 ? "Your request is saved. Open Profile to resend the verification email."
                 : "Sign in and open Profile → Request admin access to upload your documents.";
-        showPremiumAlert("Account created", message, [{ text: "OK", onPress: () => router.replace("/login") }]);
+        showPremiumAlert("Account created", message, [{ text: "OK", onPress: () => router.replace(loginHref) }]);
         return;
       }
-      router.replace("/home");
+      router.replace(destination as any);
     } catch (error: any) {
       if (error?.code === "auth/email-already-in-use") {
-        showPremiumAlert("Account already exists", "Sign in with this email, then request admin access from Profile.", [{ text: "Sign in", onPress: () => router.replace("/login") }]);
+        showPremiumAlert("Account already exists", "Sign in with this email, then request admin access from Profile.", [{ text: "Sign in", onPress: () => router.replace(loginHref) }]);
       } else {
         showPremiumAlert("Could not create account", error?.message || "Please try again.");
       }
@@ -193,7 +197,7 @@ export default function Signup() {
             accessibilityRole="button"
             accessibilityLabel="Already a member? Sign in"
             style={styles.footerButton}
-            onPress={() => router.replace("/login")}
+            onPress={() => router.replace(loginHref)}
           >
             <Text style={styles.footerText}>Already a member? <Text style={styles.footerLink}>Sign in</Text></Text>
           </TouchableOpacity>

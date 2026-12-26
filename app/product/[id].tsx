@@ -23,7 +23,6 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 
-import { auth } from "../../src/config/firebase";
 import { router, useLocalSearchParams } from "expo-router";
 
 import BottomNavigation from "../../src/components/BottomNavigation";
@@ -182,13 +181,8 @@ export default function ProductDetails() {
   };
 
   const handleAddToCart = () => {
-    if (!auth.currentUser) {
-      showPremiumAlert("Sign in to add to cart", "Sign in to save items to your account.", [
-        { text: "Keep browsing", style: "cancel" },
-        { text: "Sign in", onPress: () => router.push("/login") },
-      ]);
-      return;
-    }
+    // Guests can add to cart too; sign-in is only needed at checkout, and
+    // the guest cart merges into the account cart on sign-in.
     if (!selectedSize) {
       showPremiumAlert("Select Size", "Please select your size first");
       return;

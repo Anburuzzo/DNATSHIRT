@@ -29,6 +29,7 @@ import {
   StorefrontSettings,
 } from "../../src/services/delivery";
 import { auth } from "../../src/config/firebase";
+import { normalizeCouponCode } from "../../src/services/storefrontHelpers";
 import { logger } from "../../src/utils/logger";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
@@ -97,7 +98,133 @@ export default function Checkout() {
   const deliveryCharge = storeSettings
     ? calculateDeliveryCharge(itemsSubtotal, storeSettings)
     : null;
-  const totalAmount = itemsSubtotal + (deliveryCharge ?? 0);
+
+  // Coupon: quoted by the payment backend (paise), never computed locally.
+  // The quote is tied to the exact cart it was quoted for; a cart change
+  // re-quotes it (or clears it with the backend's message if it no longer
+  // applies), so the total below can never carry a stale discount.
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discountPaise: number;
+    subtotalPaise: number;
+    deliveryPaise: number;
+    amountPaise: number;
+    cartKey: string;
+  } | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState("");
+  const couponRequest = useRef(0);
+  const cartKey = JSON.stringify(
+    cartItems.map((item: any) => [item.id, item.size, item.quantity]),
+  );
+  const couponStale = !!appliedCoupon && appliedCoupon.cartKey !== cartKey;
+  const discountAmount = appliedCoupon && !couponStale
+    ? appliedCoupon.discountPaise / 100
+    : 0;
+  const displaySubtotal = appliedCoupon && !couponStale
+    ? appliedCoupon.subtotalPaise / 100
+    : itemsSubtotal;
+  const displayDelivery = appliedCoupon && !couponStale
+    ? appliedCoupon.deliveryPaise / 100
+    : deliveryCharge;
+  // With a coupon the backend-quoted amount is the total (subtotal -
+  // discount + delivery, in paise); without one, the existing local total.
+  const totalAmount = appliedCoupon && !couponStale
+    ? appliedCoupon.amountPaise / 100
+    : itemsSubtotal + (deliveryCharge ?? 0);
+
+  const quoteCoupon = async (rawCode: string, forCartKey: string) => {
+    const code = normalizeCouponCode(rawCode);
+    const request = ++couponRequest.current;
+    setCouponLoading(true);
+    setCouponError("");
+    try {
+      const currentUser = auth.currentUser;
+      if (!currentUser) throw new Error("Please sign in to use a coupon.");
+      const firebaseToken = await currentUser.getIdToken();
+      const response = await fetch(
+        "https://dnatshirt-payment-backend.vercel.app/api/create-order",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${firebaseToken}`,
+          },
+          body: JSON.stringify({
+            action: "quote-coupon",
+            couponCode: code,
+            items: cartItems.map((item: any) => ({
+              id: item.id,
+              size: item.size,
+              quantity: item.quantity,
+            })),
+          }),
+        },
+      );
+      const data = await response.json().catch(() => null);
+      if (request !== couponRequest.current) return;
+      const quote = data?.quote || data;
+      if (!response.ok || !quote?.coupon) {
+        throw new Error(data?.message || "This coupon could not be applied.");
+      }
+      const applied = {
+        code: normalizeCouponCode(quote.coupon.code || code),
+        discountPaise: Number(quote.coupon.discountPaise),
+        subtotalPaise: Number(quote.subtotal),
+        deliveryPaise: Number(quote.deliveryPaise),
+        amountPaise: Number(quote.amount),
+        cartKey: forCartKey,
+      };
+      if (
+        ![applied.discountPaise, applied.subtotalPaise, applied.deliveryPaise, applied.amountPaise]
+          .every((value) => Number.isFinite(value) && value >= 0)
+      ) {
+        throw new Error("This coupon could not be applied.");
+      }
+      setAppliedCoupon(applied);
+      setCouponInput(applied.code);
+    } catch (error: any) {
+      if (request !== couponRequest.current) return;
+      setAppliedCoupon(null);
+      setCouponError(error?.message || "This coupon could not be applied.");
+    } finally {
+      if (request === couponRequest.current) setCouponLoading(false);
+    }
+  };
+
+  const applyCoupon = () => {
+    if (couponLoading) return;
+    if (!normalizeCouponCode(couponInput)) {
+      setCouponError("Enter a coupon code.");
+      return;
+    }
+    if (!cartItems.length) {
+      setCouponError("Add an item before applying a coupon.");
+      return;
+    }
+    quoteCoupon(couponInput, cartKey);
+  };
+
+  const removeCoupon = () => {
+    couponRequest.current += 1;
+    setAppliedCoupon(null);
+    setCouponInput("");
+    setCouponError("");
+    setCouponLoading(false);
+  };
+
+  // Cart changed under an applied coupon: re-quote for the new cart.
+  useEffect(() => {
+    if (!appliedCoupon || appliedCoupon.cartKey === cartKey) return;
+    if (!cartItems.length) {
+      removeCoupon();
+      return;
+    }
+    quoteCoupon(appliedCoupon.code, cartKey);
+    // quoteCoupon reads the current cartItems, which cartKey identifies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartKey]);
   const totalQuantity = cartItems.reduce(
     (total: number, item: any) => total + Number(item.quantity || 0),
     0,
@@ -134,8 +261,15 @@ export default function Checkout() {
       size: item.size,
     })),
     shippingAddress: selectedAddress,
-    subtotal: itemsSubtotal,
-    deliveryCharge: deliveryCharge ?? 0,
+    subtotal: displaySubtotal,
+    deliveryCharge: displayDelivery ?? 0,
+    ...(appliedCoupon && !couponStale
+      ? {
+          couponCode: appliedCoupon.code,
+          couponDiscount: discountAmount,
+          expectedAmount: appliedCoupon.amountPaise,
+        }
+      : {}),
     total: totalAmount,
     status: "Placed",
     paymentMethod: method,
@@ -160,6 +294,17 @@ export default function Checkout() {
     }
     if (!availability.anyEnabled) {
       showPremiumAlert("No payment method available", "Payments are turned off right now. Please contact the store.");
+      return false;
+    }
+    if (couponLoading || couponStale) {
+      showPremiumAlert("One moment", "Your coupon is being checked for this cart. Try again in a second.");
+      return false;
+    }
+    if (
+      normalizeCouponCode(couponInput) &&
+      normalizeCouponCode(couponInput) !== appliedCoupon?.code
+    ) {
+      showPremiumAlert("Coupon not applied", "Tap Apply to use this coupon, or clear the code to continue without it.");
       return false;
     }
     return true;
@@ -212,6 +357,12 @@ export default function Checkout() {
             Authorization: `Bearer ${firebaseToken}`,
           },
           body: JSON.stringify({
+            ...(appliedCoupon && !couponStale
+              ? {
+                  couponCode: appliedCoupon.code,
+                  expectedAmount: appliedCoupon.amountPaise,
+                }
+              : {}),
             shippingAddress: selectedAddress,
             items: cartItems.map((item: any) => ({
               id: item.id,
@@ -443,20 +594,80 @@ export default function Checkout() {
           ))}
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>ITEMS</Text>
-            <Text style={styles.summaryValue}>₹{itemsSubtotal.toLocaleString("en-IN")}</Text>
+            <Text style={styles.summaryValue}>₹{displaySubtotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</Text>
           </View>
+          {!!appliedCoupon && !couponStale && (
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>COUPON {appliedCoupon.code}</Text>
+              <Text style={[styles.summaryValue, styles.freeValue]}>
+                −₹{discountAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+              </Text>
+            </View>
+          )}
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>DELIVERY</Text>
-            <Text style={[styles.summaryValue, deliveryCharge === 0 && styles.freeValue]}>
-              {deliveryCharge === null ? "…" : deliveryCharge === 0 ? "FREE" : `₹${deliveryCharge.toLocaleString("en-IN")}`}
+            <Text style={[styles.summaryValue, displayDelivery === 0 && styles.freeValue]}>
+              {displayDelivery === null ? "…" : displayDelivery === 0 ? "FREE" : `₹${displayDelivery.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`}
             </Text>
           </View>
           <View style={styles.totalRow}>
             <View>
               <Text style={styles.totalLabel}>TOTAL</Text>
             </View>
-            <Text style={styles.totalAmount}>₹{totalAmount.toLocaleString("en-IN")}</Text>
+            <Text style={styles.totalAmount}>₹{totalAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</Text>
           </View>
+        </View>
+
+        <Text style={styles.sectionTitle}>COUPON</Text>
+        <View style={styles.couponCard}>
+          <View style={styles.couponRow}>
+            <TextInput
+              accessibilityLabel="Coupon code"
+              autoCapitalize="characters"
+              autoCorrect={false}
+              editable={!couponLoading && !appliedCoupon}
+              placeholder="Coupon code"
+              placeholderTextColor="#9AA1B5"
+              returnKeyType="done"
+              onSubmitEditing={applyCoupon}
+              value={couponInput}
+              onChangeText={(value) => { setCouponInput(value); setCouponError(""); }}
+              style={styles.couponInput}
+            />
+            {appliedCoupon ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Remove coupon"
+                style={styles.couponButton}
+                disabled={couponLoading}
+                onPress={removeCoupon}
+              >
+                <Text style={styles.couponButtonText}>REMOVE</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Apply coupon"
+                accessibilityState={{ disabled: couponLoading, busy: couponLoading }}
+                style={[styles.couponButton, couponLoading && styles.buttonDisabled]}
+                disabled={couponLoading}
+                onPress={applyCoupon}
+              >
+                {couponLoading
+                  ? <ActivityIndicator color="#C81E5B" />
+                  : <Text style={styles.couponButtonText}>APPLY</Text>}
+              </TouchableOpacity>
+            )}
+          </View>
+          {!!appliedCoupon && !couponStale && (
+            <Text style={styles.couponApplied}>
+              {appliedCoupon.code} applied — you save ₹{discountAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+            </Text>
+          )}
+          {couponStale && !couponError && (
+            <Text style={styles.mutedText}>Checking your coupon for the updated cart…</Text>
+          )}
+          {!!couponError && <Text style={styles.couponError}>{couponError}</Text>}
         </View>
 
         <Text style={styles.sectionTitle}>PAYMENT</Text>
@@ -728,6 +939,13 @@ const styles = StyleSheet.create({
   totalRow: { minHeight: 68, borderTopWidth: 1, borderTopColor: "#F3E4EC", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   totalLabel: { color: colors.black, fontSize: 12, fontWeight: "900", letterSpacing: 0.8 },
   totalAmount: { color: colors.black, fontSize: 20, fontWeight: "900" },
+  couponCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, padding: 16, marginBottom: 24, gap: 10 },
+  couponRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  couponInput: { flex: 1, minHeight: 50, borderWidth: 1, borderColor: "#E7D9E4", borderRadius: 14, paddingHorizontal: 14, color: colors.black, fontSize: 14, fontWeight: "700", letterSpacing: 0.6, backgroundColor: "#FFF7FA" },
+  couponButton: { minHeight: 50, minWidth: 96, alignItems: "center", justifyContent: "center", borderRadius: 14, paddingHorizontal: 16, backgroundColor: "#FFE3EE" },
+  couponButtonText: { color: "#C81E5B", fontSize: 12, fontWeight: "900", letterSpacing: 0.7 },
+  couponApplied: { color: "#15803D", fontSize: 13, fontWeight: "700" },
+  couponError: { color: "#C81E5B", fontSize: 13, fontWeight: "600" },
   paymentList: { marginTop: 10, marginBottom: 16, gap: 10 },
   paymentOption: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 68, borderWidth: 1.5, borderColor: "#FFFFFF", flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, gap: 12 },
   paymentOptionSelected: { borderColor: "#FF2E7E", backgroundColor: "#FFF7FA" },

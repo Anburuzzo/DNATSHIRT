@@ -41,7 +41,12 @@ const FILTERS = [
   "Shipped",
   "Out For Delivery",
   "Delivered",
+  "Cancelled",
 ];
+
+// Statuses an admin can set from an order card. Cancelled is filter-only
+// here, so adding it above does not add a cancel action.
+const STATUS_ACTIONS = FILTERS.slice(1, -1);
 
 const getOrderDate = (value: any): Date | null => {
   if (value === null || value === undefined || value === "") return null;
@@ -362,7 +367,7 @@ export default function OrdersScreen() {
 
       <View style={styles.statusRow}>
 
-  {FILTERS.slice(1).map((status) => (
+  {STATUS_ACTIONS.map((status) => (
 
     <TouchableOpacity
       key={status}

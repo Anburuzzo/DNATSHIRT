@@ -26,6 +26,7 @@ import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
 import { PRODUCT_CATEGORIES } from "../../src/constants/productCategories";
 import { mergeCategories } from "../../src/utils/categories";
+import { matchesSearch } from "../../src/services/storefrontHelpers";
 import { ALL_PRODUCT_SIZES, type Product, type ProductSize } from "../../src/types/Product";
 type PriceRange = "any" | "under500" | "500to999" | "1000plus";
 const PRICE_RANGES: { label: string; value: PriceRange }[] = [
@@ -90,7 +91,7 @@ export default function Home() {
       const category = item.category?.toLowerCase() ?? name;
       const price = Number(item.price || 0);
       const originalPrice = Number(item.originalPrice ?? item.price ?? 0);
-      const matchSearch = searchTerm.length === 0 || name.includes(searchTerm);
+      const matchSearch = matchesSearch(name, category, searchTerm);
       const matchCategory = selectedCategory === "All" || category.includes(selectedCategory.toLowerCase());
       const matchSize = selectedSize === null || Number(item.stockBySize?.[selectedSize] ?? 0) > 0;
       const matchPrice = priceRange === "any"
@@ -168,7 +169,7 @@ export default function Home() {
       </View>
 
       {suggest && !!search.trim() && <ScrollView horizontal keyboardShouldPersistTaps="handled" style={{flexGrow:0}} contentContainerStyle={{gap:8,paddingHorizontal:18}}>
-        {Array.from(new Set(filteredProducts.map(p=>p.name))).slice(0,5).map(name=>
+        {Array.from(new Set([...filteredProducts.map(p=>p.name),...categories.filter(c=>c!=="All"&&matchesSearch("",c,search))])).slice(0,6).map(name=>
           <Pressable key={name} accessibilityRole="button" onPress={()=>{setSearch(name);showSuggestions(false);Keyboard.dismiss()}} style={{minHeight:44,justifyContent:"center",paddingHorizontal:16,borderRadius:999,backgroundColor:"#FFFFFF",elevation:1,shadowColor:"#0B1226",shadowOffset:{width:0,height:3},shadowOpacity:0.06,shadowRadius:8}}><Text style={{color:"#0B1226",fontWeight:"700",fontSize:13}}>{name}</Text></Pressable>)}
       </ScrollView>}
       <BannerSlider

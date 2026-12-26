@@ -3,7 +3,7 @@ import {market} from "../../src/services/market";
 import {receipt} from "../../src/services/receipt";
 import {download} from "../../src/services/reports";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useContext, useMemo, useRef, useState } from "react";
 
 import {
   View,
@@ -19,7 +19,8 @@ import { StatusBar } from "expo-status-bar";
 import { getOrdersForUser } from "../../src/services/orderService";
 import { orderStatusColors } from "../../src/utils/orderStatusColors";
 import { auth } from "../../src/config/firebase";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
+import { AuthContext } from "../../src/context/AuthContext";
 import { logger } from "../../src/utils/logger";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
@@ -73,17 +74,18 @@ const isSameDate = (date1: Date, date2: Date) =>
 export default function Orders() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [orders, setOrders] = useState<any[]>([]);
-  const [selectedStartDate, setSelectedStartDate] = useState<Date | null>(() => {
-    const today = new Date();
-    return new Date(today.getFullYear(), today.getMonth(), 1);
-  });
-  const [selectedEndDate, setSelectedEndDate] = useState<Date | null>(() => new Date());
+  // Default to all dates so older orders are never hidden on open.
+  const [selectedStartDate, setSelectedStartDate] = useState<Date | null>(null);
+  const [selectedEndDate, setSelectedEndDate] = useState<Date | null>(null);
   const [draftStartDate, setDraftStartDate] = useState<Date | null>(null);
   const [draftEndDate, setDraftEndDate] = useState<Date | null>(null);
   const [activeDateField, setActiveDateField] = useState<"start" | "end">("start");
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [showCalendar, setShowCalendar] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const { user, loading: authLoading } = useContext(AuthContext);
+  const loadRequest = useRef(0);
   const lastThreeMonthsStart = getLastThreeMonthsStart();
   const isLastThreeMonthsSelected = selectedStartDate
     ? isSameDate(selectedStartDate, lastThreeMonthsStart)
@@ -97,22 +99,23 @@ export default function Orders() {
     return Number.isNaN(date.getTime()) ? null : date;
   };
 
-  useEffect(() => {
-    loadOrders();
-  }, []);
-
-  // Load orders - Newest first
-  const loadOrders = async () => {
+  // Load orders - Newest first. Refreshes on focus and when the signed-in
+  // user changes, so a just-placed order (or a different account) shows up.
+  const loadOrders = useCallback(async () => {
+    const request = ++loadRequest.current;
+    if (authLoading) return;
     try {
       setLoading(true);
+      setLoadError("");
 
-      const user = auth.currentUser;
-      if (!user) {
+      const currentUser = auth.currentUser;
+      if (!currentUser) {
         setOrders([]);
         return;
       }
 
-      const data = await getOrdersForUser(user.uid);
+      const data = await getOrdersForUser(currentUser.uid);
+      if (request !== loadRequest.current) return;
 
       const sortedOrders = [...data].sort((a, b) => {
         const dateA = orderDate(a.createdAt)?.getTime() ?? 0;
@@ -123,10 +126,19 @@ export default function Orders() {
       setOrders(sortedOrders);
     } catch (error) {
       logger.error("Load Orders Error:", error);
+      if (request === loadRequest.current) {
+        setLoadError("Could not load your orders. Check your connection and try again.");
+      }
     } finally {
-      setLoading(false);
+      if (request === loadRequest.current) setLoading(false);
     }
-  };
+  }, [authLoading, user?.uid]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadOrders();
+    }, [loadOrders]),
+  );
 
   // Format date and time
   const formatDateTime = (dateValue: any) => {
@@ -354,6 +366,15 @@ export default function Orders() {
           ? `${filteredOrders.length} orders · ${selectedStartDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} to ${(selectedEndDate || new Date()).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`
           : `${orders.length} total orders`}
       </Text>
+
+      {!!loadError && !loading && (
+        <View style={{ backgroundColor: "#FFF7E8", borderRadius: 16, padding: 16, marginBottom: 12 }}>
+          <Text style={{ color: "#9A4A00", fontWeight: "700", marginBottom: 10 }}>{loadError}</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Retry loading orders" onPress={loadOrders}>
+            <Text style={{ color: "#C81E5B", fontWeight: "900" }}>RETRY</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* ORDERS LIST */}
       {loading ? (
