@@ -60,6 +60,7 @@ export default function Checkout() {
   const [selectedAddressId, setSelectedAddressId] = useState("");
   const [addressModalVisible, setAddressModalVisible] = useState(false);
   const [addressDraft, setAddressDraft] = useState<AddressDraft>(EMPTY_ADDRESS);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const key="payment-check:"+auth.currentUser?.uid
  const [pending,remember]=useState("")
  const [paymentReady,setPaymentReady]=useState(false)
@@ -460,7 +461,7 @@ export default function Checkout() {
     setSavingAddress(true);
     const address: Address = {
       ...addressDraft,
-      id: `address_${Date.now()}`,
+      id: editingAddressId ?? `address_${Date.now()}`,
       name: addressDraft.name.trim(),
       phone: normalizePhone(addressDraft.phone),
       addressLine1: addressDraft.addressLine1.trim(),
@@ -468,13 +469,14 @@ export default function Checkout() {
       city: addressDraft.city.trim(),
       emirate: addressDraft.emirate.trim(),
       postalCode: addressDraft.postalCode?.trim(),
-      isDefault: addresses.length === 0,
+      isDefault: editingAddressId ? !!addressDraft.isDefault : addresses.length === 0,
     };
 
     try {
       await saveAddress(address);
-      setAddresses((current) => [address, ...current]);
+      setAddresses((current) => editingAddressId ? current.map((item) => item.id === address.id ? address : item) : [address, ...current]);
       setSelectedAddressId(address.id);
+      setEditingAddressId(null);
       setAddressDraft(EMPTY_ADDRESS);
       setAddressModalVisible(false);
     } catch (error: any) {
@@ -485,7 +487,15 @@ export default function Checkout() {
   };
 
   const openAddressForm = () => {
+    setEditingAddressId(null);
     setAddressDraft(EMPTY_ADDRESS);
+    setAddressModalVisible(true);
+  };
+
+  const openEditAddressForm = (address: Address) => {
+    const { id, ...draft } = address;
+    setEditingAddressId(id);
+    setAddressDraft({ ...EMPTY_ADDRESS, ...draft });
     setAddressModalVisible(true);
   };
 
@@ -554,7 +564,13 @@ export default function Checkout() {
                     <Text style={styles.addressLine}>{address.city}, {address.emirate}{address.postalCode ? ` ${address.postalCode}` : ""}</Text>
                     <Text style={styles.addressPhone}>{address.phone}</Text>
                   </View>
-                  {selected && <Ionicons name="checkmark-circle" size={22} color="#FF2E7E" />}
+                  <View style={styles.addressCardActions}>
+                    {selected && <Ionicons name="checkmark-circle" size={22} color="#FF2E7E" />}
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit ${address.name} address`} style={styles.editAddressButton} onPress={() => openEditAddressForm(address)} disabled={loading}>
+                      <Ionicons name="pencil-outline" size={14} color="#C81E5B" />
+                      <Text style={styles.editAddressText}>EDIT</Text>
+                    </TouchableOpacity>
+                  </View>
                 </TouchableOpacity>
               );
             })}
@@ -761,9 +777,9 @@ export default function Checkout() {
             <View style={styles.modalHeader}>
               <View>
                 <Text style={styles.eyebrow}>DELIVERY DETAILS</Text>
-                <Text style={styles.modalTitle}>ADD ADDRESS</Text>
+                <Text style={styles.modalTitle}>{editingAddressId ? "EDIT ADDRESS" : "ADD ADDRESS"}</Text>
               </View>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close add address" style={styles.closeButton} onPress={() => setAddressModalVisible(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={editingAddressId ? "Close edit address" : "Close add address"} style={styles.closeButton} onPress={() => setAddressModalVisible(false)}>
                 <Ionicons name="close" size={21} color={colors.black} />
               </TouchableOpacity>
             </View>
@@ -799,14 +815,14 @@ export default function Checkout() {
             </ScrollView>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityLabel="Save and use this address"
+              accessibilityLabel={editingAddressId ? "Save edited address" : "Save and use this address"}
               accessibilityState={{ disabled: savingAddress, busy: savingAddress }}
               style={[styles.saveAddressButton, savingAddress && styles.buttonDisabled]}
               onPress={handleSaveAddress}
               disabled={savingAddress}
             >
               <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveAddressInner}>
-                {savingAddress ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveAddressText}>SAVE AND USE THIS ADDRESS</Text>}
+                {savingAddress ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveAddressText}>{editingAddressId ? "SAVE ADDRESS" : "SAVE AND USE THIS ADDRESS"}</Text>}
               </LinearGradient>
             </TouchableOpacity>
           </View>
@@ -923,6 +939,9 @@ const styles = StyleSheet.create({
   addressType: { color: "#9A4A00", fontSize: 9, fontWeight: "800", letterSpacing: 0.5 },
   addressLine: { color: "#3D465E", fontSize: 13, lineHeight: 19 },
   addressPhone: { color: colors.black, fontSize: 13, fontWeight: "600", marginTop: 5 },
+  addressCardActions: { alignItems: "flex-end", gap: 8, marginLeft: 8 },
+  editAddressButton: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: "#FFE3EE" },
+  editAddressText: { color: "#C81E5B", fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
   noAddressCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 92, padding: 16, flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 24 },
   noAddressIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center" },
   noAddressCopy: { flex: 1 },
