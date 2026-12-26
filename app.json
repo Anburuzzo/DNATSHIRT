@@ -32,12 +32,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/g-boss-adaptive.png",
+          "image": "./assets/images/launch-clear.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#FBD3AC",
+          "backgroundColor": "#FFDECF",
           "dark": {
-            "backgroundColor": "#FBD3AC"
+            "backgroundColor": "#FFDECF"
           }
         }
       ],
