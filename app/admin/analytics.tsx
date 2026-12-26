@@ -23,6 +23,7 @@ import {
 import {
   getOrders,
 } from "../../src/services/orderService";
+import { revenueOrders, revenueTotal } from "../../src/services/orderScope";
 
 import { Dimensions } from "react-native";
 import { BarChart } from "react-native-chart-kit";
@@ -79,8 +80,9 @@ const loadAnalytics = async () => {
 
 
 const salesMap: Record<string, any> = {};
+const revenueData = revenueOrders(orderData);
 
-orderData.forEach((order: any) => {
+revenueData.forEach((order: any) => {
   (order.items || []).forEach((item: any) => {
 
     if (!salesMap[item.id]) {
@@ -122,7 +124,7 @@ setTopProducts(topSelling);
 
     const weeklyRevenue = [0, 0, 0, 0];
     const now = new Date();
-    orderData.forEach((order: any) => {
+    revenueData.forEach((order: any) => {
       if (!order.createdAt) return;
       const date = order.createdAt.toDate ? order.createdAt.toDate() : new Date(order.createdAt);
       const daysAgo = Math.floor((now.getTime() - date.getTime()) / 86400000);
@@ -131,13 +133,7 @@ setTopProducts(topSelling);
     });
     setChartData({ labels: ["3w ago", "2w ago", "Last wk", "This wk"], datasets: [{ data: weeklyRevenue }] });
 
-    let revenue = 0;
-
-    orderData.forEach((order: any) => {
-
-      revenue += order.total || 0;
-
-    });
+    const revenue = revenueTotal(orderData);
 
     setTotalRevenue(revenue);
 
@@ -157,7 +153,7 @@ setTopProducts(topSelling);
 let todayRevenue = 0;
 let monthRevenue = 0;
 
-orderData.forEach((order: any) => {
+revenueData.forEach((order: any) => {
   const amount = Number(order.total || 0);
 
   if (!order.createdAt) return;
@@ -187,8 +183,8 @@ setTodaySales(todayRevenue);
 setMonthlySales(monthRevenue);
 
 setAverageOrder(
-  orderData.length
-    ? revenue / orderData.length
+  revenueData.length
+    ? revenue / revenueData.length
     : 0
 );
 
