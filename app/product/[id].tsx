@@ -922,7 +922,7 @@ const styles = StyleSheet.create({
 
   stickyBar: {
   position: "absolute",
-  bottom: 82,
+  bottom: 96,
   left: 15,
   right: 15,
   backgroundColor: "#FFFFFF",
