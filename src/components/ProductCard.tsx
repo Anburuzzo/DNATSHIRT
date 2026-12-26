@@ -46,7 +46,9 @@ const loadDeliverySettings = () => {
   return settingsPromise;
 };
 
-export default function ProductCard({ item }: any) {
+// photoFirst (home grid): no size chips / star rating, taller photo,
+// smaller heart + arrow visuals so the product photo stays clear.
+export default function ProductCard({ item, photoFirst = false }: any) {
   const { wishlistItems, toggleWishlist } =
     useContext(WishlistContext);
 
@@ -179,13 +181,13 @@ export default function ProductCard({ item }: any) {
       {/* WISHLIST HEART */}
       <TouchableOpacity
         activeOpacity={1}
-        style={styles.heart}
+        style={[styles.heart, photoFirst && styles.heartPhotoFirst]}
         accessibilityRole="button"
         accessibilityLabel={isFavorite ? "Remove from wishlist" : "Add to wishlist"}
         accessibilityState={{ selected: isFavorite }}
         onPress={handleWishlist}
       >
-        <View style={styles.heartAnimationContainer}>
+        <View style={[styles.heartAnimationContainer, photoFirst && styles.heartCircleSmall]}>
           {/* BURST PARTICLES */}
           <Animated.View
             style={[styles.burst, burstTopStyle]}
@@ -215,7 +217,7 @@ export default function ProductCard({ item }: any) {
           <Animated.View style={heartAnimatedStyle}>
             <Ionicons
               name={isFavorite ? "heart" : "heart-outline"}
-              size={21}
+              size={photoFirst ? 17 : 21}
               color={isFavorite ? "#FF2E7E" : "#0B1226"}
             />
           </Animated.View>
@@ -233,7 +235,7 @@ export default function ProductCard({ item }: any) {
         source={{
           uri: item.image,
         }}
-        style={styles.image}
+        style={[styles.image, photoFirst && styles.imagePhotoFirst]}
         resizeMode="cover"
       />
 
@@ -247,7 +249,10 @@ export default function ProductCard({ item }: any) {
           <Text numberOfLines={1} style={styles.category}>
             {item.category || "Streetwear"}
           </Text>
-          {rating > 0 && (
+          {photoFirst && Number(item.stock) <= 0 && (
+            <Text style={styles.outOfStock}>Out of stock</Text>
+          )}
+          {!photoFirst && rating > 0 && (
             <View style={styles.ratingRow}>
               <Ionicons name="star" size={11} color="#FF8A00" />
               <Text style={styles.ratingText}>
@@ -257,7 +262,7 @@ export default function ProductCard({ item }: any) {
           )}
         </View>
 
-        {shownSizes.length > 0 ? (
+        {!photoFirst && (shownSizes.length > 0 ? (
           <View style={styles.sizeRow}>
             {shownSizes.map((size) => (
               <View key={size} style={styles.sizeChip}>
@@ -276,7 +281,7 @@ export default function ProductCard({ item }: any) {
               <Text style={styles.outOfStock}>Out of stock</Text>
             )}
           </View>
-        )}
+        ))}
 
         <View style={styles.bottomRow}>
           <View style={styles.priceGroup}>
@@ -299,9 +304,9 @@ export default function ProductCard({ item }: any) {
             colors={["#FF8A00", "#FF2E7E"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={styles.arrowButton}
+            style={[styles.arrowButton, photoFirst && styles.arrowButtonSmall]}
           >
-            <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+            <Ionicons name="arrow-forward" size={photoFirst ? 14 : 17} color="#FFFFFF" />
           </LinearGradient>
         </View>
 
@@ -357,6 +362,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+
+  // Home photoFirst: 44pt touch target stays, white circle shrinks to 32.
+  heartPhotoFirst: {
+    backgroundColor: "transparent",
+    elevation: 0,
+    shadowOpacity: 0,
+  },
+  heartCircleSmall: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#FFFFFF",
+    elevation: 2,
+    shadowColor: "#0B1226",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+  },
+  imagePhotoFirst: { aspectRatio: 1.2 },
+  arrowButtonSmall: { width: 26, height: 26, borderRadius: 13 },
 
   burst: {
     position: "absolute",
