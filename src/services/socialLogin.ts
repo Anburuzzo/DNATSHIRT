@@ -1,7 +1,6 @@
 import { Platform } from "react-native";
 import { GoogleAuthProvider, OAuthProvider, signInWithCredential } from "firebase/auth";
 import * as Apple from "expo-apple-authentication";
-import * as Crypto from "expo-crypto";
 import { auth } from "../config/firebase";
 
 const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || "1054986002200-uervomigu17o12av5l6nkhd3jodjncbm.apps.googleusercontent.com";
@@ -21,6 +20,8 @@ export async function googleLogin() {
 }
 
 export async function appleLogin() {
+  if (Platform.OS !== "ios") throw new Error("Apple sign-in requires iOS");
+  const Crypto = await import("expo-crypto");
   const bytes = await Crypto.getRandomBytesAsync(32);
   const rawNonce = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
   const nonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
