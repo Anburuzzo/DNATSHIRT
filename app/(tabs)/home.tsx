@@ -13,6 +13,8 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useIsFocused } from "@react-navigation/native";
+import { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
@@ -22,7 +24,6 @@ import { AuthContext } from "../../src/context/AuthContext";
 import BannerSlider from "../../src/components/BannerSlider";
 import ProductCard from "../../src/components/ProductCard";
 import { getAvailableProducts, watchAvailableProducts } from "../../src/services/productService";
-import { uploadImage } from "../../src/services/cloudinary";
 import BottomNavigation from "../../src/components/BottomNavigation";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
@@ -43,48 +44,38 @@ const PRICE_RANGES: { label: string; value: PriceRange }[] = [
 const HINT_HEIGHT = 24;
 
 function RollingHint({ hints }: { hints: readonly string[] }) {
-  const [step, setStep] = useState(0);
   const offset = useRef(new Animated.Value(0)).current;
-  // One continuous column (first hint repeated at the end) so the offset
-  // never resets while different text is showing — that reset was the blink.
-  const rows = hints.length > 1 ? [...hints, hints[0]] : hints;
+  const focused = useIsFocused();
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (hints.length < 2) return;
-    let active = true;
-    const slide = Animated.sequence([
-      Animated.delay(1750),
+    offset.setValue(0);
+    if (!focused || hints.length < 2 || reduceMotion) return;
+    // The last panel repeats the first, so the loop resets without a flash.
+    const slide = Animated.loop(Animated.sequence(hints.map((_, index) =>
       Animated.timing(offset, {
-        toValue: -(step + 1) * HINT_HEIGHT,
+        toValue: -(index + 1) * HINT_HEIGHT,
+        delay: 1750,
         duration: 450,
         easing: Easing.inOut(Easing.ease),
         useNativeDriver: true,
       }),
-    ]);
-    slide.start(({ finished }) => {
-      if (!active || !finished) return;
-      if (step + 1 >= hints.length) {
-        // The repeated first hint is showing, so jumping back to the
-        // identical first row is invisible — no flicker.
-        offset.setValue(0);
-        setStep(0);
-      } else {
-        setStep(step + 1);
-      }
-    });
-    return () => {
-      active = false;
-      slide.stop();
-    };
-  }, [step, hints.length, offset]);
+    )));
+    slide.start();
+    return () => slide.stop();
+  }, [focused, hints, offset, reduceMotion]);
 
   return (
-    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{ position: "absolute", left: 10, right: 10, height: HINT_HEIGHT, overflow: "hidden" }}>
-      <Animated.View style={{ height: HINT_HEIGHT * rows.length, transform: [{ translateY: offset }] }}>
-        {rows.map((hint, row) => (
-          <Text key={row} numberOfLines={1} maxFontSizeMultiplier={1.2}
-            style={{ height: HINT_HEIGHT, lineHeight: HINT_HEIGHT, fontSize: 15, color: "#9CA3AF" }}>
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={styles.hintWindow}
+    >
+      <Animated.View style={{ height: (hints.length + 1) * HINT_HEIGHT, transform: [{ translateY: offset }] }}>
+        {[...hints, hints[0]].map((hint, index) => (
+          <Text key={index} numberOfLines={1} maxFontSizeMultiplier={1.2}
+            style={styles.hintText}>
             {hint}...
           </Text>
         ))}
@@ -98,13 +89,15 @@ export default function Home() {
   const ownerId = storefrontSellerId(accountType, user);
   const listRef = useRef<FlatList<Product> | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
-  const categories = ["All", ...mergeCategories(PRODUCT_CATEGORIES, products.map((item) => item.category))];
+  const categories = useMemo(() => [
+    "All", ...mergeCategories(PRODUCT_CATEGORIES, products.map((item) => item.category)),
+  ], [products]);
   const [suggest,showSuggestions]=useState(false);
   const [search, setSearch] = useState("");
   const searchHints = useMemo(() => {
     const hints = categories.filter((c) => c !== "All").map((c) => c.toLowerCase());
     return hints.length ? hints : ["t-shirts", "shoes", "oversized"];
-  }, [categories.join("|")]);
+  }, [categories]);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -441,6 +434,8 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
   },
 
+  hintWindow: { position: "absolute", left: 10, right: 10, height: HINT_HEIGHT, overflow: "hidden" },
+  hintText: { height: HINT_HEIGHT, lineHeight: HINT_HEIGHT, fontSize: 15, color: "#737373", flexShrink: 0 },
   searchInput: {
     color: "#0B1226",
     fontSize: 15,
