@@ -25,6 +25,7 @@ import { AuthContext } from "../../src/context/AuthContext";
 import { openAdminApplication, requestAdminAccess } from "../../src/services/adminAccessService";
 
 import { openAdminDashboard } from "../../src/services/adminDashboardService";
+import { deleteMyAccount } from "../../src/services/accountDeletion";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 import { showPremiumAlert } from "../../src/components/PremiumDialog";
@@ -56,6 +57,23 @@ export default function Profile() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [deleteVisible, setDeleteVisible] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const confirmDeleteAccount = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await deleteMyAccount(deletePassword || undefined);
+      setDeleteVisible(false);
+      showPremiumAlert("Account deleted", "Your account and personal information have been deleted.");
+      router.replace("/login");
+    } catch (error: any) {
+      showPremiumAlert("Could not delete account", error?.message || "Try again or contact store support.");
+    } finally {
+      setDeleting(false);
+    }
+  };
   const displayName = profileName || user?.displayName || user?.email?.split("@")[0] || "there";
 
   useEffect(() => {
@@ -245,14 +263,7 @@ export default function Profile() {
           <SettingsRow icon="shield-checkmark-outline" label="Privacy Policy" onPress={() => router.push("/privacy")} />
           <SettingsRow icon="document-text-outline" label="Terms & Conditions" onPress={() => router.push("/terms")} />
           <SettingsRow icon="resize-outline" label="Size guide" onPress={() => router.push("/size-guide")} />
-          <SettingsRow icon="trash-outline" label="Delete account" last onPress={() => showPremiumAlert(
-            "Delete account?",
-            "Account deletion is handled by store support so your orders and refunds stay safe. Send a message saying \"Delete my account\" and we will confirm and delete your account and personal information. Order records we must keep by law may be retained.",
-            [
-              { text: "Cancel", style: "cancel" },
-              { text: "Contact support", style: "destructive", onPress: () => router.push({ pathname: "/store-tools", params: { mode: "support" } }) },
-            ],
-          )} />
+          <SettingsRow icon="trash-outline" label="Delete account" last onPress={() => setDeleteVisible(true)} />
         </View>
 
         <Text style={[styles.sectionTitle, styles.activityTitle]}>MY ACTIVITY</Text>
@@ -309,6 +320,30 @@ export default function Profile() {
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save profile" accessibilityState={{ disabled: savingProfile, busy: savingProfile }} style={[styles.saveButton, savingProfile && styles.buttonDisabled]} onPress={saveProfile} disabled={savingProfile}>
                 <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveButtonInner}>
                   {savingProfile ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveButtonText}>SAVE</Text>}
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+        <Modal visible={deleteVisible} transparent animationType="slide" onRequestClose={() => setDeleteVisible(false)}>
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalCard}>
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Delete account?</Text>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close delete account" style={styles.closeButton} onPress={() => setDeleteVisible(false)}>
+                  <Ionicons name="close" size={20} color={colors.black} />
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.emailText}>This permanently deletes your account, addresses and personal information. Order records we must keep by law are anonymised. This cannot be undone.</Text>
+              {hasPasswordProvider() ? (
+                <>
+                  <Text style={styles.fieldLabel}>CURRENT PASSWORD</Text>
+                  <TextInput accessibilityLabel="Current password to delete account" style={styles.input} value={deletePassword} onChangeText={setDeletePassword} placeholder="Current password" placeholderTextColor="#9CA3AF" secureTextEntry autoCorrect={false} />
+                </>
+              ) : null}
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Permanently delete my account" accessibilityState={{ disabled: deleting, busy: deleting }} style={[styles.saveButton, deleting && styles.buttonDisabled]} onPress={confirmDeleteAccount} disabled={deleting}>
+                <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveButtonInner}>
+                  {deleting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveButtonText}>DELETE MY ACCOUNT</Text>}
                 </LinearGradient>
               </TouchableOpacity>
             </View>
