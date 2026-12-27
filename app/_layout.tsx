@@ -7,6 +7,7 @@ import OrderUpdatesProvider from "../src/context/OrderUpdatesContext";
 import CartProvider from "../src/context/CartContext";
 import OrderProvider from "../src/context/OrderContext";
 import WishlistProvider from "../src/context/WishlistContext";
+import { PushNotificationHandler } from "../src/components/PushNotificationHandler";
 
 export default function RootLayout() {
   return (
@@ -20,6 +21,7 @@ export default function RootLayout() {
            <WishlistProvider>
 
             <OrderUpdatesProvider>
+            <PushNotificationHandler />
             <Stack
               screenOptions={{
                 headerShown: false,

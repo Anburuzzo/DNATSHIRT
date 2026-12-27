@@ -42,7 +42,14 @@
         }
       ],
       "expo-font",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/g-boss-icon.png",
+          "color": "#FF2E7E",
+          "defaultChannel": "orders"
+        }
+      ],
       "@react-native-community/datetimepicker"
     ],
     "experiments": {

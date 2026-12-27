@@ -14,5 +14,16 @@ module.exports = ({ config }) => {
       usesAppleSignIn: true,
     },
     plugins,
+    extra: {
+      ...config.extra,
+      // Set EXPO_PUBLIC_EAS_PROJECT_ID (from `eas init`) at build time so
+      // push tokens can be issued; see docs/push-and-eas.md.
+      eas: {
+        ...(config.extra?.eas || {}),
+        ...(process.env.EXPO_PUBLIC_EAS_PROJECT_ID
+          ? { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID }
+          : {}),
+      },
+    },
   };
 };

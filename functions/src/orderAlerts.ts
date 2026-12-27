@@ -17,8 +17,9 @@ export const orderAlerts = onDocumentUpdated(
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify(devices.docs.map((device) => ({
-        to: device.get("token"), title: "G Boss",
-        body: "Open the app to see your latest order update.",
+        to: device.get("token"), title: "DNA",
+        body: `Your order is ${String(after.status).toLowerCase()}. Tap to track it.`,
+        data: {type: "order", orderId: event.params.orderId, status: after.status},
         channelId: "orders", sound: "default", ttl: 3600,
       }))),
     });
