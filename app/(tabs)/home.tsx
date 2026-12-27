@@ -2,7 +2,7 @@ import { ProductSkeletons } from "../../src/components/StoreSkeleton";
 import { storefrontSellerId } from "../../src/services/productScope";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Keyboard, Animated,
+  Keyboard, Animated, Easing,
   FlatList,
   Modal,
   Pressable,
@@ -43,40 +43,49 @@ const PRICE_RANGES: { label: string; value: PriceRange }[] = [
 const HINT_HEIGHT = 24;
 
 function RollingHint({ hints }: { hints: readonly string[] }) {
-  const [index, setIndex] = useState(0);
+  const [step, setStep] = useState(0);
   const offset = useRef(new Animated.Value(0)).current;
+  // One continuous column (first hint repeated at the end) so the offset
+  // never resets while different text is showing — that reset was the blink.
+  const rows = hints.length > 1 ? [...hints, hints[0]] : hints;
 
   useEffect(() => {
     if (hints.length < 2) return;
     let active = true;
     const slide = Animated.sequence([
-      Animated.delay(1680),
+      Animated.delay(1750),
       Animated.timing(offset, {
-        toValue: -HINT_HEIGHT,
-        duration: 320,
+        toValue: -(step + 1) * HINT_HEIGHT,
+        duration: 450,
+        easing: Easing.inOut(Easing.ease),
         useNativeDriver: true,
       }),
     ]);
     slide.start(({ finished }) => {
-      if (active && finished) {
+      if (!active || !finished) return;
+      if (step + 1 >= hints.length) {
+        // The repeated first hint is showing, so jumping back to the
+        // identical first row is invisible — no flicker.
         offset.setValue(0);
-        setIndex(i => (i + 1) % hints.length);
+        setStep(0);
+      } else {
+        setStep(step + 1);
       }
     });
     return () => {
       active = false;
       slide.stop();
     };
-  }, [index, hints.length, offset]);
+  }, [step, hints.length, offset]);
 
   return (
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={{ position: "absolute", left: 10, right: 10, height: HINT_HEIGHT, overflow: "hidden" }}>
-      <Animated.View style={{ height: HINT_HEIGHT * 2, transform: [{ translateY: offset }] }}>
-        {[index, index + 1].map((i, row) => (
+      <Animated.View style={{ height: HINT_HEIGHT * rows.length, transform: [{ translateY: offset }] }}>
+        {rows.map((hint, row) => (
           <Text key={row} numberOfLines={1} maxFontSizeMultiplier={1.2}
             style={{ height: HINT_HEIGHT, lineHeight: HINT_HEIGHT, fontSize: 15, color: "#9CA3AF" }}>
-            {hints[i % hints.length]}...
+            {hint}...
           </Text>
         ))}
       </Animated.View>
