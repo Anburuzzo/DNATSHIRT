@@ -18,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 
 import { getOrdersForUser } from "../../src/services/orderService";
+import { cancelOnlineOrder } from "../../src/services/cancelOrder";
 import { orderStatusColors } from "../../src/utils/orderStatusColors";
 import { auth } from "../../src/config/firebase";
 import { router, useFocusEffect } from "expo-router";
@@ -692,6 +693,70 @@ export default function Orders() {
                           Cancel COD order
                         </Text>
                       </TouchableOpacity>
+                    )}
+                  {((item.status === "Placed" &&
+                    item.paymentMethod === "ONLINE" &&
+                    item.paymentStatus === "Paid") ||
+                    (item.status === "Cancelled" &&
+                      item.paymentMethod === "ONLINE" &&
+                      item.paymentStatus === "Refund Pending")) && (
+                      <TouchableOpacity
+                        style={styles.secondary}
+                        accessibilityRole="button"
+                        onPress={() =>
+                          showPremiumAlert(
+                            item.status === "Cancelled"
+                              ? "Retry refund?"
+                              : "Cancel this order?",
+                            item.status === "Cancelled"
+                              ? "We will check Razorpay and start your full refund if it has not started."
+                              : "All items will be cancelled and the full amount will be refunded to your original payment method.",
+                            [
+                              { text: "Keep order" },
+                              {
+                                text:
+                                  item.status === "Cancelled"
+                                    ? "Retry refund"
+                                    : "Cancel & refund",
+                                style: "destructive",
+                                onPress: async () => {
+                                  try {
+                                    const result = await cancelOnlineOrder(item.id);
+                                    await loadOrders();
+                                    showPremiumAlert(
+                                      result.paymentStatus === "Refunded"
+                                        ? "Refund processed"
+                                        : "Refund started",
+                                      result.paymentStatus === "Refunded"
+                                        ? "Your full refund is processed by Razorpay."
+                                        : "Your full refund is started. Razorpay will credit your original payment method.",
+                                    );
+                                  } catch (error: any) {
+                                    await loadOrders().catch(() => undefined);
+                                    showPremiumAlert(
+                                      "Unable to cancel",
+                                      error?.message ||
+                                        "Refresh the order or contact store support.",
+                                    );
+                                  }
+                                },
+                              },
+                            ],
+                          )
+                        }
+                      >
+                        <Text style={styles.secondaryText}>
+                          {item.status === "Cancelled"
+                            ? "Retry refund"
+                            : "Cancel order & get refund"}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  {item.status === "Cancelled" &&
+                    item.paymentStatus === "Refunded" && (
+                      <Text style={styles.secondaryText}>
+                        Full refund processed to your original payment method.
+                      </Text>
                     )}
                   {item.status === "Delivered" &&
                     Array.isArray(item.items) &&
