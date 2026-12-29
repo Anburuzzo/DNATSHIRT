@@ -102,7 +102,7 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
             imageStyle={styles.photo}
             resizeMode="cover"
           >
-            <View style={styles.shade} />
+            <LinearGradient colors={["rgba(255,138,0,0.88)","rgba(255,46,126,0.82)","rgba(124,58,237,0.78)"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.shade} />
             <View style={styles.copy}>
               <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saleBadge}>
                 <Ionicons name="flash" size={12} color="#FFFFFF" />
@@ -136,13 +136,13 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
 }
 
 const styles = StyleSheet.create({
-  slide: { height: 220, overflow: "hidden", justifyContent: "flex-end", backgroundColor: "#333333", borderRadius: 20 },
-  photo: { borderRadius: 20 },
-  shade: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.43)" },
+  slide: { height: 230, overflow: "hidden", justifyContent: "flex-end", backgroundColor: "#333333", borderRadius: 24 },
+  photo: { borderRadius: 24 },
+  shade: { ...StyleSheet.absoluteFillObject },
   copy: { paddingHorizontal: 19, paddingBottom: 19, paddingTop: 18, alignItems: "flex-start" },
   saleBadge: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 10 },
   saleBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 },
-  headline: { color: "#FFFFFF", fontSize: 27, lineHeight: 29, fontWeight: "900", letterSpacing: -0.6 },
+  headline: { color: "#FFFFFF", fontSize: 30, lineHeight: 29, fontWeight: "900", letterSpacing: -0.6 },
   detail: { color: "#F0F0F0", fontSize: 12, lineHeight: 16, marginTop: 7, marginBottom: 13 },
   action: { minHeight: 44, paddingHorizontal: 16, backgroundColor: "#FFFFFF", borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 8 },
   actionText: { color: "#0B1226", fontSize: 10, fontWeight: "900", letterSpacing: 0.5 },

@@ -25,6 +25,10 @@ export default function Cart() {
   }, []));
   const deliveryCharge = storeSettings ? calculateDeliveryCharge(subtotal, storeSettings) : null;
   const total = subtotal + (deliveryCharge ?? 0);
+  const itemCount = cartItems.reduce((sum: number, item: any) => sum + item.quantity, 0);
+  const savings = cartItems.reduce((sum: number, item: any) => sum + Math.max(0, Number(item.originalPrice ?? item.price) - Number(item.price)) * item.quantity, 0);
+  const freeAbove = storeSettings?.freeShippingAbove ?? 0;
+  const freeProgress = freeAbove > 0 ? Math.min(1, subtotal / freeAbove) : 0;
 
   if (!cartItems.length) return (
     <GradientBackground>
@@ -51,20 +55,37 @@ export default function Cart() {
   return (
     <GradientBackground>
     <SafeAreaView style={styles.page} edges={["top"]}>
-      <View style={styles.header}><Text style={styles.eyebrow}>DNATSHIRT</Text><Text style={styles.title}>Your bag</Text><Text style={styles.muted}>{cartItems.length} {cartItems.length === 1 ? "item" : "items"}</Text></View>
+      <View style={styles.header}>
+        <View style={styles.titleRow}><Text style={styles.title}>Your Cart</Text><LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.countPill}><Ionicons name="cart-outline" size={14} color="#FFFFFF" /><Text style={styles.countPillText}>{itemCount} {itemCount === 1 ? "Item" : "Items"}</Text></LinearGradient></View>
+        <Text style={styles.muted}>Review your picks & checkout</Text>
+        {freeAbove > 0 && (
+          <View style={styles.freeCard}>
+            <View style={styles.freeRow}>
+              <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.freeIcon}><Ionicons name="car-outline" size={18} color="#FFFFFF" /></LinearGradient>
+              <View style={styles.freeCopy}>
+                {deliveryCharge === 0
+                  ? <Text style={styles.freeTitle}>You’ve unlocked <Text style={styles.freeAccent}>FREE Delivery</Text></Text>
+                  : <Text style={styles.freeTitle}>Add ₹{(freeAbove - subtotal).toLocaleString("en-IN")} more for <Text style={styles.freeAccent}>FREE Delivery</Text></Text>}
+                <Text style={styles.freeSub}>On orders over ₹{freeAbove.toLocaleString("en-IN")}</Text>
+              </View>
+            </View>
+            <View style={styles.progressTrack}><LinearGradient colors={["#FF8A00", "#FF2E7E", "#7C3AED"]} start={{x:0,y:0}} end={{x:1,y:0}} style={[styles.progressFill, { width: `${Math.round(freeProgress * 100)}%` }]} /></View>
+          </View>
+        )}
+      </View>
       <FlatList data={cartItems} keyExtractor={(item: any) => `${item.id}-${item.size}`} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false} renderItem={({ item }: any) => (
         <View style={styles.card}>
           {item.image ? <Image source={{ uri: item.image }} style={styles.image} /> : <View style={[styles.image, styles.imageFallback]}><Text style={styles.fallbackText}>DNA</Text></View>}
           <View style={styles.details}>
             <View style={styles.productHead}><Text style={styles.name} numberOfLines={2}>{item.name}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${item.name} from bag`} style={styles.removeButton} onPress={() => removeItem(item.id, item.size)}><Ionicons name="trash-outline" size={18} color="#B04A6B" /></TouchableOpacity></View>
             <View style={styles.sizeChip}><Text style={styles.sizeChipText}>Size {item.size}</Text></View><View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 9 }}><Text style={styles.price}>₹{Number(item.price).toLocaleString("en-IN")}</Text>{Number(item.originalPrice) > Number(item.price) && <><Text style={{ color: "#8A93A6", fontSize: 12, textDecorationLine: "line-through" }}>₹{Number(item.originalPrice).toLocaleString("en-IN")}</Text><Text style={{ color: "#FF2E7E", fontSize: 12, fontWeight: "900" }}>{Math.round((1 - Number(item.price) / Number(item.originalPrice)) * 100)}% OFF</Text></>}</View>
-            <View style={styles.quantity}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Decrease quantity of ${item.name}`} style={styles.qtyButton} onPress={() => decreaseQuantity(item.id, item.size)}><View style={styles.qtyCircle}><Text style={styles.qtyText}>−</Text></View></TouchableOpacity><Text style={styles.qtyValue}>{item.quantity}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Increase quantity of ${item.name}`} style={styles.qtyButton} onPress={() => increaseQuantity(item.id, item.size)}><View style={styles.qtyCircle}><Text style={styles.qtyText}>+</Text></View></TouchableOpacity></View>
+            <View style={styles.quantity}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Decrease quantity of ${item.name}`} style={styles.qtyButton} onPress={() => decreaseQuantity(item.id, item.size)}><View style={styles.qtyCircle}><Text style={styles.qtyText}>−</Text></View></TouchableOpacity><Text style={styles.qtyValue}>{item.quantity}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Increase quantity of ${item.name}`} style={styles.qtyButton} onPress={() => increaseQuantity(item.id, item.size)}><LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.qtyCircle}><Text style={[styles.qtyText, styles.qtyPlus]}>+</Text></LinearGradient></TouchableOpacity></View>
           </View>
         </View>
       )} />
-      <View style={styles.footer}><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Subtotal</Text><Text style={styles.summaryValue}>₹{subtotal.toLocaleString("en-IN")}</Text></View><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Delivery</Text><Text style={[styles.summaryValue, deliveryCharge === 0 && styles.freeValue]}>{deliveryCharge === null ? "…" : deliveryCharge === 0 ? "Free" : `₹${deliveryCharge.toLocaleString("en-IN")}`}</Text></View><View style={styles.totalRow}><Text style={styles.totalLabel}>Total</Text><Text style={styles.total}>₹{total.toLocaleString("en-IN")}</Text></View><TouchableOpacity accessibilityRole="button" accessibilityLabel={user ? "Check out" : "Sign in to check out"} style={styles.blackButton} disabled={authLoading} onPress={() => user ? router.push("/checkout") : router.push("/login?returnTo=/checkout" as any)}>
+      <View style={styles.footer}><Text style={styles.summaryTitle}>Price Summary</Text><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Items ({itemCount})</Text><Text style={styles.summaryValue}>₹{subtotal.toLocaleString("en-IN")}</Text></View><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Delivery</Text><Text style={[styles.summaryValue, deliveryCharge === 0 && styles.freeValue]}>{deliveryCharge === null ? "…" : deliveryCharge === 0 ? "Free" : `₹${deliveryCharge.toLocaleString("en-IN")}`}</Text></View>{savings > 0 && <View style={styles.summaryRow}><Text style={styles.summaryLabel}>You save</Text><Text style={styles.savingsValue}>₹{savings.toLocaleString("en-IN")}</Text></View>}<View style={styles.totalRow}><Text style={styles.totalLabel}>To Pay</Text><Text style={styles.total}>₹{total.toLocaleString("en-IN")}</Text></View><Text style={styles.taxNote}>Incl. of all taxes · Secure checkout</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={user ? "Check out" : "Sign in to check out"} style={styles.blackButton} disabled={authLoading} onPress={() => user ? router.push("/checkout") : router.push("/login?returnTo=/checkout" as any)}>
         <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.buttonInner}>
-          <Text style={styles.buttonText}>{user ? "CHECK OUT" : "SIGN IN TO CHECK OUT"}</Text>
+          <Text style={styles.buttonText}>{user ? `Place Order  |  ₹${total.toLocaleString("en-IN")}` : "SIGN IN TO CHECK OUT"}</Text>
           <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
         </LinearGradient>
       </TouchableOpacity></View>
@@ -76,11 +97,27 @@ export default function Cart() {
 const styles = StyleSheet.create({
   page:{flex:1,backgroundColor:"transparent"},
   header:{paddingHorizontal:20,paddingTop:16,paddingBottom:14},
+  titleRow:{flexDirection:"row",alignItems:"center",gap:12,flexWrap:"wrap"},
+  countPill:{flexDirection:"row",alignItems:"center",gap:5,borderRadius:999,paddingHorizontal:12,paddingVertical:6,marginTop:6},
+  countPillText:{color:"#FFFFFF",fontSize:12,fontWeight:"900"},
+  freeCard:{backgroundColor:"rgba(255,255,255,0.92)",borderRadius:18,padding:14,marginTop:14,elevation:2,shadowColor:"#0B1226",shadowOffset:{width:0,height:6},shadowOpacity:0.07,shadowRadius:14},
+  freeRow:{flexDirection:"row",alignItems:"center",gap:12},
+  freeIcon:{width:42,height:42,borderRadius:21,alignItems:"center",justifyContent:"center"},
+  freeCopy:{flex:1},
+  freeTitle:{color:"#0B1226",fontSize:14,fontWeight:"800"},
+  freeAccent:{color:"#FF2E7E",fontWeight:"900"},
+  freeSub:{color:"#5B6478",fontSize:12,marginTop:2},
+  progressTrack:{height:7,borderRadius:4,backgroundColor:"#F3E4EC",overflow:"hidden",marginTop:12},
+  progressFill:{height:7,borderRadius:4},
+  summaryTitle:{color:"#0B1226",fontSize:16,fontWeight:"900",marginBottom:10},
+  savingsValue:{color:"#15803D",fontSize:14,fontWeight:"900"},
+  taxNote:{color:"#5B6478",fontSize:11,marginTop:4},
+  qtyPlus:{color:"#FFFFFF"},
   eyebrow:{fontSize:11,fontWeight:"800",letterSpacing:1.5,color:"#B04A6B"},
   title:{fontSize:32,fontWeight:"900",letterSpacing:-1,color:"#0B1226",marginTop:7},
   muted:{fontSize:14,color:"#5B6478",marginTop:5},
   list:{paddingHorizontal:16,paddingBottom:16,gap:12},
-  card:{flexDirection:"row",padding:12,alignItems:"center",backgroundColor:"#FFFFFF",borderRadius:18,elevation:2,shadowColor:"#0B1226",shadowOffset:{width:0,height:6},shadowOpacity:0.07,shadowRadius:14},
+  card:{flexDirection:"row",padding:12,alignItems:"center",backgroundColor:"rgba(255,255,255,0.94)",borderRadius:22,elevation:2,shadowColor:"#0B1226",shadowOffset:{width:0,height:6},shadowOpacity:0.07,shadowRadius:14},
   image:{width:82,height:102,backgroundColor:"#FFF1E6",marginRight:14,borderRadius:14},
   imageFallback:{alignItems:"center",justifyContent:"center"},
   fallbackText:{fontSize:18,fontWeight:"900",color:"#FF2E7E"},
@@ -89,15 +126,15 @@ const styles = StyleSheet.create({
   name:{flex:1,fontSize:15,lineHeight:19,fontWeight:"800",color:"#0B1226",paddingTop:4},
   removeButton:{width:44,height:44,alignItems:"center",justifyContent:"center",marginTop:-8,marginRight:-8,backgroundColor:"#FFE3EE",borderRadius:22},
   remove:{fontSize:10,fontWeight:"800",letterSpacing:.6,color:"#5B6478"},
-  sizeChip:{alignSelf:"flex-start",backgroundColor:"#FFF1E6",borderRadius:999,paddingHorizontal:10,paddingVertical:4,marginTop:7},
-  sizeChipText:{fontSize:11,fontWeight:"800",color:"#9A4A00"},
+  sizeChip:{alignSelf:"flex-start",backgroundColor:"#0B1226",borderRadius:999,paddingHorizontal:10,paddingVertical:4,marginTop:7},
+  sizeChipText:{fontSize:11,fontWeight:"800",color:"#FFFFFF"},
   price:{fontSize:16,fontWeight:"900",color:"#0B1226"},
   quantity:{flexDirection:"row",alignItems:"center",marginTop:6,marginLeft:-6},
   qtyButton:{width:44,height:44,alignItems:"center",justifyContent:"center"},
   qtyCircle:{width:32,height:32,backgroundColor:"#FFF1E6",borderRadius:16,alignItems:"center",justifyContent:"center"},
   qtyText:{fontSize:17,lineHeight:20,fontWeight:"700",color:"#0B1226"},
   qtyValue:{fontSize:15,fontWeight:"800",marginHorizontal:2,minWidth:20,textAlign:"center",color:"#0B1226"},
-  footer:{paddingHorizontal:20,paddingTop:16,paddingBottom:112,backgroundColor:"#FFFFFF",borderTopLeftRadius:20,borderTopRightRadius:20,elevation:6,shadowColor:"#0B1226",shadowOffset:{width:0,height:-4},shadowOpacity:0.08,shadowRadius:16},
+  footer:{marginHorizontal:16,marginBottom:104,paddingHorizontal:18,paddingTop:16,paddingBottom:16,backgroundColor:"rgba(255,255,255,0.96)",borderRadius:22,elevation:6,shadowColor:"#0B1226",shadowOffset:{width:0,height:-4},shadowOpacity:0.08,shadowRadius:16},
   summaryRow:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:6},
   summaryLabel:{fontSize:14,fontWeight:"600",color:"#5B6478"},
   summaryValue:{fontSize:14,fontWeight:"800",color:"#0B1226"},

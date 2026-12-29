@@ -10,6 +10,7 @@ import {
   NativeSyntheticEvent,
   Pressable,
   ScrollView,
+  Share,
   StatusBar,
   StyleSheet,
   Text,
@@ -27,6 +28,7 @@ import { router, useLocalSearchParams } from "expo-router";
 
 import BottomNavigation from "../../src/components/BottomNavigation";
 import { CartContext } from "../../src/context/CartContext";
+import { WishlistContext } from "../../src/context/WishlistContext";
 import {watchSize} from "../../src/components/Restock"; import {Discover} from "../../src/components/Discover";
 import { watchStoreProduct } from "../../src/services/productService";
 
@@ -48,6 +50,7 @@ type ProductWithImages = Product & {
 export default function ProductDetails() {
   const { id, preferredSize } = useLocalSearchParams<{ id: string; preferredSize?: ProductSize }>();
   const { addToCart, cartItems } = useContext(CartContext);
+  const { wishlistItems, toggleWishlist } = useContext(WishlistContext);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [selectedSize, setSelectedSize] = useState<ProductSize | null>(null);
@@ -180,19 +183,19 @@ export default function ProductDetails() {
     });
   };
 
-  const handleAddToCart = () => {
+  const handleAddToCart = (): boolean => {
     // Guests can add to cart too; sign-in is only needed at checkout, and
     // the guest cart merges into the account cart on sign-in.
     if (!selectedSize) {
       showPremiumAlert("Select Size", "Please select your size first");
-      return;
+      return false;
     }
 
     const stock = availableStock(selectedSize);
 
     if (stock <= 0) {
       showPremiumAlert("Out of Stock", "This size is currently unavailable");
-      return;
+      return false;
     }
 
     const inCart = cartItems.find((item: { id: string; size: ProductSize; quantity: number }) =>
@@ -200,7 +203,7 @@ export default function ProductDetails() {
     );
     if (inCart && inCart.quantity >= stock) {
       showPremiumAlert("Stock limit", "You already have all available units of this size in your cart.");
-      return;
+      return false;
     }
 
     try {
@@ -223,11 +226,20 @@ export default function ProductDetails() {
       resetAddedTimer.current = setTimeout(() => {
         setAdded(false);
       }, 1500);
+      return true;
     } catch (error) {
       logger.error("Add to cart error:", error);
       showPremiumAlert("Error", "Unable to add product to cart");
+      return false;
     }
   };
+
+  const handleBuyNow = () => {
+    if (handleAddToCart()) router.push("/cart");
+  };
+  const isFavorite = wishlistItems.some((item: any) => item.id === product.id);
+  const discount = Number(product.originalPrice) > Number(product.price) && Number(product.originalPrice) > 0
+    ? Math.round((1 - Number(product.price) / Number(product.originalPrice)) * 100) : 0;
 
   return (
     <GradientBackground>
@@ -236,6 +248,17 @@ export default function ProductDetails() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
+        <View style={styles.topBar}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.topIcon} onPress={() => router.back()}>
+            <Ionicons name="chevron-back" size={22} color="#0B1226" />
+          </Pressable>
+          <Text style={styles.topLogo}>DN<Text style={styles.topLogoA}>A</Text></Text>
+          <View style={styles.topActions}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Open cart" style={styles.topIcon} onPress={() => router.push("/cart")}>
+              <Ionicons name="bag-outline" size={21} color="#0B1226" />
+            </Pressable>
+          </View>
+        </View>
         {/* PREMIUM PRODUCT IMAGE GALLERY */}
         <View style={styles.gallery}>
           {images.length > 0 ? (
@@ -291,6 +314,19 @@ export default function ProductDetails() {
                 </View>
               )}
 
+              <View style={styles.galleryActions}>
+                <Pressable accessibilityRole="button" accessibilityLabel={isFavorite ? "Remove from wishlist" : "Add to wishlist"} style={styles.galleryIcon} onPress={() => toggleWishlist(product)}>
+                  <Ionicons name={isFavorite ? "heart" : "heart-outline"} size={21} color={isFavorite ? "#FF2E7E" : "#0B1226"} />
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Share product" style={styles.galleryIcon} onPress={() => Share.share({ message: `${product.name} - ₹${Number(product.price).toLocaleString("en-IN")} on DNA TSHIRT` }).catch(() => {})}>
+                  <Ionicons name="share-social-outline" size={20} color="#0B1226" />
+                </Pressable>
+              </View>
+              {discount > 0 && (
+                <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.discountBadge}>
+                  <Text style={styles.discountBadgeText}>{discount}% OFF</Text>
+                </LinearGradient>
+              )}
               {/* IMAGE THUMBNAILS */}
               {images.length > 1 && (
                 <ScrollView
@@ -346,13 +382,15 @@ export default function ProductDetails() {
         {/* PRODUCT DETAILS */}
         <View style={styles.detailsCard}>
         <Text style={styles.name}>{product.name}</Text>
+        {!!product.category && <Text style={styles.categoryLine}>{product.category}</Text>}
 
         <View style={styles.productPriceRow}>
           <Text style={styles.price}>₹{Number(product.price).toLocaleString("en-IN")}</Text>
           {Number(product.originalPrice) > Number(product.price) && (
-            <Text style={styles.originalPrice}>₹{Number(product.originalPrice).toLocaleString("en-IN")}</Text>
+            <><Text style={styles.originalPrice}>₹{Number(product.originalPrice).toLocaleString("en-IN")}</Text><View style={styles.offPill}><Text style={styles.offPillText}>{discount}% OFF</Text></View></>
           )}
         </View>
+        <Text style={styles.taxLine}>Inclusive of all taxes</Text>
 
         <View style={styles.sizeHeader}>
           <Text style={styles.sectionTitle}>Select Size</Text>
@@ -415,6 +453,16 @@ export default function ProductDetails() {
         {product.description ? (
           <Text style={styles.description}>{product.description}</Text>
         ) : null}
+        <View style={styles.trustCard}>
+          <View style={styles.trustRow}>
+            <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.trustIcon}><Ionicons name="shield-checkmark-outline" size={18} color="#FFFFFF" /></LinearGradient>
+            <View style={styles.trustCopy}><Text style={styles.trustTitle}>Secure Payment</Text><Text style={styles.trustText}>UPI, Cards & COD at checkout</Text></View>
+          </View>
+          <View style={styles.trustRow}>
+            <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.trustIcon}><Ionicons name="refresh-outline" size={18} color="#FFFFFF" /></LinearGradient>
+            <View style={styles.trustCopy}><Text style={styles.trustTitle}>Easy Returns</Text><Text style={styles.trustText}>Return / exchange from your orders</Text></View>
+          </View>
+        </View>
         </View>
 
       <Discover product={product}/>
@@ -540,15 +588,10 @@ export default function ProductDetails() {
 
       {/* STICKY ADD TO CART BAR */}
 <View style={styles.stickyBar}>
-  <View style={styles.stickyPriceContainer}>
-    <Text style={styles.stickyPriceLabel}>TOTAL PRICE</Text>
-    <View style={styles.productPriceRow}>
-      <Text style={styles.stickyPrice}>₹{Number(product.price).toLocaleString("en-IN")}</Text>
-      {Number(product.originalPrice) > Number(product.price) && (
-        <Text style={styles.originalPrice}>₹{Number(product.originalPrice).toLocaleString("en-IN")}</Text>
-      )}
-    </View>
-  </View>
+  <Pressable style={[styles.addButton, !hasAvailableSize && styles.unavailableButton]} accessibilityRole="button" disabled={!hasAvailableSize} onPress={handleAddToCart}>
+    <Ionicons name="bag-outline" size={18} color="#0B1226" />
+    <Text style={styles.addButtonText}>{added ? "✓ ADDED" : "Add to Cart"}</Text>
+  </Pressable>
 
   <Animated.View
     style={[styles.stickyButtonWrapper, animatedButtonStyle]}
@@ -558,7 +601,7 @@ export default function ProductDetails() {
       accessibilityRole="button"
       accessibilityState={{ disabled: !hasAvailableSize }}
       disabled={!hasAvailableSize}
-      onPress={handleAddToCart}
+      onPress={handleBuyNow}
       onPressIn={() => {
         scale.value = withSpring(0.94);
       }}
@@ -573,7 +616,7 @@ export default function ProductDetails() {
         style={styles.stickyButtonInner}
       >
         <Text style={styles.stickyButtonText}>
-          {stockState === "checking" ? "CHECKING STOCK" : !hasAvailableSize ? "SOLD OUT" : added ? "✓ ADDED" : selectedSize ? "ADD TO CART  →" : "SELECT A SIZE"}
+          {stockState === "checking" ? "CHECKING STOCK" : !hasAvailableSize ? "SOLD OUT" : selectedSize ? "⚡ Buy Now" : "SELECT A SIZE"}
         </Text>
       </LinearGradient>
     </Pressable>
@@ -607,7 +650,28 @@ const styles = StyleSheet.create({
   stateCard: { alignItems: "center", gap: 10, backgroundColor: "#FFFFFF", borderRadius: 20, paddingHorizontal: 24, paddingVertical: 32, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
   stateTitle: { color: "#0B1226", fontSize: 17, fontWeight: "900", textAlign: "center" },
   stateText: { color: "#5B6478", fontSize: 14, lineHeight: 20, textAlign: "center" },
-  detailsCard: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 18, marginTop: 16, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
+  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  topActions: { flexDirection: "row", gap: 10 },
+  topIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.94)", alignItems: "center", justifyContent: "center", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.08, shadowRadius: 10 },
+  topLogo: { fontSize: 30, fontWeight: "900", letterSpacing: -1, color: "#0B1226" },
+  topLogoA: { color: "#FF2E7E" },
+  galleryActions: { position: "absolute", top: 58, right: 14, gap: 10, zIndex: 5 },
+  galleryIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.1, shadowRadius: 10 },
+  discountBadge: { position: "absolute", top: 14, left: 14, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, zIndex: 5 },
+  discountBadgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", letterSpacing: 0.6 },
+  categoryLine: { color: "#5B6478", fontSize: 14, fontWeight: "600", marginTop: 5 },
+  taxLine: { color: "#5B6478", fontSize: 12, marginTop: 5 },
+  offPill: { backgroundColor: "#FFE3EE", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
+  offPillText: { color: "#FF2E7E", fontSize: 12, fontWeight: "900" },
+  trustCard: { backgroundColor: "rgba(255,255,255,0.75)", borderWidth: 1, borderColor: "#FFFFFF", borderRadius: 18, padding: 14, gap: 14, marginTop: 18 },
+  trustRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  trustIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  trustCopy: { flex: 1 },
+  trustTitle: { color: "#0B1226", fontSize: 14, fontWeight: "800" },
+  trustText: { color: "#5B6478", fontSize: 12, marginTop: 2 },
+  addButton: { flex: 1, minHeight: 52, borderRadius: 999, borderWidth: 1.5, borderColor: "#0B1226", backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, marginRight: 10 },
+  addButtonText: { color: "#0B1226", fontSize: 13, fontWeight: "900" },
+  detailsCard: { backgroundColor: "rgba(255,255,255,0.92)", borderRadius: 24, padding: 18, marginTop: 16, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
   followHint: { color: "#5B6478", fontSize: 12, marginTop: 10 },
 
   gallery: {
@@ -621,8 +685,8 @@ const styles = StyleSheet.create({
 
   image: {
     width: IMAGE_WIDTH,
-    height: 400,
-    borderRadius: 20,
+    height: 420,
+    borderRadius: 26,
     backgroundColor: "#FFF1E6",
   },
 
@@ -727,8 +791,8 @@ const styles = StyleSheet.create({
 
   noImage: {
     width: "100%",
-    height: 400,
-    borderRadius: 20,
+    height: 420,
+    borderRadius: 26,
     backgroundColor: "#FFFFFF",
     justifyContent: "center",
     alignItems: "center",
@@ -740,14 +804,15 @@ const styles = StyleSheet.create({
   },
 
   name: {
-    fontSize: 24,
+    fontSize: 27,
     fontWeight: "900",
+    letterSpacing: -0.4,
     color: "#0B1226",
   },
 
   price: {
-    fontSize: 22,
-    fontWeight: "bold",
+    fontSize: 28,
+    fontWeight: "900",
     color: "#0B1226",
   },
   productPriceRow: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 10 },
@@ -788,14 +853,19 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderWidth: 1,
     borderColor: "#E7D9E4",
-    borderRadius: 14,
-    backgroundColor: "#FFF7FA",
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.92)",
     alignItems: "center",
   },
 
   selectedSize: {
-    backgroundColor: "#0B1226",
-    borderColor: "#0B1226",
+    backgroundColor: "#FF2E7E",
+    borderColor: "#FF8A00",
+    elevation: 3,
+    shadowColor: "#FF2E7E",
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
   },
 
   disabledSize: {
