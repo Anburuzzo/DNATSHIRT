@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
 
 import * as Apple from "expo-apple-authentication";
@@ -32,6 +33,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState<"email" | "password" | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const passwordRef = useRef<TextInput>(null);
 
@@ -118,11 +120,13 @@ export default function Login() {
           </View>
 
           <View style={styles.card}>
-          <Text style={styles.eyebrow}>WELCOME BACK</Text>
-          <Text style={styles.title}>Sign in</Text>
-          <Text style={styles.subtitle}>Your next favorite fit is waiting.</Text>
+          <Text style={styles.eyebrow}>DNA TSHIRT</Text>
+          <Text style={styles.title}>Welcome Back</Text>
+          <Text style={styles.subtitle}>Sign in to continue shopping.</Text>
 
           <Text style={styles.label}>Email address</Text>
+          <View style={[styles.inputWrap, focused === "email" && styles.inputFocused]}>
+            <Ionicons name="mail-outline" size={19} color="#FF2E7E" />
           <TextInput
             accessibilityLabel="Email address"
             autoCapitalize="none"
@@ -137,8 +141,9 @@ export default function Login() {
             placeholderTextColor="#9AA1B5"
             value={email}
             onChangeText={setEmail}
-            style={[styles.input, focused === "email" && styles.inputFocused]}
+            style={styles.inputInner}
           />
+          </View>
 
           <View style={styles.passwordLabelRow}>
             <Text style={styles.label}>Password</Text>
@@ -151,6 +156,8 @@ export default function Login() {
               <Text style={styles.forgotText}>Forgot?</Text>
             </TouchableOpacity>
           </View>
+          <View style={[styles.inputWrap, focused === "password" && styles.inputFocused]}>
+            <Ionicons name="lock-closed-outline" size={19} color="#FF2E7E" />
           <TextInput
             ref={passwordRef}
             accessibilityLabel="Password"
@@ -164,11 +171,15 @@ export default function Login() {
             onSubmitEditing={() => void handleLogin()}
             placeholder="Enter your password"
             placeholderTextColor="#9AA1B5"
-            secureTextEntry
+            secureTextEntry={!showPassword}
             value={password}
             onChangeText={setPassword}
-            style={[styles.input, focused === "password" && styles.inputFocused]}
+            style={styles.inputInner}
           />
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"} style={styles.eyeButton} onPress={() => setShowPassword((v) => !v)}>
+              <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={20} color="#5B6478" />
+            </TouchableOpacity>
+          </View>
 
           <TouchableOpacity
             accessibilityRole="button"
@@ -180,14 +191,15 @@ export default function Login() {
             activeOpacity={0.85}
           >
             <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryGradient}>
-              {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>SIGN IN</Text>}
+              {loading ? <ActivityIndicator color="#FFFFFF" /> : <><Text style={styles.primaryButtonText}>Login</Text><Ionicons name="arrow-forward" size={18} color="#FFFFFF" /></>}
             </LinearGradient>
           </TouchableOpacity>
 
+          <View style={styles.dividerRow}><View style={styles.dividerLine} /><Text style={styles.dividerText}>or continue with</Text><View style={styles.dividerLine} /></View>
           {googleReady && (
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Continue with Google" disabled={loading} style={styles.google}
               onPress={() => social("Google")}>
-              <Text style={styles.googleLabel}>Continue with Google</Text>
+              <Ionicons name="logo-google" size={19} color="#FF2E7E" /><Text style={styles.googleLabel}>Continue with Google</Text>
             </TouchableOpacity>
           )}
           {appleReady && (
@@ -229,7 +241,7 @@ const styles = StyleSheet.create({
   logoWrap: { alignSelf: "flex-start", marginBottom: 20, marginLeft: 4 },
   logoSub: { color: "#0B1226", fontSize: 12, fontWeight: "800", letterSpacing: 5, marginTop: -2 },
   card: {
-    backgroundColor: "#FFFFFF", borderRadius: 20, padding: 22,
+    backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 28, padding: 24,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.12, shadowRadius: 24, elevation: 4,
   },
   eyebrow: { color: "#FF2E7E", fontSize: 11, fontWeight: "800", letterSpacing: 1.6, marginBottom: 6 },
@@ -239,18 +251,23 @@ const styles = StyleSheet.create({
   passwordLabelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   forgotButton: { minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center", paddingLeft: 12, marginTop: -10 },
   forgotText: { color: "#FF2E7E", fontSize: 13, fontWeight: "800" },
-  input: {
-    minHeight: 56, borderWidth: 1.5, borderColor: "#E5E7F0", borderRadius: 14, paddingHorizontal: 16,
-    color: "#0B1226", fontSize: 15, backgroundColor: "#F8F9FC", marginBottom: 18,
+  inputWrap: {
+    minHeight: 58, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.9)", borderRadius: 999, paddingHorizontal: 18,
+    backgroundColor: "rgba(255,255,255,0.85)", marginBottom: 18, flexDirection: "row", alignItems: "center", gap: 10,
   },
+  inputInner: { flex: 1, minHeight: 56, color: "#0B1226", fontSize: 15 },
+  eyeButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   inputFocused: { borderColor: "#FF2E7E", backgroundColor: "#FFFFFF" },
-  primaryButton: { borderRadius: 16, overflow: "hidden", marginTop: 2 },
-  primaryGradient: { minHeight: 56, alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
+  dividerRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 18 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: "#E7D9E4" },
+  dividerText: { color: "#5B6478", fontSize: 12, fontWeight: "700" },
+  primaryButton: { borderRadius: 999, overflow: "hidden", marginTop: 2 },
+  primaryGradient: { minHeight: 58, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", paddingHorizontal: 20, borderRadius: 999 },
   buttonDisabled: { opacity: 0.6 },
-  primaryButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "900", letterSpacing: 1.2 },
+  primaryButtonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "900" },
   google: {
-    minHeight: 52, marginTop: 12, borderColor: "#E5E7F0", borderWidth: 1.5, borderRadius: 16,
-    alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF",
+    minHeight: 54, marginTop: 12, borderColor: "rgba(255,255,255,0.9)", borderWidth: 1.5, borderRadius: 999,
+    flexDirection: "row", gap: 10, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.85)",
   },
   googleLabel: { color: "#0B1226", fontWeight: "700", fontSize: 15 },
   apple: { width: "100%", height: 52, marginTop: 12 },
