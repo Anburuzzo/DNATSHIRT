@@ -12,6 +12,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   Modal,
+  Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -70,6 +71,29 @@ const isSameDate = (date1: Date, date2: Date) =>
   date1.getFullYear() === date2.getFullYear() &&
   date1.getMonth() === date2.getMonth() &&
   date1.getDate() === date2.getDate();
+
+// Style 1 tracking card: five delivery steps, driven only by the real
+// order status. Cancelled / returned orders show a banner instead.
+const TRACKING_STEPS = ["Placed", "Packed", "Shipped", "Out", "Delivered"];
+
+const trackingStepIndex = (status?: string | null) => {
+  switch ((status || "").trim().toLowerCase()) {
+    case "packed":
+    case "processing":
+      return 1;
+    case "shipped":
+      return 2;
+    case "out for delivery":
+      return 3;
+    case "delivered":
+      return 4;
+    default:
+      return 0;
+  }
+};
+
+const isCancelledOrReturned = (status?: string | null) =>
+  ["cancelled", "returned"].includes((status || "").trim().toLowerCase());
 
 export default function Orders() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -409,14 +433,56 @@ export default function Orders() {
               </Text>
             </View>
           }
-          renderItem={({ item }) => (
+          renderItem={({ item }) => {
+            const firstItem =
+              Array.isArray(item.items) && item.items.length ? item.items[0] : null;
+            const extraCount =
+              Array.isArray(item.items) && item.items.length > 1
+                ? item.items.length - 1
+                : 0;
+            const stepIndex = trackingStepIndex(item.status);
+            const cancelled = isCancelledOrReturned(item.status);
+            return (
             <View style={styles.card}>
               <View style={styles.headerRow}>
-                <Text style={styles.orderId} numberOfLines={2}>
-                  {Array.isArray(item.items) && item.items.length
-                    ? item.items.map((entry: any) => entry?.name || entry?.productName || "Item").join(", ")
-                    : "Your order"}
-                </Text>
+                {firstItem?.image ? (
+                  <Image
+                    source={{ uri: firstItem.image }}
+                    style={styles.thumb}
+                    resizeMode="cover"
+                    accessibilityLabel={firstItem?.name || "Ordered product"}
+                  />
+                ) : (
+                  <LinearGradient
+                    colors={["#FFE8D6", "#FFD6E8", "#E3D7FF"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.thumbPlaceholder}
+                  >
+                    <Ionicons name="shirt-outline" size={30} color="#FF2E7E" />
+                  </LinearGradient>
+                )}
+                <View style={styles.headerText}>
+                  <Text style={styles.orderId} numberOfLines={2}>
+                    {Array.isArray(item.items) && item.items.length
+                      ? item.items.map((entry: any) => entry?.name || entry?.productName || "Item").join(", ")
+                      : "Your order"}
+                  </Text>
+                  {!!firstItem && (
+                    <Text style={styles.itemMeta} numberOfLines={1}>
+                      {[
+                        firstItem.size ? `Size ${firstItem.size}` : null,
+                        firstItem.quantity ? `Qty ${firstItem.quantity}` : null,
+                        extraCount ? `+${extraCount} more` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Text>
+                  )}
+                  <Text style={styles.dateText}>
+                    ORDERED · {formatDateTime(item.createdAt)}
+                  </Text>
+                </View>
                   <TouchableOpacity
                     style={styles.moreAction}
                     accessibilityRole="button"
@@ -436,9 +502,6 @@ export default function Orders() {
                     />
                   </TouchableOpacity>
               </View>
-              <Text style={styles.dateText}>
-                ORDERED · {formatDateTime(item.createdAt)}
-              </Text>
 
               <View style={styles.totalRow}>
                 <Text style={styles.total}>₹{Number(item.total || 0).toLocaleString("en-IN")}</Text>
@@ -458,6 +521,59 @@ export default function Orders() {
                   </Text>
                 </View>
               </View>
+
+              {cancelled ? (
+                <View style={styles.cancelledBanner}>
+                  <Ionicons name="close-circle-outline" size={16} color="#B91C1C" />
+                  <Text style={styles.cancelledText}>
+                    This order was {(item.status || "cancelled").toLowerCase()}.
+                  </Text>
+                </View>
+              ) : (
+                <View
+                  style={styles.progressWrap}
+                  accessibilityLabel={`Delivery progress: ${TRACKING_STEPS[stepIndex]}`}
+                >
+                  <View style={styles.progressTrack}>
+                    <LinearGradient
+                      colors={["#FF8A00", "#FF2E7E"]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
+                      style={[
+                        styles.progressFill,
+                        { width: `${(stepIndex / (TRACKING_STEPS.length - 1)) * 100}%` },
+                      ]}
+                    />
+                  </View>
+                  <View style={styles.progressSteps}>
+                    {TRACKING_STEPS.map((label, index) => (
+                      <View key={label} style={styles.progressStep}>
+                        <View
+                          style={[
+                            styles.progressDot,
+                            index < stepIndex && styles.progressDotDone,
+                            index === stepIndex && styles.progressDotActive,
+                          ]}
+                        >
+                          {index < stepIndex && (
+                            <Ionicons name="checkmark" size={11} color="#FFFFFF" />
+                          )}
+                        </View>
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.progressLabel,
+                            index === stepIndex && styles.progressLabelActive,
+                            index < stepIndex && styles.progressLabelDone,
+                          ]}
+                        >
+                          {label}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
               <TouchableOpacity style={styles.track} accessibilityRole="button" accessibilityLabel="Track this order"
                 onPress={() => router.push(`/tracking/${item.id}`)}>
                 <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.trackInner}>
@@ -616,7 +732,8 @@ export default function Orders() {
                 </View>
               )}
             </View>
-          )}
+            );
+          }}
         />
       )}
 
@@ -896,23 +1013,84 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#FFFFFF",
-    padding: 18,
-    borderRadius: 18,
+    // Luxury glass over the existing peach -> pink -> purple gradient.
+    backgroundColor: "rgba(255,255,255,0.84)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.9)",
+    padding: 16,
+    borderRadius: 26,
     marginBottom: 14,
-    elevation: 2,
-    shadowColor: "#0B1226",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.07,
-    shadowRadius: 14,
+    elevation: 3,
+    shadowColor: "#FF2E7E",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
   },
-  totalRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 12 },
+  thumb: { width: 72, height: 72, borderRadius: 18, backgroundColor: "#FFE3EE" },
+  thumbPlaceholder: {
+    width: 72,
+    height: 72,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headerText: { flex: 1, minWidth: 0 },
+  itemMeta: { color: "#5B6478", fontSize: 12, fontWeight: "700", marginTop: 4 },
+  progressWrap: { marginTop: 16, paddingHorizontal: 2 },
+  progressTrack: {
+    position: "absolute",
+    left: "10%",
+    right: "10%",
+    top: 9,
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: "#F3D9E6",
+    overflow: "hidden",
+  },
+  progressFill: { height: "100%", borderRadius: 999 },
+  progressSteps: { flexDirection: "row" },
+  progressStep: { flex: 1, alignItems: "center", gap: 6 },
+  progressDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: "#E7C9D8",
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  progressDotDone: { backgroundColor: "#FF2E7E", borderColor: "#FF2E7E" },
+  progressDotActive: {
+    backgroundColor: "#FF8A00",
+    borderColor: "#FFFFFF",
+    elevation: 3,
+    shadowColor: "#FF8A00",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+  },
+  progressLabel: { color: "#8A93A6", fontSize: 10, fontWeight: "700", textAlign: "center" },
+  progressLabelDone: { color: "#C81E5B" },
+  progressLabelActive: { color: "#0B1226", fontWeight: "900" },
+  cancelledBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginTop: 14,
+    backgroundColor: "#FEE2E2",
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  cancelledText: { color: "#B91C1C", fontSize: 13, fontWeight: "700", flexShrink: 1 },
+  totalRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 14 },
   statusChip: { backgroundColor: "#FFF1E6", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   stateCard: { alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: "#FFFFFF", borderRadius: 20, paddingHorizontal: 22, paddingVertical: 34, marginTop: 12, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
   emptyIcon: { width: 62, height: 62, borderRadius: 31, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center" },
   emptyTitle: { color: "#0B1226", fontSize: 17, fontWeight: "900", textAlign: "center" },
 
-  headerRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  headerRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   secondary: { minHeight: 44, justifyContent: "center" },
   secondaryText: { color: "#374151", fontSize: 14, fontWeight: "600", paddingVertical: 4 },
   orderId: {
@@ -923,9 +1101,10 @@ const styles = StyleSheet.create({
   },
 
   dateText: {
-    fontSize: 14,
+    fontSize: 11,
+    fontWeight: "600",
     color: "#6B7280",
-    marginTop: 8,
+    marginTop: 5,
   },
 
   total: {
