@@ -28,7 +28,7 @@ function StoreHeader({ shop, count, uid }: { shop: Shop; count: number; uid?: st
     setBusy(true);
     try {
       if (following) await deleteDoc(ref);
-      else await setDoc(ref, { followedAt: serverTimestamp() });
+      else await setDoc(ref, { sellerId: shop.id, followedAt: serverTimestamp() });
     } catch {
       Alert.alert("Could not update following", "Please try again.");
     } finally { setBusy(false); }

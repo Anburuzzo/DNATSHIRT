@@ -42,12 +42,14 @@ export const marketplace = onCall(async (request) => {
       ) === true);
   const audit = db.collection("marketActivity").doc();
   const log = {actor: uid, action, at: now()};
-  if (action === "pushDevice") {
+  if (action === "pushDevice" || action === "arrivalDevice") {
     const token = field(d.token, 250);
     if (!/^(Expo|Exponent)PushToken\[[a-zA-Z0-9_-]+\]$/.test(token)) {
       throw deny();
     }
-    const device = db.collection("orderPushDevices").doc(hash(token));
+    const devices = action === "arrivalDevice" ?
+      "arrivalPushDevices" : "orderPushDevices";
+    const device = db.collection(devices).doc(hash(token));
     return db.runTransaction(async (tx) => {
       const existing = await tx.get(device);
       if (d.enabled === true) {

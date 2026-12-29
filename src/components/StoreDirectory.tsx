@@ -27,7 +27,7 @@ export function useDirectory(products: Product[], scope?: string, attempt = 0) {
     const ids = new Set(products.map(p => p.ownerId));
     return (profiles || []).filter(s => ids.has(s.id) && (!scope || scope === s.id));
   }, [products, profiles, scope]);
-  return { shops, pending: !profiles && !failed, failed };
+  return { shops, profiles, pending: !profiles && !failed, failed };
 }
 
 export function Logo({ shop }: { shop: Shop }) {

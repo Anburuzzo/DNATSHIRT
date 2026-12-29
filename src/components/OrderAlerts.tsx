@@ -5,7 +5,8 @@ import Constants from "expo-constants";
 import { market } from "../services/market";
 import { showPremiumAlert } from "./PremiumDialog";
 
-export function OrderAlerts() {
+export function OrderAlerts({ arrivals = false }: { arrivals?: boolean }) {
+  const topic = arrivals ? "new arrival" : "order";
   const projectId =
     Constants.easConfig?.projectId || process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
   const [device, save] = useState("");
@@ -21,8 +22,8 @@ export function OrderAlerts() {
       let token = device;
       if (!token) {
         if (Platform.OS === "android")
-          await push.setNotificationChannelAsync("orders", {
-            name: "Order updates",
+          await push.setNotificationChannelAsync(arrivals ? "arrivals" : "orders", {
+            name: arrivals ? "New arrivals" : "Order updates",
             importance: push.AndroidImportance.DEFAULT,
           });
         let permission = await push.getPermissionsAsync();
@@ -32,14 +33,14 @@ export function OrderAlerts() {
         if (!permission.granted) {
           showPremiumAlert(
             "Notifications off",
-            "Allow notifications in device settings to enable order alerts.",
+            `Allow notifications in device settings to enable ${topic} alerts.`,
           );
           return;
         }
         token = (await push.getExpoPushTokenAsync({ projectId })).data;
         save(token);
       }
-      const result = await market("pushDevice", {
+      const result = await market(arrivals ? "arrivalDevice" : "pushDevice", {
         token,
         ...(tapped && !unknown ? { enabled: !enabled } : {}),
       });
@@ -59,12 +60,12 @@ export function OrderAlerts() {
   useEffect(() => {
     if (supported) void check(false);
   }, [supported]);
-  if (!supported) return null;
+  if (!supported) return arrivals ? <Text>New arrivals appear in Updates. Device push is unavailable here.</Text> : null;
   return (
     <Pressable
       disabled={busy}
       accessibilityRole="button"
-      accessibilityLabel={enabled ? "Turn off order alerts" : "Turn on order alerts"}
+      accessibilityLabel={enabled ? `Turn off ${topic} alerts` : `Turn on ${topic} alerts`}
       accessibilityState={{ disabled: busy, selected: enabled }}
       onPress={() => check(true)}
       style={styles.card}
@@ -79,8 +80,8 @@ export function OrderAlerts() {
           : unknown
             ? "Retry alert settings"
             : enabled
-              ? "Turn off order alerts"
-              : "Turn on order alerts"}
+              ? `Turn off ${topic} alerts`
+              : `Turn on ${topic} alerts`}
       </Text>
       <Text style={styles.hint}>
         Device alerts stay on until disabled. Turn off before sharing this

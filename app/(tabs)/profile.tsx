@@ -32,6 +32,7 @@ import { showPremiumAlert } from "../../src/components/PremiumDialog";
 
 const accountItems: Array<{ label: string; icon: IconName; onPress: () => void }> = [
   { label: "Addresses", icon: "location-outline", onPress: () => router.push("/address") },
+  { label: "My Following Stores", icon: "storefront-outline", onPress: () => router.push("/following") },
   { label: "Notifications", icon: "notifications-outline", onPress: () => router.push("/notification") },
   {
     label: "Admin Dashboard",

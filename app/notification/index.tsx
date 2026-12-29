@@ -1,3 +1,4 @@
+import { ArrivalInbox } from "../../src/components/ArrivalInbox";
 import {OrderAlerts} from "../../src/components/OrderAlerts";
 import {Restock} from "../../src/components/Restock"; import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,7 +14,7 @@ export default function NotificationScreen() {
       <View style={styles.header}>
         <Text style={styles.kicker}>YOUR ACCOUNT</Text>
         <Text style={styles.title}>Updates</Text>
-        <Text style={styles.caption}>New orders and delivery updates.</Text>
+        <Text style={styles.caption}>New arrivals, orders and delivery updates.</Text>
         <OrderAlerts />
       </View>
       {loading && (
@@ -29,7 +30,7 @@ export default function NotificationScreen() {
         </View>
       )}
       {!loading && <FlatList
-        ListHeaderComponent={<Restock/>} data={items}
+        ListHeaderComponent={<><ArrivalInbox /><Restock/></>} data={items}
         keyExtractor={(item) => item.id}
         contentContainerStyle={items.length ? styles.list : styles.emptyList}
         ListEmptyComponent={

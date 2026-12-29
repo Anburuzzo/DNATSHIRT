@@ -163,3 +163,5 @@ export const reviewAdminRequest = onCall(async (request) => {
 export {marketplace, recordReview} from "./market";
 
 export {orderAlerts} from "./orderAlerts";
+
+export {newArrivals} from "./arrivals";
