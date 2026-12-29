@@ -1,4 +1,3 @@
-
 rules_version = '2';
 
 // DNA TSHIRT — Firestore rules. Batch 1 (2026-12-26): sellers carry an
@@ -325,6 +324,74 @@ service cloud.firestore {
     match /adminBlocks/{uid_} {
       allow get: if isStoreOwner();
       allow list, create, update, delete: if false;
+    }
+
+    // Web-admin seller directory: approved/rejected admin requests.
+    // Applications and reviews are backend-managed (Admin SDK); the
+    // owner lists them in web admin and may reopen a rejected request.
+    // Without this match the default deny broke Admin User Products
+    // ("Admin users could not be loaded").
+    match /adminRequests/{requestUid} {
+      allow get: if own(requestUid) || isOwner();
+      allow list: if isOwner();
+      allow create, delete: if false;
+      allow update: if isOwner()
+        && resource.data.status == 'rejected'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'documentsSubmitted',
+                       'reopenedBy', 'reopenedAt'])
+        && request.resource.data.documentsSubmitted == false
+        && request.resource.data.reopenedBy == uid()
+        && request.resource.data.reopenedAt == request.time;
+    }
+
+    // Web-admin case assignments: owner assigns return/AWB cases to a
+    // seller; the seller marks Assigned -> Ready for review, the owner
+    // marks Ready for review -> Reviewed or sends it back to Assigned.
+    // Without this match the default deny broke Assignments
+    // ("Assignments could not load") and Assign-to-seller saves.
+    match /caseAssignments/{assignmentId} {
+      function validAssignment(d) {
+        return d.keys().hasOnly(['kind', 'caseId', 'sellerId', 'label',
+                                 'note', 'dueDate', 'status', 'updatedAt'])
+          && d.keys().hasAll(['kind', 'caseId', 'sellerId', 'label',
+                              'note', 'dueDate', 'status', 'updatedAt'])
+          && d.kind in ['return', 'return-pickup', 'awb']
+          && d.caseId is string && d.caseId.size() > 0
+          && d.caseId.size() <= 128
+          && d.sellerId is string && d.sellerId.size() > 0
+          && d.sellerId.size() <= 128
+          && d.label is string && d.label.size() > 0
+          && d.label.size() <= 200
+          && d.note is string && d.note.size() > 0
+          && d.note.size() <= 500
+          && d.dueDate is string && d.dueDate.size() <= 32
+          && d.updatedAt == request.time;
+      }
+      allow get, list: if isOwner() || own(resource.data.sellerId);
+      allow create: if isOwner()
+        && validAssignment(request.resource.data)
+        && request.resource.data.status == 'Assigned';
+      allow update: if validAssignment(request.resource.data)
+        && request.resource.data.kind == resource.data.kind
+        && request.resource.data.caseId == resource.data.caseId
+        && request.resource.data.sellerId == resource.data.sellerId
+        && request.resource.data.label == resource.data.label
+        && ((isOwner()
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['note', 'dueDate', 'status', 'updatedAt'])
+              && ((resource.data.status == 'Assigned'
+                    && request.resource.data.status == 'Assigned')
+                  || (resource.data.status == 'Ready for review'
+                      && request.resource.data.status
+                           in ['Reviewed', 'Assigned'])))
+            || (own(resource.data.sellerId)
+                && request.resource.data.diff(resource.data).affectedKeys()
+                     .hasOnly(['status', 'updatedAt'])
+                && resource.data.status == 'Assigned'
+                && request.resource.data.status == 'Ready for review'));
+      allow delete: if false;
     }
 
     // Store support tickets: customer owns marketTickets/{uid}; owner replies.
