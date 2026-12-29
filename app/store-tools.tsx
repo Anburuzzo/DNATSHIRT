@@ -13,7 +13,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { market, photo } from "../src/services/market";
 import { auth, db } from "../src/config/firebase";
-import { addDoc, collection, doc, getDocs, limit, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
+import { addDoc, collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc } from "firebase/firestore";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import GradientBackground from "../src/components/GradientBackground";
@@ -43,6 +43,7 @@ export default function Tools() {
   const [business, setBusiness] = useState("");
   const [region, setRegion] = useState("");
   const [notes, writeNotes] = useState<Record<string, string>>({});
+  const [storeName, setStoreName] = useState("");
   const [data, set] = useState<any>(),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
@@ -79,6 +80,13 @@ export default function Tools() {
             })();
     set(d);
     if (mode === "store") {
+      const uid = auth.currentUser?.uid;
+      if (uid) {
+        const profile = await getDoc(doc(db, "sellerProfiles", uid));
+        const name = profile.data()?.storeName ??
+          (await getDoc(doc(db, "sellerConversations", uid)).catch(() => null))?.data()?.shopName;
+        setStoreName(typeof name === "string" ? name.slice(0, 60) : "");
+      }
       write(d?.description || "");
       attach(d?.logo || "");
       cover(d?.banner || "");
@@ -584,6 +592,10 @@ export default function Tools() {
         )}
         {mode === "store" && (
           <>
+            <Text style={label}>Store name</Text>
+            <TextInput style={input} value={storeName} onChangeText={setStoreName}
+              maxLength={60} placeholder="Public store name" accessibilityLabel="Store name" />
+            <Text style={muted}>Saving publishes your name, logo, banner and description in Shop by Store when you have products available.</Text>
             <Text style={label}>Store logo</Text>
             {upload("Store logo", image, attach)}
             <Text style={label}>Store banner</Text>
@@ -643,12 +655,22 @@ export default function Tools() {
                     photo: image,
                     rating: stars,
                   });
-                else
+                else {
+                  const uid = auth.currentUser?.uid;
+                  if (!uid || !storeName.trim()) throw Error("Enter your store name.");
                   await market("saveStore", {
                     description: text,
                     logo: image,
                     banner,
                   });
+                  try {
+                    await setDoc(doc(db, "sellerProfiles", uid), {
+                      storeName: storeName.trim(), logo: image, banner, description: text.trim(), published: true,
+                    }, { merge: true });
+                  } catch {
+                    throw Error("Store details saved, but publishing failed. Please save again.");
+                  }
+                }
                 showPremiumAlert(
                   mode === "rate" ? "Submitted for moderation" : "Store saved",
                 );

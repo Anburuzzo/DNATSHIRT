@@ -71,7 +71,7 @@ export default function AdminHome() {
       {loading ? <ActivityIndicator color="#FF3D8A" style={{ marginBottom: 16 }} /> : null}
       <View style={styles.linkGroup}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Sales report and size alerts" style={styles.linkCard} onPress={()=>router.push("/admin/seller-report")}><Text style={styles.linkText}>Sales report & size alerts</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Store logo, banner and description" style={styles.linkCard} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"store"}})}><Text style={styles.linkText}>Store logo, banner & description</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Store name, logo, banner and description" style={styles.linkCard} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"store"}})}><Text style={styles.linkText}>Store name, logo, banner & description</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
         {user?.uid!=="csZYq2Qf9Nf5RihzR4VABKl6MQb2"&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Seller verification" style={styles.linkCard} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"verification"}})}><Text style={styles.linkText}>Seller verification</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>}
       </View>
 

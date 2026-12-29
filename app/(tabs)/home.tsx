@@ -1,3 +1,4 @@
+import { StoreRow } from "../../src/components/StoreDirectory";
 import { ProductSkeletons } from "../../src/components/StoreSkeleton";
 import { storefrontSellerId } from "../../src/services/productScope";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -244,6 +245,8 @@ export default function Home() {
           requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset: catalogOffset, animated: true }));
         }}
       />
+
+      {!authLoading && <StoreRow products={products} scope={ownerId} />}
 
       <View style={styles.sectionHeader} onLayout={(event) => setCatalogOffset(event.nativeEvent.layout.y + 16)}>
         <Text style={styles.sectionTitle}>Trending Products</Text>
