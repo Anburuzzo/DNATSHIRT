@@ -34,6 +34,7 @@ import { watchStoreProduct } from "../../src/services/productService";
 
 import { Product, PRODUCT_SIZES, isShoeCategory, sizesForCategory, ProductSize } from "../../src/types/Product";
 import { SHOE_SIZE_CHART, STANDARD_CHEST_INCHES } from "../../src/utils/sizeGuide";
+import { deliveryByLabel } from "../../src/utils/deliveryEstimate";
 import { logger } from "../../src/utils/logger";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
@@ -454,6 +455,10 @@ export default function ProductDetails() {
           <Text style={styles.description}>{product.description}</Text>
         ) : null}
         <View style={styles.trustCard}>
+          <View style={styles.trustRow}>
+            <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.trustIcon}><Ionicons name="car-outline" size={18} color="#FFFFFF" /></LinearGradient>
+            <View style={styles.trustCopy}><Text style={styles.trustTitle}>{deliveryByLabel()}</Text><Text style={styles.trustText}>Maximum 5 days from your order date</Text></View>
+          </View>
           <View style={styles.trustRow}>
             <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.trustIcon}><Ionicons name="shield-checkmark-outline" size={18} color="#FFFFFF" /></LinearGradient>
             <View style={styles.trustCopy}><Text style={styles.trustTitle}>Secure Payment</Text><Text style={styles.trustText}>UPI, Cards & COD at checkout</Text></View>

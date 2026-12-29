@@ -32,6 +32,7 @@ import {
 import { auth } from "../../src/config/firebase";
 import { normalizeCouponCode } from "../../src/services/storefrontHelpers";
 import { isValidPhone, isValidPostalCode, normalizePhone } from "../../src/utils/validation";
+import { deliveryByLabel } from "../../src/utils/deliveryEstimate";
 import { logger } from "../../src/utils/logger";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
@@ -651,6 +652,10 @@ export default function Checkout() {
             <Text style={[styles.summaryValue, displayDelivery === 0 && styles.freeValue]}>
               {displayDelivery === null ? "…" : displayDelivery === 0 ? "FREE" : `₹${displayDelivery.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`}
             </Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Estimated delivery</Text>
+            <Text style={styles.summaryValue}>{deliveryByLabel()}</Text>
           </View>
           <View style={styles.totalRow}>
             <View>

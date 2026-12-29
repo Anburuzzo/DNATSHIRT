@@ -20,6 +20,7 @@ import { StatusBar } from "expo-status-bar";
 import { getOrdersForUser } from "../../src/services/orderService";
 import { cancelOnlineOrder } from "../../src/services/cancelOrder";
 import { orderStatusColors } from "../../src/utils/orderStatusColors";
+import { orderDeliveryLabel } from "../../src/utils/deliveryEstimate";
 import { auth } from "../../src/config/firebase";
 import { router, useFocusEffect } from "expo-router";
 import { AuthContext } from "../../src/context/AuthContext";
@@ -483,6 +484,11 @@ export default function Orders() {
                   <Text style={styles.dateText}>
                     ORDERED · {formatDateTime(item.createdAt)}
                   </Text>
+                  {!!orderDeliveryLabel(item.createdAt, item.status) && (
+                    <Text style={styles.estimateText}>
+                      {orderDeliveryLabel(item.createdAt, item.status)}
+                    </Text>
+                  )}
                 </View>
                   <TouchableOpacity
                     style={styles.moreAction}
@@ -1170,6 +1176,12 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: "#6B7280",
     marginTop: 5,
+  },
+  estimateText: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#C81E5B",
+    marginTop: 3,
   },
 
   total: {
