@@ -180,48 +180,38 @@ export default function Profile() {
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.eyebrow}>MEMBER PROFILE</Text>
-        <Text style={styles.pageTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>YOUR ACCOUNT</Text>
+        <Text style={styles.eyebrow}>YOUR ACCOUNT</Text>
+        <Text style={styles.pageTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>My Profile</Text>
 
         <View style={styles.memberRow}>
           <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.avatar}>
             <Text style={styles.avatarText}>{displayName.charAt(0).toUpperCase()}</Text>
           </LinearGradient>
           <View style={styles.memberCopy}>
-            <Text style={styles.memberGreeting}>Hey, {displayName}</Text>
-            {!!user?.email && <Text style={styles.memberEmail}>{user.email}</Text>}
+            <Text style={styles.memberGreeting} numberOfLines={1}>Hey, {displayName}</Text>
+            {!!user?.email && <Text style={styles.memberEmail} numberOfLines={1}>{user.email}</Text>}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Edit Profile"
+              style={styles.editProfileButton}
+              onPress={() => setEditVisible(true)}
+              activeOpacity={0.85}
+            >
+              <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.editProfileInner}>
+                <Ionicons name="create-outline" size={14} color="#FFFFFF" />
+                <Text style={styles.editProfileText}>Edit Profile</Text>
+              </LinearGradient>
+            </TouchableOpacity>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.gray} />
         </View>
 
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Orders and tracking"
-          style={styles.ordersCard}
-          onPress={() => router.push("/orders")}
-          activeOpacity={0.85}
-        >
-          <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.ordersGradient}>
-          <View style={styles.ordersIcon}>
-            <Ionicons name="cube-outline" size={22} color={colors.black} />
-          </View>
-          <View style={styles.ordersCopy}>
-            <Text style={styles.ordersTitle}>ORDERS & TRACKING</Text>
-            <Text style={styles.ordersSubtitle}>Check your latest order</Text>
-          </View>
-          <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
-          </LinearGradient>
-        </TouchableOpacity>
-
-        <View style={styles.quickLinks}>
-          <QuickLink
-            icon="heart-outline"
-            label="WISHLIST"
-            onPress={() => router.push("/wishlist")}
-          />
-          <QuickLink
+        <View style={styles.tilesRow}>
+          <Tile icon="cube-outline" label="My Orders" onPress={() => router.push("/orders")} />
+          <Tile icon="heart-outline" label="Wishlist" onPress={() => router.push("/wishlist")} />
+          <Tile icon="location-outline" label="Addresses" onPress={() => router.push("/address")} />
+          <Tile
             icon="pricetag-outline"
-            label="COUPONS"
+            label="Coupons"
             onPress={() => showPremiumAlert("Coupons", "There are no coupons available right now.")}
           />
         </View>
@@ -355,7 +345,7 @@ export default function Profile() {
   );
 }
 
-function QuickLink({
+function Tile({
   icon,
   label,
   onPress,
@@ -368,13 +358,14 @@ function QuickLink({
     <TouchableOpacity
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={styles.quickLink}
+      style={styles.tile}
       onPress={onPress}
-      activeOpacity={0.75}
+      activeOpacity={0.8}
     >
-      <Ionicons name={icon} size={19} color={colors.black} />
-      <Text style={styles.quickLinkLabel}>{label}</Text>
-      <Ionicons name="arrow-forward" size={16} color={colors.gray} />
+      <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tileIcon}>
+        <Ionicons name={icon} size={20} color="#FFFFFF" />
+      </LinearGradient>
+      <Text style={styles.tileLabel} numberOfLines={1}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -428,34 +419,32 @@ const styles = StyleSheet.create({
   eyebrow: { color: "#FF2E7E", fontSize: 11, fontWeight: "800", letterSpacing: 1.7, marginBottom: 5 },
   pageTitle: { color: colors.black, fontSize: 30, lineHeight: 36, fontWeight: "900", letterSpacing: -0.6, marginBottom: 18 },
   memberRow: {
-    flexDirection: "row", alignItems: "center", backgroundColor: colors.card, borderRadius: 20, padding: 16, marginBottom: 14,
+    flexDirection: "row", alignItems: "center", backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, padding: 18, marginBottom: 14,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.1, shadowRadius: 20, elevation: 3,
   },
-  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  avatarText: { color: "#FFFFFF", fontSize: 20, fontWeight: "900" },
+  avatar: { width: 62, height: 62, borderRadius: 31, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
+  avatarText: { color: "#FFFFFF", fontSize: 24, fontWeight: "900" },
   memberCopy: { flex: 1, marginLeft: 13 },
-  memberGreeting: { color: colors.black, fontSize: 16, fontWeight: "800" },
+  memberGreeting: { color: colors.black, fontSize: 18, fontWeight: "800" },
   memberEmail: { color: colors.gray, fontSize: 13, marginTop: 3 },
-  ordersCard: { borderRadius: 20, overflow: "hidden", marginBottom: 12 },
-  ordersGradient: { minHeight: 84, flexDirection: "row", alignItems: "center", paddingHorizontal: 16 },
-  ordersIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", marginRight: 13 },
-  ordersCopy: { flex: 1 },
-  ordersTitle: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.7 },
-  ordersSubtitle: { color: "#FFE8F1", fontSize: 12, marginTop: 4 },
-  quickLinks: { flexDirection: "row", justifyContent: "space-between", marginBottom: 26 },
-  quickLink: {
-    width: "48.5%", minHeight: 56, backgroundColor: colors.card, borderRadius: 16, paddingHorizontal: 14,
-    flexDirection: "row", alignItems: "center", gap: 8,
+  editProfileButton: { alignSelf: "flex-start", borderRadius: 999, overflow: "hidden", marginTop: 10 },
+  editProfileInner: { minHeight: 36, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999 },
+  editProfileText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
+  tilesRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 26 },
+  tile: {
+    width: "23.5%", minHeight: 86, backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)",
+    borderRadius: 20, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 2,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.08, shadowRadius: 16, elevation: 2,
   },
-  quickLinkLabel: { flex: 1, color: colors.black, fontSize: 11, fontWeight: "800", letterSpacing: 0.45 },
+  tileIcon: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  tileLabel: { color: colors.black, fontSize: 11, fontWeight: "800" },
   sectionTitle: { color: colors.black, fontSize: 13, fontWeight: "900", letterSpacing: 0.9, marginBottom: 10 },
   settingsList: {
-    backgroundColor: colors.card, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6, marginBottom: 16,
+    backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, paddingHorizontal: 16, paddingVertical: 6, marginBottom: 16,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 20, elevation: 3,
   },
   activityCard: {
-    backgroundColor: colors.card, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6,
+    backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, paddingHorizontal: 16, paddingVertical: 6,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 20, elevation: 3,
   },
   adminRequestCard: {

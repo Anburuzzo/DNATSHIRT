@@ -2,6 +2,7 @@ import { storefrontSellerId } from "../../src/services/productScope";
 import { useContext, useEffect, useState } from "react";
 import {
   FlatList,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -19,6 +20,10 @@ import { watchAvailableProducts } from "../../src/services/productService";
 import GradientBackground from "../../src/components/GradientBackground";
 import YouMayAlsoLike from "../../src/components/YouMayAlsoLike";
 import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
+import { CartContext } from "../../src/context/CartContext";
+import { sizesForCategory } from "../../src/types/Product";
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 import { ActivityIndicator } from "react-native";
 
 export default function Wishlist() {
@@ -30,6 +35,8 @@ export default function Wishlist() {
     import("../../src/types/Product").Product
   > | null>(null);
   const [attempt, again] = useState(0);
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const { addToCart } = useContext(CartContext);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
     if (authLoading) return;
@@ -47,13 +54,56 @@ export default function Wishlist() {
           catalog.has(id) ? [catalog.get(id)!] : [],
         )
       : [];
+  // Filter chips come from the real saved items only.
+  const categories = [
+    "All",
+    ...Array.from(new Set(visibleWishlistItems.map((item: any) => item.category).filter(Boolean))),
+  ];
+  const filteredItems =
+    selectedCategory === "All"
+      ? visibleWishlistItems
+      : visibleWishlistItems.filter((item: any) => item.category === selectedCategory);
+
+  const handleAddToCart = (item: any) => {
+    const inStockSizes = sizesForCategory(item.category).filter(
+      (size) => Number(item.stockBySize?.[size]) > 0,
+    );
+    if (inStockSizes.length === 1) {
+      addToCart({
+        id: item.id,
+        name: item.name,
+        price: Number(item.price),
+        originalPrice: Number(item.originalPrice ?? item.price),
+        image: item.image,
+        size: inStockSizes[0],
+        stockBySize: item.stockBySize,
+      });
+      showPremiumAlert("Added to cart", `${item.name} (${inStockSizes[0]}) is in your cart.`);
+      return;
+    }
+    // More than one size (or none in stock): choose on the product page.
+    router.push({ pathname: "/product/[id]", params: { id: item.id } });
+  };
 
   return (
     <GradientBackground>
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <Text style={styles.wordmark}>DNA TSHIRT</Text>
+        <View accessibilityLabel="DNA TSHIRT">
+          <Svg width={92} height={38} viewBox="0 0 118 46">
+            <Defs>
+              <SvgLinearGradient id="dnaAWishlist" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#FF8A00" />
+                <Stop offset="1" stopColor="#FF2E7E" />
+              </SvgLinearGradient>
+            </Defs>
+            <SvgText x="0" y="38" fontSize="44" fontWeight="900" fill="#0B1226">
+              DN<TSpan fill="url(#dnaAWishlist)">A</TSpan>
+            </SvgText>
+          </Svg>
+          <Text style={styles.logoSub}>T S H I R T</Text>
+        </View>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Notifications"
@@ -71,10 +121,12 @@ export default function Wishlist() {
       <View style={styles.titleRow}>
         <View>
           <Text style={styles.eyebrow}>YOUR COLLECTION</Text>
-          <Text style={styles.title}>WISHLIST</Text>
+          <Text style={styles.title}>My Wishlist</Text>
         </View>
         <View style={styles.countBadge}>
-          <Text style={styles.countText}>{visibleWishlistItems.length}</Text>
+          <Text style={styles.countText}>
+            {visibleWishlistItems.length} {visibleWishlistItems.length === 1 ? "item" : "items"}
+          </Text>
         </View>
       </View>
       <Text style={styles.subtitle}>
@@ -83,20 +135,69 @@ export default function Wishlist() {
           : `${visibleWishlistItems.length} items saved for later`}
       </Text>
 
+      {visibleWishlistItems.length > 0 && categories.length > 1 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}
+        >
+          {categories.map((category) => {
+            const selected = category === selectedCategory;
+            return (
+              <TouchableOpacity
+                key={category}
+                accessibilityRole="button"
+                accessibilityLabel={`Filter ${category}`}
+                accessibilityState={{ selected }}
+                style={[styles.chip, selected && styles.chipSelected]}
+                onPress={() => setSelectedCategory(category)}
+                activeOpacity={0.85}
+              >
+                {selected ? (
+                  <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.chipInner}>
+                    <Text style={styles.chipTextSelected}>{category}</Text>
+                  </LinearGradient>
+                ) : (
+                  <View style={styles.chipInner}>
+                    <Text style={styles.chipText}>{category}</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      )}
+
       <FlatList
-        data={visibleWishlistItems}
+        data={filteredItems}
         numColumns={2}
         keyExtractor={(item) => item.id}
         columnWrapperStyle={
-          visibleWishlistItems.length ? styles.columns : undefined
+          filteredItems.length ? styles.columns : undefined
         }
         contentContainerStyle={
-          visibleWishlistItems.length
+          filteredItems.length
             ? styles.listContent
             : styles.emptyListContent
         }
         showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => <ProductCard item={item} />}
+        renderItem={({ item }) => (
+          <View style={styles.itemWrap}>
+            <ProductCard item={item} fullWidth />
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`Add ${item.name} to cart`}
+              style={styles.addButton}
+              onPress={() => handleAddToCart(item)}
+              activeOpacity={0.85}
+            >
+              <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.addButtonInner}>
+                <Ionicons name="cart-outline" size={15} color="#FFFFFF" />
+                <Text style={styles.addButtonText}>Add to Cart</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        )}
         ListEmptyComponent={
           failed || offline ? (
             <View style={styles.stateCard}>
@@ -178,12 +279,36 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 29,
   },
-  wordmark: {
+  logoSub: {
     color: colors.black,
-    fontSize: 20,
-    fontWeight: "900",
-    letterSpacing: -0.6,
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 4.5,
+    marginTop: -2,
   },
+  chipsRow: { gap: 8, paddingBottom: 14 },
+  chip: {
+    borderRadius: 999,
+    overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.75)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.9)",
+  },
+  chipSelected: { borderColor: "transparent" },
+  chipInner: { minHeight: 38, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", borderRadius: 999 },
+  chipText: { color: colors.black, fontSize: 12, fontWeight: "800" },
+  chipTextSelected: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
+  itemWrap: { width: "48.5%", marginBottom: 14 },
+  addButton: { borderRadius: 999, overflow: "hidden" },
+  addButtonInner: {
+    minHeight: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 999,
+  },
+  addButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   notificationButton: {
     width: 44,
     height: 44,
@@ -218,8 +343,8 @@ const styles = StyleSheet.create({
   },
   countBadge: {
     minWidth: 30,
-    height: 30,
-    borderRadius: 15,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: "#FF2E7E",
     alignItems: "center",
     justifyContent: "center",
@@ -239,8 +364,10 @@ const styles = StyleSheet.create({
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.72)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.85)",
+    borderRadius: 24,
     paddingHorizontal: 20,
     paddingVertical: 36,
     elevation: 2,
@@ -254,8 +381,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.72)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.85)",
+    borderRadius: 24,
     paddingHorizontal: 20,
     paddingVertical: 36,
     marginBottom: 110,
