@@ -240,8 +240,8 @@ return (
     <Ionicons name="arrow-back" size={22} color="#0B1226" />
   </Pressable>
   <View style={{ flex: 1 }}>
-    <Text style={styles.title}>Analytics</Text>
-    <Text style={styles.subtitle}>Sales, orders and stock at a glance</Text>
+    <Text numberOfLines={1} style={styles.title}>Analytics</Text>
+    <Text numberOfLines={1} style={styles.subtitle}>Sales, orders and stock at a glance</Text>
   </View>
 </View>
 <ScrollView
@@ -339,9 +339,9 @@ Low Stock
 
 <View style={styles.chartCard}>
   <View style={styles.chartHeader}>
-    <Text style={styles.sectionTitle}>📈 Revenue Trend</Text>
+    <Text numberOfLines={1} style={styles.sectionTitle}>📈 Revenue Trend</Text>
 
-    <Text style={styles.chartPeriod}>
+    <Text numberOfLines={1} style={styles.chartPeriod}>
       LAST 4 WEEKS
     </Text>
   </View>
@@ -385,7 +385,7 @@ Low Stock
 
 
 <View style={styles.chartCard}>
-  <Text style={styles.sectionTitle}>📦 Recent Orders</Text>
+  <Text numberOfLines={1} style={styles.sectionTitle}>📦 Recent Orders</Text>
 
   {orders.length === 0 ? (
     <Text style={styles.emptyText}>
@@ -398,7 +398,7 @@ Low Stock
         style={styles.listItem}
       >
         <View>
-          <Text style={styles.listTitle}>
+          <Text numberOfLines={1} style={styles.listTitle}>
             Order #{order.id?.substring(0, 6)}
           </Text>
 
@@ -412,7 +412,7 @@ Low Stock
             ₹{order.total || 0}
           </Text>
 
-          <Text style={styles.status}>
+          <Text numberOfLines={1} style={styles.status}>
             {order.status}
           </Text>
         </View>
@@ -425,7 +425,7 @@ Low Stock
 
 
 <View style={styles.chartCard}>
-  <Text style={styles.sectionTitle}>
+  <Text numberOfLines={1} style={styles.sectionTitle}>
     🏆 Top Selling Products
   </Text>
 
@@ -440,7 +440,7 @@ Low Stock
         style={styles.listItem}
       >
         <View>
-          <Text style={styles.listTitle}>
+          <Text numberOfLines={1} style={styles.listTitle}>
             {index + 1}. {product.name}
           </Text>
 
@@ -462,7 +462,7 @@ Low Stock
 
 
 <View style={styles.chartCard}>
-  <Text style={styles.sectionTitle}>
+  <Text numberOfLines={1} style={styles.sectionTitle}>
     ⚠️ Low Stock Products
   </Text>
 
@@ -476,7 +476,7 @@ Low Stock
         key={item.id}
         style={styles.listItem}
       >
-        <Text style={styles.listTitle}>
+        <Text numberOfLines={1} style={styles.listTitle}>
           {item.name}
         </Text>
 
@@ -508,11 +508,10 @@ alignItems:"center",
 },
 
 title:{
-fontSize:22,
-fontWeight:"800",
-color:"#0B1226",
-},
-subtitle:{ fontSize:13, color:"#5B5566", marginTop:2 },
+fontSize: 22,
+fontWeight: "800",
+color:"#0B1226", lineHeight: 27, },
+subtitle:{ fontSize: 13, color:"#5B5566", marginTop: 2, lineHeight: 18, },
 header:{ flexDirection:"row", alignItems:"center", gap:10, paddingHorizontal:16, paddingVertical:12 },
 backBtn:{ width:44, height:44, borderRadius:22, backgroundColor:"rgba(255,255,255,0.85)", alignItems:"center", justifyContent:"center" },
 loaderText:{ color:"#5B5566", fontWeight:"600", marginTop:12 },

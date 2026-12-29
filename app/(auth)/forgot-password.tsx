@@ -65,8 +65,8 @@ export default function ForgotPasswordScreen() {
           </View>
 
           <View style={styles.card}>
-          <Text style={styles.eyebrow}>ACCOUNT SUPPORT</Text>
-          <Text style={styles.title}>Reset your password</Text>
+          <Text numberOfLines={1} style={styles.eyebrow}>ACCOUNT SUPPORT</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.title}>Reset your password</Text>
           <Text style={styles.description}>Enter your account email and we’ll send a link to reset your password.</Text>
           <Text style={styles.label}>Email address</Text>
           <TextInput
@@ -94,7 +94,7 @@ export default function ForgotPasswordScreen() {
             activeOpacity={0.85}
           >
             <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryGradient}>
-              {sending ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>SEND RESET LINK</Text>}
+              {sending ? <ActivityIndicator color="#FFFFFF" /> : <Text numberOfLines={1} style={styles.primaryButtonText}>SEND RESET LINK</Text>}
             </LinearGradient>
           </TouchableOpacity>
           </View>
@@ -121,15 +121,15 @@ const styles = StyleSheet.create({
   logoWrap: { alignSelf: "flex-start", marginBottom: 20, marginLeft: 4 },
   logoSub: { color: "#0B1226", fontSize: 12, fontWeight: "800", letterSpacing: 5, marginTop: -2 },
   card: {
-    backgroundColor: "#FFFFFF", borderRadius: 20, padding: 22,
+    backgroundColor: "#FFFFFF", borderRadius: 28, padding: 24,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.12, shadowRadius: 24, elevation: 4,
   },
-  eyebrow: { color: "#FF2E7E", fontSize: 11, fontWeight: "800", letterSpacing: 1.6, marginBottom: 6 },
-  title: { color: "#0B1226", fontSize: 30, lineHeight: 36, fontWeight: "900", letterSpacing: -0.6 },
-  description: { color: "#5B6478", fontSize: 14, lineHeight: 20, marginTop: 8, marginBottom: 24 },
+  eyebrow: { color: "#FF2E7E", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 6, lineHeight: 14, },
+  title: { color: "#0B1226", fontSize: 32, lineHeight: 38, fontWeight: "900", letterSpacing: -0.6},
+  description: { color: "#5B6478", fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 24},
   label: { color: "#0B1226", fontSize: 13, fontWeight: "700", marginBottom: 8 },
   input: {
-    minHeight: 56, borderWidth: 1.5, borderColor: "#E5E7F0", borderRadius: 14, paddingHorizontal: 16,
+    minHeight: 58, borderWidth: 1.5, borderColor: "#E5E7F0", borderRadius: 999, paddingHorizontal: 18,
     color: "#0B1226", fontSize: 15, backgroundColor: "#F8F9FC", marginBottom: 18,
   },
   inputFocused: { borderColor: "#FF2E7E", backgroundColor: "#FFFFFF" },

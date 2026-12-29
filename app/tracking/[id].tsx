@@ -127,7 +127,7 @@ export default function OrderTracking() {
             <View style={styles.emptyIcon}>
               <Ionicons name="cube-outline" size={27} color="#FF2E7E" />
             </View>
-            <Text style={styles.emptyTitle}>Order not found</Text>
+            <Text numberOfLines={1} style={styles.emptyTitle}>Order not found</Text>
             <Text style={styles.emptyText}>We couldn’t find tracking details for this order.</Text>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.backButton} onPress={() => router.back()}>
               <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.backButtonInner}>
@@ -155,12 +155,12 @@ export default function OrderTracking() {
           >
             <Ionicons name="arrow-back" size={21} color={colors.black} />
           </TouchableOpacity>
-          <Text style={styles.wordmark}>DNA TSHIRT</Text>
+          <Text numberOfLines={1} style={styles.wordmark}>DNA TSHIRT</Text>
           <View style={styles.headerSpacer} />
         </View>
 
-        <Text style={styles.eyebrow}>ORDER TRACKING</Text>
-        <Text style={styles.pageTitle}>{isReturned ? "ORDER RETURNED" : isCancelled ? "ORDER CANCELLED" : currentStep.title.toUpperCase()}</Text>
+        <Text numberOfLines={1} style={styles.eyebrow}>ORDER TRACKING</Text>
+        <Text numberOfLines={1} style={styles.pageTitle}>{isReturned ? "ORDER RETURNED" : isCancelled ? "ORDER CANCELLED" : currentStep.title.toUpperCase()}</Text>
         <Text style={styles.introText}>
           {isReturned ? "The parcel has been returned to the store." : isCancelled ? "This order has been cancelled." : currentStep.detail}
         </Text>
@@ -190,7 +190,7 @@ export default function OrderTracking() {
           </View>
         ) : (
           <View style={styles.timelineCard}>
-            <Text style={styles.sectionTitle}>DELIVERY PROGRESS</Text>
+            <Text numberOfLines={1} style={styles.sectionTitle}>DELIVERY PROGRESS</Text>
             {steps.map((step, index) => {
               const complete = activeStepIndex >= index;
               const active = activeStepIndex === index;
@@ -217,7 +217,7 @@ export default function OrderTracking() {
 
         {!isClosed && tracking && (
           <View style={styles.courierCard}>
-            <Text style={styles.sectionTitle}>COURIER TRACKING</Text>
+            <Text numberOfLines={1} style={styles.sectionTitle}>COURIER TRACKING</Text>
             <Text style={styles.courierName}>{tracking.courier}</Text>
             <Text style={styles.trackingNumber} selectable>{tracking.number}</Text>
             {tracking.url && (
@@ -256,14 +256,14 @@ const colors = {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "transparent" },
-  content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 125 },
-  header: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 24 },
+  content: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 125 },
+  header: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20},
   backIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 1, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 8 },
-  wordmark: { color: colors.black, fontSize: 15, fontWeight: "900", letterSpacing: 0.4 },
+  wordmark: { color: colors.black, fontSize: 15, fontWeight: "900", letterSpacing: 0.5, lineHeight: 18, },
   headerSpacer: { width: 44 },
-  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.6, marginBottom: 6 },
-  pageTitle: { color: colors.black, fontSize: 30, lineHeight: 35, fontWeight: "900", letterSpacing: -0.8 },
-  introText: { color: colors.gray, fontSize: 14, lineHeight: 20, marginTop: 7, marginBottom: 20 },
+  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 6, lineHeight: 14, },
+  pageTitle: { color: colors.black, fontSize: 30, lineHeight: 36, fontWeight: "900", letterSpacing: -0.8},
+  introText: { color: colors.gray, fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 18},
   orderCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 80, flexDirection: "row", alignItems: "center", paddingHorizontal: 16, paddingVertical: 14, marginBottom: 16, gap: 4 },
   orderIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center", marginRight: 12 },
   orderInfo: { flex: 1 },

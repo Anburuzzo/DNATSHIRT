@@ -518,8 +518,8 @@ export default function Checkout() {
           <View style={styles.headerSpacer} />
         </View>
 
-        <Text style={styles.eyebrow}>ALMOST YOURS</Text>
-        <Text style={styles.pageTitle}>Checkout</Text>
+        <Text numberOfLines={1} style={styles.eyebrow}>ALMOST YOURS</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.pageTitle}>Checkout</Text>
 
         {!!pending&&<View style={styles.pendingCard}><View style={styles.pendingHead}><Ionicons name="alert-circle-outline" size={20} color="#9A4A00" /><Text style={styles.pendingTitle}>Check your previous payment</Text></View><Text selectable style={styles.pendingText}>Verify your last order before paying again. Payment reference: {pending}</Text><View style={styles.pendingActions}><TouchableOpacity accessibilityRole="button" accessibilityLabel="View orders to check previous payment" style={styles.pendingButton} onPress={()=>router.push("/orders")}><Text style={styles.pendingButtonText}>View orders →</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" accessibilityLabel="Mark previous payment resolved" style={styles.pendingButton} onPress={()=>showPremiumAlert("Payment resolved?","Only clear this after confirming the order or refund with the store.",[{text:"Keep reminder"},{text:"Resolved",onPress:async()=>{await AsyncStorage.removeItem(key);remember("")}}])}><Text style={styles.pendingButtonText}>Mark resolved</Text></TouchableOpacity></View></View>}
         <View style={styles.progressRow}>
@@ -541,9 +541,9 @@ export default function Checkout() {
         </View>
 
         <View style={styles.sectionHeadingRow}>
-          <Text style={styles.sectionTitle}>Delivery Address</Text>
+          <Text numberOfLines={1} style={styles.sectionTitle}>Delivery Address</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a delivery address" style={styles.addAddressTouch} onPress={openAddressForm}>
-            <Text style={styles.addAddressText}>+ Add</Text>
+            <Text numberOfLines={1} style={styles.addAddressText}>+ Add</Text>
           </TouchableOpacity>
         </View>
 
@@ -572,7 +572,7 @@ export default function Checkout() {
                   </View>
                   <View style={styles.addressCopy}>
                     <View style={styles.addressNameRow}>
-                      <Text style={styles.addressName}>{address.name}</Text>
+                      <Text numberOfLines={1} style={styles.addressName}>{address.name}</Text>
                       <View style={styles.addressTypeChip}><Text style={styles.addressType}>{address.type}</Text></View>{address.isDefault && <View style={styles.addressTypeChip}><Text style={styles.addressType}>DEFAULT</Text></View>}
                     </View>
                     <Text style={styles.addressLine}>{address.addressLine1}</Text>
@@ -607,8 +607,8 @@ export default function Checkout() {
         )}
 
         <View style={styles.sectionHeadingRow}>
-          <Text style={styles.sectionTitle}>Order Items</Text>
-          <Text style={styles.itemCount}>{totalQuantity} {totalQuantity === 1 ? "ITEM" : "ITEMS"}</Text>
+          <Text numberOfLines={1} style={styles.sectionTitle}>Order Items</Text>
+          <Text numberOfLines={1} style={styles.itemCount}>{totalQuantity} {totalQuantity === 1 ? "ITEM" : "ITEMS"}</Text>
         </View>
         <View style={styles.summaryCard}>
           {!cartItems.length && (
@@ -665,7 +665,7 @@ export default function Checkout() {
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>Coupon</Text>
+        <Text numberOfLines={1} style={styles.sectionTitle}>Coupon</Text>
         <View style={styles.couponCard}>
           <View style={styles.couponRow}>
             <TextInput
@@ -689,7 +689,7 @@ export default function Checkout() {
                 disabled={couponLoading}
                 onPress={removeCoupon}
               >
-                <Text style={styles.couponButtonText}>REMOVE</Text>
+                <Text numberOfLines={1} style={styles.couponButtonText}>REMOVE</Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
@@ -702,7 +702,7 @@ export default function Checkout() {
               >
                 {couponLoading
                   ? <ActivityIndicator color="#C81E5B" />
-                  : <Text style={styles.couponButtonText}>APPLY</Text>}
+                  : <Text numberOfLines={1} style={styles.couponButtonText}>APPLY</Text>}
               </TouchableOpacity>
             )}
           </View>
@@ -717,7 +717,7 @@ export default function Checkout() {
           {!!couponError && <Text style={styles.couponError}>{couponError}</Text>}
         </View>
 
-        <Text style={styles.sectionTitle}>Payment Method</Text>
+        <Text numberOfLines={1} style={styles.sectionTitle}>Payment Method</Text>
         <View style={styles.paymentList}>
           {!availability ? (
             <View style={styles.loadingAddress}>
@@ -770,7 +770,7 @@ export default function Checkout() {
           <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.placeOrderInner}>
             {loading ? <ActivityIndicator color="#FFFFFF" /> : (
               <>
-                <Text style={styles.placeOrderText}>{selectedMethod === "COD" ? "Place Order" : "Pay Now"} · ₹{totalAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</Text>
+                <Text numberOfLines={1} style={styles.placeOrderText}>{selectedMethod === "COD" ? "Place Order" : "Pay Now"} · ₹{totalAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</Text>
                 <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
               </>
             )}
@@ -796,8 +796,8 @@ export default function Checkout() {
             <View style={styles.modalHandle} />
             <View style={styles.modalHeader}>
               <View>
-                <Text style={styles.eyebrow}>DELIVERY DETAILS</Text>
-                <Text style={styles.modalTitle}>{editingAddressId ? "EDIT ADDRESS" : "ADD ADDRESS"}</Text>
+                <Text numberOfLines={1} style={styles.eyebrow}>DELIVERY DETAILS</Text>
+                <Text numberOfLines={1} style={styles.modalTitle}>{editingAddressId ? "EDIT ADDRESS" : "ADD ADDRESS"}</Text>
               </View>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={editingAddressId ? "Close edit address" : "Close add address"} style={styles.closeButton} onPress={() => setAddressModalVisible(false)}>
                 <Ionicons name="close" size={21} color={colors.black} />
@@ -842,7 +842,7 @@ export default function Checkout() {
               disabled={savingAddress}
             >
               <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveAddressInner}>
-                {savingAddress ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveAddressText}>{editingAddressId ? "SAVE ADDRESS" : "SAVE AND USE THIS ADDRESS"}</Text>}
+                {savingAddress ? <ActivityIndicator color="#FFFFFF" /> : <Text numberOfLines={1} style={styles.saveAddressText}>{editingAddressId ? "SAVE ADDRESS" : "SAVE AND USE THIS ADDRESS"}</Text>}
               </LinearGradient>
             </TouchableOpacity>
           </View>
@@ -879,7 +879,7 @@ function PaymentOption({
     >
       <View style={styles.paymentIcon}><Ionicons name={icon} size={20} color="#C81E5B" /></View>
       <View style={styles.paymentCopy}>
-        <Text style={styles.paymentTitle}>{title}</Text>
+        <Text numberOfLines={1} style={styles.paymentTitle}>{title}</Text>
         <Text style={styles.paymentSubtitle}>{subtitle}</Text>
       </View>
       <View style={[styles.paymentRadio, selected && styles.paymentRadioSelected]}>
@@ -918,12 +918,12 @@ const colors = {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "transparent" },
-  content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 42 },
-  header: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20 },
+  content: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 42 },
+  header: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20},
   backButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 1, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 8 },
   wordmark: { color: colors.black, fontSize: 15, fontWeight: "900", letterSpacing: 0.4 },
   headerSpacer: { width: 44 },
-  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 5 },
+  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 5, lineHeight: 14, },
   pageTitle: { color: colors.black, fontSize: 32, lineHeight: 37, fontWeight: "900", letterSpacing: -1, marginBottom: 18 },
   pendingCard: { borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, backgroundColor: "#FFF7E8", padding: 16, marginBottom: 20, gap: 8 },
   pendingHead: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -933,8 +933,8 @@ const styles = StyleSheet.create({
   pendingButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 999, backgroundColor: "#FFFFFF" },
   pendingButtonText: { color: "#C81E5B", fontSize: 13, fontWeight: "800" },
   logoWrap: { alignItems: "center" },
-  logoSub: { color: colors.black, fontSize: 8, fontWeight: "800", letterSpacing: 3.5, marginTop: -2 },
-  progressRow: { flexDirection: "row", alignItems: "flex-start", marginBottom: 22, paddingHorizontal: 6 },
+  logoSub: { color: colors.black, fontSize: 8, fontWeight: "800", letterSpacing: 3.5, marginTop: -2, lineHeight: 11, },
+  progressRow: { flexDirection: "row", alignItems: "flex-start", marginBottom: 22, paddingHorizontal: 0},
   progressCol: { alignItems: "center", gap: 6, width: 64 },
   progressStepActive: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
   progressStep: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(255,255,255,0.8)", borderWidth: 1, borderColor: "rgba(255,255,255,0.9)", alignItems: "center", justifyContent: "center" },
@@ -942,8 +942,8 @@ const styles = StyleSheet.create({
   progressLineActive: { backgroundColor: "#FF2E7E" },
   progressLabelActive: { color: colors.black, fontSize: 11, fontWeight: "900" },
   progressLabel: { color: colors.gray, fontSize: 11, fontWeight: "700" },
-  sectionHeadingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  sectionTitle: { color: colors.black, fontSize: 17, fontWeight: "900", marginBottom: 10 },
+  sectionHeadingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12, gap: 12, },
+  sectionTitle: { color: colors.black, fontSize: 17, fontWeight: "900", marginBottom: 0, lineHeight: 21, },
   addAddressTouch: { minHeight: 44, justifyContent: "center", paddingHorizontal: 6 },
   addAddressText: { color: "#C81E5B", fontSize: 11, fontWeight: "900", letterSpacing: 0.6 },
   loadingAddress: { backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 92, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginBottom: 24, padding: 16 },
@@ -999,7 +999,7 @@ const styles = StyleSheet.create({
   couponButtonText: { color: "#C81E5B", fontSize: 12, fontWeight: "900", letterSpacing: 0.7 },
   couponApplied: { color: "#15803D", fontSize: 13, fontWeight: "700" },
   couponError: { color: "#C81E5B", fontSize: 13, fontWeight: "600" },
-  paymentList: { marginTop: 10, marginBottom: 16, gap: 10 },
+  paymentList: { marginTop: 0, marginBottom: 16, gap: 10 },
   paymentOption: { backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 68, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.85)", flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, gap: 12 },
   paymentOptionSelected: { borderColor: "#FF2E7E", backgroundColor: "#FFF7FA" },
   paymentOptionDisabled: { opacity: 0.55 },

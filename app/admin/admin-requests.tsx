@@ -63,17 +63,17 @@ function OwnerRequests(){
         <TouchableOpacity accessibilityLabel="Go back" style={styles.back} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={22} color="#0B1226" />
         </TouchableOpacity>
-        <View style={styles.headerCopy}><Text style={styles.eyebrow}>STORE MANAGEMENT</Text><Text style={styles.title}>Admin requests</Text></View>
+        <View style={styles.headerCopy}><Text numberOfLines={1} style={styles.eyebrow}>STORE MANAGEMENT</Text><Text numberOfLines={1} style={styles.title}>Admin requests</Text></View>
       </View>
       <ScrollView
         contentContainerStyle={requests.length ? styles.list : styles.emptyList}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => loadRequests(true)} tintColor="#FF3D8A" colors={["#FF3D8A"]} />}
       >
         {loading ? <View style={styles.empty}><ActivityIndicator color="#FF3D8A" size="large" /><Text style={styles.emptyText}>Loading requests…</Text></View> : error ? <Text style={styles.error}>{error}</Text> : requests.length === 0 ? (
-          <View style={styles.empty}><Text style={styles.emptyTitle}>All caught up</Text><Text style={styles.emptyText}>New admin access requests will appear here.</Text></View>
+          <View style={styles.empty}><Text numberOfLines={1} style={styles.emptyTitle}>All caught up</Text><Text style={styles.emptyText}>New admin access requests will appear here.</Text></View>
         ) : requests.map((item) => (
           <View key={item.uid} style={styles.card}>
-            <View style={styles.cardHeading}><View style={styles.avatar}><Ionicons name="person-outline" size={20} color="#B23A6B" /></View><View style={styles.details}><Text style={styles.email}>{item.email}</Text><Text style={styles.meta}>{item.createdAt ? `Requested ${new Date(item.createdAt).toLocaleDateString("en-IN")}` : "Admin access requested"}</Text><Text style={[styles.meta, item.emailVerified ? styles.verified : styles.unverified]}>{item.emailVerified ? "EMAIL VERIFIED" : "EMAIL VERIFICATION REQUIRED"}</Text></View><View style={styles.pending}><Text style={styles.pendingText}>PENDING</Text></View></View>
+            <View style={styles.cardHeading}><View style={styles.avatar}><Ionicons name="person-outline" size={20} color="#B23A6B" /></View><View style={styles.details}><Text numberOfLines={1} style={styles.email}>{item.email}</Text><Text style={styles.meta}>{item.createdAt ? `Requested ${new Date(item.createdAt).toLocaleDateString("en-IN")}` : "Admin access requested"}</Text><Text style={[styles.meta, item.emailVerified ? styles.verified : styles.unverified]}>{item.emailVerified ? "EMAIL VERIFIED" : "EMAIL VERIFICATION REQUIRED"}</Text></View><View style={styles.pending}><Text numberOfLines={1} style={styles.pendingText}>PENDING</Text></View></View>
             <Text style={styles.note}>Approving grants this account access to store orders, products and settings.</Text>
             <View style={styles.actions}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel={"Reject " + item.email} style={styles.rejectButton} onPress={() => review(item, "reject")} disabled={busyUid !== null}><Text style={styles.rejectText}>Reject</Text></TouchableOpacity>
@@ -93,12 +93,12 @@ function OwnerRequests(){
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" },
   headerCopy: { flex: 1 },
-  eyebrow: { fontSize: 10, fontWeight: "800", letterSpacing: 1.4, color: "#B23A6B" },
-  title: { marginTop: 2, fontSize: 22, fontWeight: "800", color: "#0B1226" },
-  list: { padding: 16, gap: 12, paddingBottom: 32 },
+  eyebrow: { fontSize: 11, fontWeight: "800", letterSpacing: 1.5, color: "#B23A6B", lineHeight: 14, },
+  title: { marginTop: 2, fontSize: 22, fontWeight: "800", color: "#0B1226", lineHeight: 27, },
+  list: { padding: 16, gap: 12, paddingBottom: 32, paddingHorizontal: 16, paddingTop: 4, },
   emptyList: { flexGrow: 1, justifyContent: "center", padding: 24 },
   card: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 16, shadowColor: "#7A4A6B", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   cardHeading: { flexDirection: "row", alignItems: "center" },

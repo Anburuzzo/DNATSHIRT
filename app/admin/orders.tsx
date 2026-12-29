@@ -217,8 +217,8 @@ export default function OrdersScreen() {
           <Ionicons name="arrow-back" size={22} color="#0B1226" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Orders</Text>
-          <Text style={styles.subtitle}>Track and update customer orders</Text>
+          <Text numberOfLines={1} style={styles.title}>Orders</Text>
+          <Text numberOfLines={1} style={styles.subtitle}>Track and update customer orders</Text>
         </View>
       </View>
 
@@ -324,7 +324,7 @@ export default function OrdersScreen() {
     <View style={styles.orderCard}>
 
       <View style={styles.rowBetween}>
-        <Text style={styles.customerName}>
+        <Text numberOfLines={1} style={styles.customerName}>
           {item.customerName || "Customer"}
         </Text>
 
@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  subtitle: { fontSize: 13, color: "#5B5566", marginTop: 2 },
+  subtitle: { fontSize: 13, color: "#5B5566", marginTop: 2, lineHeight: 18, },
   loaderText: { color: "#5B5566", fontWeight: "600", marginTop: 12 },
 
   loader: {
@@ -449,8 +449,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: "800",
-    color: "#0B1226",
-  },
+    color: "#0B1226", lineHeight: 27, },
 
   searchInput: {
     backgroundColor: "#FFFFFF",

@@ -46,7 +46,7 @@ export default function AdminHome() {
     <GradientBackground>
     <SafeAreaView
       style={{ flex: 1 }}
-      edges={["bottom"]}
+      edges={["top", "left", "right"]}
     >
     <ScrollView
     style={styles.container}
@@ -56,13 +56,13 @@ export default function AdminHome() {
     }}
     showsVerticalScrollIndicator={false}
   >
-<Text style={styles.greeting}>STORE MANAGEMENT</Text>
+<Text numberOfLines={1} style={styles.greeting}>STORE MANAGEMENT</Text>
 
-      <Text style={styles.title}>
+      <Text numberOfLines={1} style={styles.title}>
         DNATSHIRT
       </Text>
 
-      <Text style={styles.subtitle}>
+      <Text numberOfLines={1} style={styles.subtitle}>
         Admin dashboard
       </Text>
 
@@ -70,9 +70,9 @@ export default function AdminHome() {
       {loadError ? <Text style={styles.loadError}>{loadError}</Text> : null}
       {loading ? <ActivityIndicator color="#FF3D8A" style={{ marginBottom: 16 }} /> : null}
       <View style={styles.linkGroup}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Sales report and size alerts" style={styles.linkCard} onPress={()=>router.push("/admin/seller-report")}><Text style={styles.linkText}>Sales report & size alerts</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Store name, logo, banner and description" style={styles.linkCard} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"store"}})}><Text style={styles.linkText}>Store name, logo, banner & description</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
-        {user?.uid!=="csZYq2Qf9Nf5RihzR4VABKl6MQb2"&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Seller verification" style={styles.linkCard} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"verification"}})}><Text style={styles.linkText}>Seller verification</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Sales report and size alerts" style={styles.linkCard} onPress={()=>router.push("/admin/seller-report")}><Text numberOfLines={1} style={styles.linkText}>Sales report & size alerts</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Store name, logo, banner and description" style={styles.linkCard} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"store"}})}><Text numberOfLines={1} style={styles.linkText}>Store name, logo, banner & description</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
+        {user?.uid!=="csZYq2Qf9Nf5RihzR4VABKl6MQb2"&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Seller verification" style={styles.linkCard} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"verification"}})}><Text numberOfLines={1} style={styles.linkText}>Seller verification</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>}
       </View>
 
       <View style={styles.statsContainer}>
@@ -126,7 +126,7 @@ export default function AdminHome() {
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Products awaiting review" style={styles.followUpRow} onPress={()=>router.push("/admin/manage-products")}><Text style={styles.followUpText}>{stats.pending} awaiting review · {stats.fixes} need attention</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="New orders to prepare" style={styles.followUpRow} onPress={()=>router.push("/admin/orders")}><Text style={styles.followUpText}>{stats.placed} new orders to prepare</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
       </View>}
-      <Text style={styles.sectionTitle}>
+      <Text numberOfLines={1} style={styles.sectionTitle}>
         Quick Actions
       </Text>
 
@@ -141,7 +141,7 @@ export default function AdminHome() {
         <Text style={styles.actionIcon}>📦</Text>
 
         <View style={styles.actionContent}>
-          <Text style={styles.actionTitle}>
+          <Text numberOfLines={1} style={styles.actionTitle}>
             Manage Products
           </Text>
 
@@ -164,7 +164,7 @@ export default function AdminHome() {
         <Text style={styles.actionIcon}>🛒</Text>
 
         <View style={styles.actionContent}>
-          <Text style={styles.actionTitle}>
+          <Text numberOfLines={1} style={styles.actionTitle}>
             Orders
           </Text>
 
@@ -187,7 +187,7 @@ export default function AdminHome() {
         <Text style={styles.actionIcon}>📈</Text>
 
         <View style={styles.actionContent}>
-          <Text style={styles.actionTitle}>
+          <Text numberOfLines={1} style={styles.actionTitle}>
             Analytics
           </Text>
 
@@ -207,7 +207,7 @@ export default function AdminHome() {
       >
         <Text style={styles.actionIcon}>👥</Text>
         <View style={styles.actionContent}>
-          <Text style={styles.actionTitle}>Admin Access Requests</Text>
+          <Text numberOfLines={1} style={styles.actionTitle}>Admin Access Requests</Text>
           <Text style={styles.actionSubtitle}>Approve or reject new admins</Text>
         </View>
         <Text style={styles.arrow}>›</Text>
@@ -224,7 +224,7 @@ export default function AdminHome() {
         <Text style={styles.actionIcon}>⚙️</Text>
 
         <View style={styles.actionContent}>
-          <Text style={styles.actionTitle}>
+          <Text numberOfLines={1} style={styles.actionTitle}>
             Settings
           </Text>
 
@@ -250,25 +250,22 @@ const styles = StyleSheet.create({
   greeting: {
     color: "#B23A6B",
     fontWeight: "800",
-    letterSpacing: 1.4,
+    letterSpacing: 1.5,
     fontSize: 11,
-    marginTop: 15,
-  },
+    marginTop: 0, lineHeight: 14, marginBottom: 5, },
 
   title: {
     fontSize: 30,
-    fontWeight: "bold",
+    fontWeight: "900",
     color: "#0B1226",
-    letterSpacing: -1,
-    marginTop: 5,
-  },
+    letterSpacing: -0.8,
+    marginTop: 0, lineHeight: 36, },
 
   subtitle: {
-    fontSize: 15,
+    fontSize: 14,
     color: "#5B5566",
-    marginTop: 5,
-    marginBottom: 25,
-  },
+    marginTop: 6,
+    marginBottom: 20, lineHeight: 20, },
 
   statsContainer: {
     flexDirection: "row",
@@ -310,11 +307,10 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: "900",
+    fontSize: 18,
+    fontWeight: "800",
     color: "#0B1226",
-    marginVertical: 20,
-  },
+    marginVertical: 16, lineHeight: 22, },
 
   actionCard: {
     backgroundColor: "#FFFFFF",

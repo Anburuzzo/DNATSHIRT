@@ -53,8 +53,8 @@ export default function Report() {
             <Ionicons name="arrow-back" size={22} color="#0B1226" />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <Text style={s.headerTitle}>Seller report</Text>
-            <Text style={s.headerSub}>Delivered sales & size alerts</Text>
+            <Text numberOfLines={1} style={s.headerTitle}>Seller report</Text>
+            <Text numberOfLines={1} style={s.headerSub}>Delivered sales & size alerts</Text>
           </View>
         </View>
         <ScrollView contentContainerStyle={s.body}>
@@ -99,7 +99,7 @@ export default function Report() {
                 <Ionicons name="download-outline" size={20} color="#B23A6B" />
                 <Text style={s.exportText}>Export orders · CSV</Text>
               </Pressable>
-              <Text style={s.sectionTitle}>
+              <Text numberOfLines={1} style={s.sectionTitle}>
                 Restock alerts · 3 units or fewer
               </Text>
               {!alerts.length && (
@@ -149,9 +149,9 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: { fontSize: 22, fontWeight: "800", color: "#0B1226" },
-  headerSub: { fontSize: 13, color: "#5B5566", marginTop: 2 },
-  body: { gap: 12, padding: 16, paddingBottom: 32 },
+  headerTitle: { fontSize: 22, fontWeight: "800", color: "#0B1226", lineHeight: 27, },
+  headerSub: { fontSize: 13, color: "#5B5566", marginTop: 2, lineHeight: 18, },
+  body: { gap: 12, padding: 16, paddingBottom: 32, paddingHorizontal: 16, paddingTop: 4, },
   card: {
     backgroundColor: "white",
     borderRadius: 20,

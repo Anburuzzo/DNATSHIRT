@@ -142,8 +142,8 @@ const pickLogo = async () => {
         <Ionicons name="arrow-back" size={22} color="#0B1226" />
       </TouchableOpacity>
       <View style={{ flex: 1 }}>
-        <Text style={styles.title}>Settings</Text>
-        <Text style={styles.subtitle}>Configure your DNATSHIRT store.</Text>
+        <Text numberOfLines={1} style={styles.title}>Settings</Text>
+        <Text numberOfLines={1} style={styles.subtitle}>Configure your DNATSHIRT store.</Text>
       </View>
       {loading && <ActivityIndicator color="#FF3D8A" />}
     </View>
@@ -581,8 +581,7 @@ const pickLogo = async () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: 16,
-  },
+    paddingHorizontal: 16, paddingTop: 4, },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -609,14 +608,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 22,
     fontWeight: "800",
-    color: "#0B1226",
-  },
+    color: "#0B1226", lineHeight: 27, },
 
   subtitle: {
     fontSize: 13,
     color: "#5B5566",
-    marginTop: 2,
-  },
+    marginTop: 2, lineHeight: 18, },
 
   card: {
     backgroundColor: "#fff",

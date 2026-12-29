@@ -299,7 +299,7 @@ export default function AddProduct() {
           >
             <Ionicons name="arrow-back" size={22} color="#0B1226" />
           </TouchableOpacity>
-          <View style={{flex:1}}><Text style={s.title}>Add product</Text><Text style={s.subtitle}>Photos, price and stock by size</Text></View><TouchableOpacity accessibilityRole="button" accessibilityLabel="Save draft" style={s.draftBtn} disabled={busy} onPress={async()=>{try{await AsyncStorage.setItem(draftKey,JSON.stringify({colour,chest,name,images,originalPrice,price,category,description,stockBySize}));showPremiumAlert("Draft saved","Saved on this device.")}catch{showPremiumAlert("Could not save draft")}}}><Text style={s.draftText}>Save draft</Text></TouchableOpacity>
+          <View style={{flex:1}}><Text numberOfLines={1} style={s.title}>Add product</Text><Text numberOfLines={1} style={s.subtitle}>Photos, price and stock by size</Text></View><TouchableOpacity accessibilityRole="button" accessibilityLabel="Save draft" style={s.draftBtn} disabled={busy} onPress={async()=>{try{await AsyncStorage.setItem(draftKey,JSON.stringify({colour,chest,name,images,originalPrice,price,category,description,stockBySize}));showPremiumAlert("Draft saved","Saved on this device.")}catch{showPremiumAlert("Could not save draft")}}}><Text numberOfLines={1} style={s.draftText}>Save draft</Text></TouchableOpacity>
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -534,7 +534,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  subtitle: { fontSize: 13, color: "#5B5566", marginTop: 2 },
+  subtitle: { fontSize: 13, color: "#5B5566", marginTop: 2, lineHeight: 18, },
   draftBtn: {
     minHeight: 44,
     paddingHorizontal: 14,
@@ -544,7 +544,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   draftText: { fontSize: 13, fontWeight: "800", color: "#B23A6B" },
-  title: { fontSize: 22, fontWeight: "800", color: "#0B1226" },
+  title: { fontSize: 22, fontWeight: "800", color: "#0B1226", lineHeight: 27, },
   body: { padding: 16, paddingTop: 4, paddingBottom: 24, gap: 12, flexGrow: 1 },
   card: {
     backgroundColor: "white",

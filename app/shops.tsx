@@ -39,7 +39,7 @@ function StoreHeader({ shop, count, uid }: { shop: Shop; count: number; uid?: st
     <View style={{ marginTop: -34, marginLeft: 14 }}><Logo shop={shop} /></View>
     <View style={s.row}>
       <View style={{ flex: 1 }}>
-        <Text style={s.title}>{shop.name}</Text>
+        <Text numberOfLines={1} style={s.title}>{shop.name}</Text>
         <Text style={s.muted}>{count} {count === 1 ? "product" : "products"}</Text>
       </View>
       {uid !== shop.id && <Pressable accessibilityRole="button" onPress={toggle}
@@ -127,11 +127,11 @@ export default function Shops() {
 const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingVertical: 14 },
   directory: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", paddingVertical: 16, paddingBottom: 115 },
-  title: { fontSize: 23, fontWeight: "900", color: "#0B1226" },
+  title: { fontSize: 22, fontWeight: "900", color: "#0B1226", lineHeight: 27, },
   banner: { width: "100%", height: 165, borderRadius: 18, backgroundColor: "#FFE8D6" },
-  muted: { fontSize: 14, lineHeight: 21, color: "#596170" },
+  muted: { fontSize: 14, lineHeight: 20, color: "#596170" },
   follow: { borderRadius: 14, borderWidth: 1, borderColor: "#BD3044", paddingVertical: 10, paddingHorizontal: 16 },
-  action: { color: "#BD3044", fontWeight: "700" },
+  action: { color: "#BD3044", fontWeight: "800", fontSize: 14, lineHeight: 18, },
   chip: { borderRadius: 22, backgroundColor: "#F1F2F5", paddingHorizontal: 18, paddingVertical: 11 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
 });

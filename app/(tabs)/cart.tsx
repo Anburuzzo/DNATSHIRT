@@ -36,12 +36,12 @@ export default function Cart() {
     <ScrollView contentContainerStyle={styles.emptyScroll} showsVerticalScrollIndicator={false}>
       <View style={styles.emptyCard}>
         <View style={styles.emptyIcon}><Ionicons name="bag-outline" size={28} color="#FF2E7E" /></View>
-        <Text style={styles.eyebrow}>YOUR BAG</Text>
-        <Text style={styles.emptyTitle}>Nothing in your bag yet.</Text>
+        <Text numberOfLines={1} style={styles.eyebrow}>YOUR BAG</Text>
+        <Text numberOfLines={1} style={styles.emptyTitle}>Nothing in your bag yet.</Text>
         <Text style={[styles.muted, styles.emptyMuted]}>Find your next favourite and it’ll show up here.</Text>
         <TouchableOpacity accessibilityRole="button" style={styles.blackButton} onPress={() => router.replace("/home")}>
           <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.buttonInner}>
-            <Text style={styles.buttonText}>SHOP THE COLLECTION</Text>
+            <Text numberOfLines={1} style={styles.buttonText}>SHOP THE COLLECTION</Text>
             <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
           </LinearGradient>
         </TouchableOpacity>
@@ -56,7 +56,7 @@ export default function Cart() {
     <GradientBackground>
     <SafeAreaView style={styles.page} edges={["top"]}>
       <View style={styles.header}>
-        <View style={styles.titleRow}><Text style={styles.title}>Your Cart</Text><LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.countPill}><Ionicons name="cart-outline" size={14} color="#FFFFFF" /><Text style={styles.countPillText}>{itemCount} {itemCount === 1 ? "Item" : "Items"}</Text></LinearGradient></View>
+        <View style={styles.titleRow}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.title}>Your Cart</Text><LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.countPill}><Ionicons name="cart-outline" size={14} color="#FFFFFF" /><Text numberOfLines={1} style={styles.countPillText}>{itemCount} {itemCount === 1 ? "Item" : "Items"}</Text></LinearGradient></View>
         <Text style={styles.muted}>Review your picks & checkout</Text>
         {freeAbove > 0 && (
           <View style={styles.freeCard}>
@@ -64,8 +64,8 @@ export default function Cart() {
               <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.freeIcon}><Ionicons name="car-outline" size={18} color="#FFFFFF" /></LinearGradient>
               <View style={styles.freeCopy}>
                 {deliveryCharge === 0
-                  ? <Text style={styles.freeTitle}>You’ve unlocked <Text style={styles.freeAccent}>FREE Delivery</Text></Text>
-                  : <Text style={styles.freeTitle}>Add ₹{(freeAbove - subtotal).toLocaleString("en-IN")} more for <Text style={styles.freeAccent}>FREE Delivery</Text></Text>}
+                  ? <Text numberOfLines={1} style={styles.freeTitle}>You’ve unlocked <Text style={styles.freeAccent}>FREE Delivery</Text></Text>
+                  : <Text numberOfLines={1} style={styles.freeTitle}>Add ₹{(freeAbove - subtotal).toLocaleString("en-IN")} more for <Text style={styles.freeAccent}>FREE Delivery</Text></Text>}
                 <Text style={styles.freeSub}>On orders over ₹{freeAbove.toLocaleString("en-IN")}</Text>
               </View>
             </View>
@@ -85,7 +85,7 @@ export default function Cart() {
       )} />
       <View style={styles.footer}><Text style={styles.summaryTitle}>Price Summary</Text><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Items ({itemCount})</Text><Text style={styles.summaryValue}>₹{subtotal.toLocaleString("en-IN")}</Text></View><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Delivery</Text><Text style={[styles.summaryValue, deliveryCharge === 0 && styles.freeValue]}>{deliveryCharge === null ? "…" : deliveryCharge === 0 ? "Free" : `₹${deliveryCharge.toLocaleString("en-IN")}`}</Text></View>{savings > 0 && <View style={styles.summaryRow}><Text style={styles.summaryLabel}>You save</Text><Text style={styles.savingsValue}>₹{savings.toLocaleString("en-IN")}</Text></View>}<View style={styles.totalRow}><Text style={styles.totalLabel}>To Pay</Text><Text style={styles.total}>₹{total.toLocaleString("en-IN")}</Text></View><Text style={styles.taxNote}>Incl. of all taxes · Secure checkout</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={user ? "Check out" : "Sign in to check out"} style={styles.blackButton} disabled={authLoading} onPress={() => user ? router.push("/checkout") : router.push("/login?returnTo=/checkout" as any)}>
         <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.buttonInner}>
-          <Text style={styles.buttonText}>{user ? `Place Order  |  ₹${total.toLocaleString("en-IN")}` : "SIGN IN TO CHECK OUT"}</Text>
+          <Text numberOfLines={1} style={styles.buttonText}>{user ? `Place Order  |  ₹${total.toLocaleString("en-IN")}` : "SIGN IN TO CHECK OUT"}</Text>
           <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
         </LinearGradient>
       </TouchableOpacity></View>
@@ -96,8 +96,8 @@ export default function Cart() {
 
 const styles = StyleSheet.create({
   page:{flex:1,backgroundColor:"transparent"},
-  header:{paddingHorizontal:20,paddingTop:16,paddingBottom:14},
-  titleRow:{flexDirection:"row",alignItems:"center",gap:12,flexWrap:"wrap"},
+  header:{paddingHorizontal: 18,paddingTop: 14,paddingBottom: 18},
+  titleRow:{flexDirection:"row",alignItems: "center",gap:12,flexWrap: "nowrap"},
   countPill:{flexDirection:"row",alignItems:"center",gap:5,borderRadius:999,paddingHorizontal:12,paddingVertical:6,marginTop:6},
   countPillText:{color:"#FFFFFF",fontSize:12,fontWeight:"900"},
   freeCard:{backgroundColor:"rgba(255,255,255,0.92)",borderRadius:18,padding:14,marginTop:14,elevation:2,shadowColor:"#0B1226",shadowOffset:{width:0,height:6},shadowOpacity:0.07,shadowRadius:14},
@@ -113,10 +113,10 @@ const styles = StyleSheet.create({
   savingsValue:{color:"#15803D",fontSize:14,fontWeight:"900"},
   taxNote:{color:"#5B6478",fontSize:11,marginTop:4},
   qtyPlus:{color:"#FFFFFF"},
-  eyebrow:{fontSize:11,fontWeight:"800",letterSpacing:1.5,color:"#B04A6B"},
-  title:{fontSize:32,fontWeight:"900",letterSpacing:-1,color:"#0B1226",marginTop:7},
-  muted:{fontSize:14,color:"#5B6478",marginTop:5},
-  list:{paddingHorizontal:16,paddingBottom:16,gap:12},
+  eyebrow:{fontSize: 11,fontWeight: "800",letterSpacing: 1.5,color: "#B04A6B", lineHeight: 14, marginBottom: 5, },
+  title:{fontSize: 32,fontWeight: "900",letterSpacing: -1,color:"#0B1226",marginTop: 0, lineHeight: 37, flexShrink: 1, },
+  muted:{fontSize: 14,color:"#5B6478",marginTop:5, lineHeight: 20, },
+  list:{paddingHorizontal: 18,paddingBottom:16,gap:12},
   card:{flexDirection:"row",padding:12,alignItems:"center",backgroundColor:"rgba(255,255,255,0.94)",borderRadius:22,elevation:2,shadowColor:"#0B1226",shadowOffset:{width:0,height:6},shadowOpacity:0.07,shadowRadius:14},
   image:{width:82,height:102,backgroundColor:"#FFF1E6",marginRight:14,borderRadius:14},
   imageFallback:{alignItems:"center",justifyContent:"center"},
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   qtyCircle:{width:32,height:32,backgroundColor:"#FFF1E6",borderRadius:16,alignItems:"center",justifyContent:"center"},
   qtyText:{fontSize:17,lineHeight:20,fontWeight:"700",color:"#0B1226"},
   qtyValue:{fontSize:15,fontWeight:"800",marginHorizontal:2,minWidth:20,textAlign:"center",color:"#0B1226"},
-  footer:{marginHorizontal:16,marginBottom:104,paddingHorizontal:18,paddingTop:16,paddingBottom:16,backgroundColor:"rgba(255,255,255,0.96)",borderRadius:22,elevation:6,shadowColor:"#0B1226",shadowOffset:{width:0,height:-4},shadowOpacity:0.08,shadowRadius:16},
+  footer:{marginHorizontal: 18,marginBottom:104,paddingHorizontal:18,paddingTop:16,paddingBottom:16,backgroundColor:"rgba(255,255,255,0.96)",borderRadius:22,elevation:6,shadowColor:"#0B1226",shadowOffset:{width:0,height:-4},shadowOpacity:0.08,shadowRadius:16},
   summaryRow:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:6},
   summaryLabel:{fontSize:14,fontWeight:"600",color:"#5B6478"},
   summaryValue:{fontSize:14,fontWeight:"800",color:"#0B1226"},
@@ -148,6 +148,6 @@ const styles = StyleSheet.create({
   emptyScroll:{flexGrow:1,padding:20,paddingTop:28,paddingBottom:130},
   emptyCard:{backgroundColor:"#FFFFFF",borderRadius:20,padding:28,alignItems:"flex-start",elevation:2,shadowColor:"#0B1226",shadowOffset:{width:0,height:6},shadowOpacity:0.07,shadowRadius:14},
   emptyIcon:{width:62,height:62,borderRadius:31,backgroundColor:"#FFE3EE",alignItems:"center",justifyContent:"center",marginBottom:18},
-  emptyTitle:{fontSize:30,lineHeight:35,fontWeight:"900",letterSpacing:-.8,color:"#0B1226",marginTop:10},
+  emptyTitle:{fontSize: 32,lineHeight: 37,fontWeight:"900",letterSpacing:-.8,color:"#0B1226",marginTop:10},
   emptyMuted:{lineHeight:20,marginBottom:8},
 });

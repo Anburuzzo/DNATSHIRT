@@ -139,7 +139,7 @@ function Catalog({ uid }: { uid: string }) {
               {shop}
             </Text>
           )}
-          <Text style={s.title}>Manage Products</Text>
+          <Text numberOfLines={1} style={s.title}>Manage Products</Text>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -242,7 +242,7 @@ function Catalog({ uid }: { uid: string }) {
           ) : error ? null : (
             <View style={s.emptyCard}>
               <Ionicons name="shirt-outline" size={36} color="#FF3D8A" />
-              <Text style={s.title}>
+              <Text numberOfLines={1} style={s.title}>
                 {products.length ? "No matching products" : "No products yet"}
               </Text>
               {products.length ? (
@@ -322,10 +322,10 @@ const s = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
-    paddingLeft: 4,
-    paddingRight: 14,
-    gap: 5,
+    paddingVertical: 12,
+    paddingLeft: 16,
+    paddingRight: 16,
+    gap: 10,
   },
   icon: {
     width: 44,
@@ -336,7 +336,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   shop: { fontSize: 12, color: "#B23A6B", fontWeight: "700", marginBottom: 2 },
-  title: { fontWeight: "800", fontSize: 22, color: "#0B1226" },
+  title: { fontWeight: "800", fontSize: 22, color: "#0B1226", lineHeight: 27, },
   add: {
     flexDirection: "row",
     gap: 4,
@@ -352,8 +352,7 @@ const s = StyleSheet.create({
     maxWidth: 640,
     alignSelf: "center",
     padding: 14,
-    paddingBottom: 24,
-  },
+    paddingBottom: 24, paddingHorizontal: 16, paddingTop: 4, },
   stats: {
     flexDirection: "row",
     backgroundColor: "white",

@@ -320,8 +320,8 @@ export default function EditProduct() {
           <Ionicons name="arrow-back" size={22} color="#0B1226" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Edit product</Text>
-          <Text style={styles.subtitle}>Submitting hides this listing until staff approve it again.</Text>
+          <Text numberOfLines={1} style={styles.title}>Edit product</Text>
+          <Text numberOfLines={1} style={styles.subtitle}>Submitting hides this listing until staff approve it again.</Text>
         </View>
       </View>
       <ScrollView
@@ -332,7 +332,7 @@ export default function EditProduct() {
         {/* MULTIPLE IMAGE PREVIEW */}
         <View style={styles.card}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Product images</Text>
+          <Text numberOfLines={1} style={styles.sectionTitle}>Product images</Text>
           <Text style={styles.sectionMeta}>{images.length}/{MAX_IMAGES}</Text>
         </View>
 
@@ -382,7 +382,7 @@ export default function EditProduct() {
 
         <View style={styles.card}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Product details</Text>
+          <Text numberOfLines={1} style={styles.sectionTitle}>Product details</Text>
         </View>
         <Text style={styles.fieldLabel}>Product name</Text>
         <TextInput
@@ -450,7 +450,7 @@ export default function EditProduct() {
 
         <View style={[styles.card, styles.stockContainer]}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Size-wise stock</Text>
+            <Text numberOfLines={1} style={styles.sectionTitle}>Size-wise stock</Text>
             <Text style={styles.sectionMeta}>{totalStock} units</Text>
           </View>
 
@@ -571,13 +571,12 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  eyebrow: { color: "#737373", fontSize: 10, fontWeight: "800", letterSpacing: 1.8 },
+  eyebrow: { color: "#737373", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, lineHeight: 14, },
   title: {
     fontSize: 22,
     fontWeight: "800",
-    color: "#0B1226",
-  },
-  subtitle: { color: "#5B5566", fontSize: 13, marginTop: 2, lineHeight: 18 },
+    color: "#0B1226", lineHeight: 27, },
+  subtitle: { color: "#5B5566", fontSize: 13, marginTop: 2, lineHeight: 18},
   sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 13 },
   sectionTitle: { color: "#0B1226", fontSize: 17, fontWeight: "800" },
   sectionMeta: { color: "#8A2A52", backgroundColor: "#FFE4F0", fontSize: 12, fontWeight: "800", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, overflow: "hidden" },
