@@ -199,13 +199,19 @@ export default function Home() {
           <Text style={styles.logoSub}>T S H I R T</Text>
         </View>
 
+        <View style={styles.topActions}>
         <Pressable
           accessibilityLabel="Open notifications"
           style={styles.iconButton}
           onPress={() => router.push("/notification")}
         >
           <Ionicons name="notifications-outline" size={22} color="#0B1226" />
+          <View style={styles.notifyDot} />
         </Pressable>
+        <Pressable accessibilityLabel="Open cart" style={styles.iconButton} onPress={() => router.push("/cart")}>
+          <Ionicons name="bag-outline" size={22} color="#0B1226" />
+        </Pressable>
+        </View>
       </View>
 
       <View style={styles.searchBox}>
@@ -220,6 +226,13 @@ export default function Home() {
             style={styles.searchInput}
           />
         </View>
+        {!search && (
+          <Pressable accessibilityLabel="Filter products" onPress={() => setFilterOpen(true)}>
+            <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.searchFilter}>
+              <Ionicons name="options-outline" size={19} color="#FFFFFF" />
+            </LinearGradient>
+          </Pressable>
+        )}
         {search.length > 0 && (
           <Pressable
             accessibilityLabel="Clear search"
@@ -249,9 +262,9 @@ export default function Home() {
       {!authLoading && <StoreRow products={products} scope={ownerId} />}
 
       <View style={styles.sectionHeader} onLayout={(event) => setCatalogOffset(event.nativeEvent.layout.y + 16)}>
-        <Text style={styles.sectionTitle}>Trending Products</Text>
+        <View><Text style={styles.sectionTitle}>Trending Now</Text><LinearGradient colors={["#FF8A00","#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.titleUnderline} /></View>
         <View style={styles.sectionActions}>
-          {!loading && <Text style={styles.productCount}>{filteredProducts.length} items</Text>}
+          <Pressable accessibilityRole="button" accessibilityLabel="See all products" hitSlop={8} onPress={() => { setSelectedCategory("All"); setSearch(""); setSelectedSize(null); setPriceRange("any"); setOffersOnly(false); }}><Text style={styles.seeAll}>See All ›</Text></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Filter products" style={styles.filterButton} onPress={() => setFilterOpen(true)}>
             <Ionicons name="options-outline" size={16} color="#0B1226" />
             <Text style={styles.filterButtonText}>Filter</Text>
@@ -272,19 +285,19 @@ export default function Home() {
             <Pressable
               key={category}
               onPress={() => setSelectedCategory(category)}
-              style={[
-                styles.categoryChip,
-                isSelected && styles.categoryChipSelected,
-              ]}
+              style={styles.categoryChipWrap}
             >
-              <Text
-                style={[
-                  styles.categoryText,
-                  isSelected && styles.categoryTextSelected,
-                ]}
-              >
-                {category}
-              </Text>
+              {isSelected ? (
+                <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.categoryChip}>
+                  <Ionicons name={category === "All" ? "grid-outline" : "shirt-outline"} size={15} color="#FFFFFF" />
+                  <Text style={[styles.categoryText, styles.categoryTextSelected]}>{category}</Text>
+                </LinearGradient>
+              ) : (
+                <View style={styles.categoryChip}>
+                  <Ionicons name={category === "All" ? "grid-outline" : "shirt-outline"} size={15} color="#0B1226" />
+                  <Text style={styles.categoryText}>{category}</Text>
+                </View>
+              )}
             </Pressable>
           );
         })}
@@ -423,14 +436,20 @@ const styles = StyleSheet.create({
     width: 44,
   },
 
+  topActions: { flexDirection: "row", gap: 10 },
+  notifyDot: { position: "absolute", top: 10, right: 11, width: 8, height: 8, borderRadius: 4, backgroundColor: "#FF2E7E" },
+  searchFilter: { width: 48, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  titleUnderline: { width: 44, height: 3, borderRadius: 2, marginTop: 3 },
+  seeAll: { color: "#0B1226", fontSize: 13, fontWeight: "700" },
   searchBox: {
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.92)",
+    borderRadius: 999,
     elevation: 2,
     flexDirection: "row",
-    minHeight: 52,
-    paddingHorizontal: 14,
+    minHeight: 56,
+    paddingHorizontal: 16,
+    paddingRight: 8,
     shadowColor: "#0B1226",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.06,
@@ -484,8 +503,9 @@ const styles = StyleSheet.create({
 
   sectionTitle: {
     color: "#0B1226",
-    fontSize: 20,
-    fontWeight: "800",
+    fontSize: 23,
+    fontWeight: "900",
+    letterSpacing: -0.4,
   },
 
   productCount: {
@@ -499,13 +519,16 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
   },
 
+  categoryChipWrap: { borderRadius: 999 },
   categoryChip: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "rgba(255,255,255,0.92)",
     borderRadius: 999,
     minHeight: 44,
+    flexDirection: "row",
+    gap: 6,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     elevation: 1,
     shadowColor: "#0B1226",
     shadowOffset: { width: 0, height: 3 },

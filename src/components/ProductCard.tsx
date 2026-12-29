@@ -291,7 +291,7 @@ export default function ProductCard({ item, photoFirst = false }: any) {
             <View style={styles.priceLine}>
               <Text style={styles.price}>₹{Number(item.price).toLocaleString("en-IN")}</Text>
               {Number(item.originalPrice) > Number(item.price) && (
-                <Text style={styles.originalPrice}>₹{Number(item.originalPrice).toLocaleString("en-IN")}</Text>
+                <><Text style={styles.originalPrice}>₹{Number(item.originalPrice).toLocaleString("en-IN")}</Text><Text style={styles.offText}>{Math.round((1 - Number(item.price) / Number(item.originalPrice)) * 100)}% OFF</Text></>
               )}
             </View>
             {!photoFirst && (
@@ -322,8 +322,8 @@ export default function ProductCard({ item, photoFirst = false }: any) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.94)",
+    borderRadius: 22,
     marginBottom: 10,
     width: "48%",
     elevation: 3,
@@ -388,8 +388,8 @@ const styles = StyleSheet.create({
     width: "100%",
     aspectRatio: 1.45,
     backgroundColor: "#FFF1E6",
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
   },
 
   content: {
@@ -454,5 +454,6 @@ const styles = StyleSheet.create({
   },
   freeDelivery: { fontSize: 10, lineHeight: 12, fontWeight: "800", color: "#16A34A" },
   deliveryCharge: { fontSize: 10, lineHeight: 12, fontWeight: "700", color: "#5B6478" },
+  offText: { fontSize: 10, fontWeight: "900", color: "#FF2E7E" },
   originalPrice: { fontSize: 11, color: "#8A93A6", textDecorationLine: "line-through" },
 });
