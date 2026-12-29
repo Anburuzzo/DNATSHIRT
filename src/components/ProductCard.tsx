@@ -57,7 +57,7 @@ function ProductPhoto({ uri, photoFirst }: { uri: string; photoFirst: boolean })
   );
 }
 
-export default function ProductCard({ item, photoFirst = false }: any) {
+export default function ProductCard({ item, photoFirst = false, fullWidth = false }: any) {
   const { wishlistItems, toggleWishlist } =
     useContext(WishlistContext);
 
@@ -170,7 +170,7 @@ export default function ProductCard({ item, photoFirst = false }: any) {
 
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={[styles.card, fullWidth && styles.cardFullWidth]}
       activeOpacity={0.95}
       accessibilityRole="button"
       accessibilityLabel={item.name}
@@ -332,6 +332,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 14,
   },
+  cardFullWidth: { width: "100%", marginBottom: 8 },
   discountChip: {
     position: "absolute",
     top: 10,
