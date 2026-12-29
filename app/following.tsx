@@ -31,12 +31,12 @@ function FollowingList({ uid }: { uid: string }) {
       } },
     ]);
   }
-  return <SafeAreaView style={{ flex: 1, backgroundColor: "#FFF5EE", padding: 18 }}>
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 14, marginVertical: 14 }}>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: "#FFF5EE", paddingHorizontal: 18, paddingTop: 14, paddingBottom: 18 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 0, marginBottom: 18, minHeight: 44 }}>
       <Pressable accessibilityLabel="Back" hitSlop={10} onPress={() => router.canGoBack() ? router.back() : router.replace("/profile")}>
         <Ionicons name="arrow-back" size={24} />
       </Pressable>
-      <Text style={{ fontSize: 22, fontWeight: "900", color: "#0B1226" }}>My Following Stores</Text>
+      <Text numberOfLines={1} style={{ flex: 1, fontSize: 22, lineHeight: 27, fontWeight: "900", color: "#0B1226" }}>My Following Stores</Text>
     </View>
     <FlatList data={ids || []} keyExtractor={id => id}
       ListHeaderComponent={<><OrderAlerts arrivals />
@@ -44,7 +44,7 @@ function FollowingList({ uid }: { uid: string }) {
           <Text style={{ color: "#B02A52", fontWeight: "700" }}>View new arrival alerts →</Text>
         </Pressable></>}
       ListEmptyComponent={<Text>{error ? "Could not load follows." : !ids || pending ? "Loading…" : "Follow a store to see its new products here."}</Text>}
-      ListFooterComponent={<Pressable onPress={() => router.push("/shops")} style={{ padding: 18 }}>
+      ListFooterComponent={<Pressable onPress={() => router.push("/shops")} style={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 18 }}>
         <Text style={{ textAlign: "center", fontWeight: "800" }}>Browse stores →</Text>
       </Pressable>}
       renderItem={({ item }) => {
@@ -53,9 +53,9 @@ function FollowingList({ uid }: { uid: string }) {
           <Pressable disabled={!shop} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}
             onPress={() => router.push({ pathname: "/shops", params: { seller: item } })}>
             {shop && <Logo shop={shop} />}
-            <Text style={{ flex: 1, fontWeight: "800" }}>{shop?.name || (failed ? "Could not load store" : pending ? "Loading…" : "Unavailable store")}</Text>
+            <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, lineHeight: 19, fontWeight: "800", color: "#0B1226" }}>{shop?.name || (failed ? "Could not load store" : pending ? "Loading…" : "Unavailable store")}</Text>
           </Pressable>
-          <Pressable onPress={() => remove(item)} style={{ padding: 10 }}><Text style={{ color: "#B02A52" }}>Unfollow</Text></Pressable>
+          <Pressable onPress={() => remove(item)} style={{ padding: 10, minHeight: 44, justifyContent: "center" }}><Text numberOfLines={1} style={{ color: "#B02A52", fontSize: 14, lineHeight: 18, fontWeight: "800" }}>Unfollow</Text></Pressable>
         </View>;
       }} />
   </SafeAreaView>;

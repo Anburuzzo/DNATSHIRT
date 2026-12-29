@@ -202,12 +202,12 @@ export default function ReturnRequest() {
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.backButton} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={21} color="#0B1226" />
         </Pressable>
-        <Text style={styles.wordmark}>DNA TSHIRT</Text>
+        <Text numberOfLines={1} style={styles.wordmark}>DNA TSHIRT</Text>
         <View style={styles.headerSpacer} />
       </View>
-      <Text style={styles.eyebrow}>YOUR ORDER</Text>
-      <Text style={styles.title}>Return or exchange</Text>
-      <Text style={styles.subtitle}>Start a request below, or check the status of one you already sent.</Text>
+      <Text numberOfLines={1} style={styles.eyebrow}>YOUR ORDER</Text>
+      <Text numberOfLines={1} style={styles.title}>Return or exchange</Text>
+      <Text numberOfLines={1} style={styles.subtitle}>Start a request below, or check the status of one you already sent.</Text>
       {!!error && <View style={styles.errorCard}><Ionicons name="alert-circle-outline" size={20} color="#B91C1C" /><Text accessibilityRole="alert" style={styles.error}>{error}</Text></View>}
       {loading ? (
         <View style={styles.stateCard}>
@@ -315,14 +315,14 @@ export default function ReturnRequest() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: "transparent" },
-  content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 44, gap: 14 },
-  header: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
+  content: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 44, gap: 14 },
+  header: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20},
   backButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 1, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 8 },
-  wordmark: { color: "#0B1226", fontSize: 15, fontWeight: "900", letterSpacing: 0.4 },
+  wordmark: { color: "#0B1226", fontSize: 15, fontWeight: "900", letterSpacing: 0.5, lineHeight: 18, },
   headerSpacer: { width: 44 },
-  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.5 },
-  title: { fontWeight: "900", fontSize: 30, lineHeight: 35, letterSpacing: -0.8, color: "#0B1226" },
-  subtitle: { color: "#5B6478", fontSize: 14, lineHeight: 20 },
+  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, lineHeight: 14, },
+  title: { fontWeight: "900", fontSize: 30, lineHeight: 36, letterSpacing: -0.8, color: "#0B1226" },
+  subtitle: { color: "#5B6478", fontSize: 14, lineHeight: 20},
   text: { color: "#5B6478", fontSize: 13, lineHeight: 19 },
   label: { color: "#0B1226", fontWeight: "800", fontSize: 15 },
   detailLabel: { color: "#0B1226", fontWeight: "800", fontSize: 13 },

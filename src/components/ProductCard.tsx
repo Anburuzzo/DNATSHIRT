@@ -235,7 +235,7 @@ export default function ProductCard({ item, photoFirst = false, fullWidth = fals
 
       {Number(item.originalPrice) > Number(item.price) && Number(item.originalPrice) > 0 && (
         <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.discountChip}>
-          <Text style={styles.discountText}>{Math.round((1 - Number(item.price) / Number(item.originalPrice)) * 100)}% OFF</Text>
+          <Text numberOfLines={1} style={styles.discountText}>{Math.round((1 - Number(item.price) / Number(item.originalPrice)) * 100)}% OFF</Text>
         </LinearGradient>
       )}
 
@@ -269,12 +269,12 @@ export default function ProductCard({ item, photoFirst = false, fullWidth = fals
           <View style={styles.sizeRow}>
             {shownSizes.map((size) => (
               <View key={size} style={styles.sizeChip}>
-                <Text style={styles.sizeText}>{size}</Text>
+                <Text numberOfLines={1} style={styles.sizeText}>{size}</Text>
               </View>
             ))}
             {extraSizes > 0 && (
               <View style={styles.sizeChip}>
-                <Text style={styles.sizeText}>+{extraSizes}</Text>
+                <Text numberOfLines={1} style={styles.sizeText}>+{extraSizes}</Text>
               </View>
             )}
           </View>
@@ -289,9 +289,9 @@ export default function ProductCard({ item, photoFirst = false, fullWidth = fals
         <View style={[styles.bottomRow, photoFirst && styles.bottomRowPhotoFirst]}>
           <View style={styles.priceGroup}>
             <View style={styles.priceLine}>
-              <Text style={styles.price}>₹{Number(item.price).toLocaleString("en-IN")}</Text>
+              <Text numberOfLines={1} style={styles.price}>₹{Number(item.price).toLocaleString("en-IN")}</Text>
               {Number(item.originalPrice) > Number(item.price) && (
-                <><Text style={styles.originalPrice}>₹{Number(item.originalPrice).toLocaleString("en-IN")}</Text><Text style={styles.offText}>{Math.round((1 - Number(item.price) / Number(item.originalPrice)) * 100)}% OFF</Text></>
+                <><Text numberOfLines={1} style={styles.originalPrice}>₹{Number(item.originalPrice).toLocaleString("en-IN")}</Text><Text numberOfLines={1} style={styles.offText}>{Math.round((1 - Number(item.price) / Number(item.originalPrice)) * 100)}% OFF</Text></>
               )}
             </View>
             {!photoFirst && (
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  discountText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 0.4 },
+  discountText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 0.4, lineHeight: 13, },
 
   heart: {
     position: "absolute",
@@ -430,12 +430,11 @@ const styles = StyleSheet.create({
   price: {
     fontSize: 14,
     fontWeight: "900",
-    color: "#0B1226",
-  },
+    color: "#0B1226", lineHeight: 17, },
   priceGroup: { flexShrink: 1 },
   priceLine: { flexDirection: "row", alignItems: "center", gap: 6 },
   ratingRow: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 0 },
-  ratingText: { fontSize: 11, fontWeight: "800", color: "#0B1226" },
+  ratingText: { fontSize: 11, fontWeight: "800", color: "#0B1226", lineHeight: 14, },
   sizeRow: { flexDirection: "row", flexWrap: "nowrap", overflow: "hidden", gap: 4, height: 18, alignItems: "center", marginTop: 4 },
   sizeChip: {
     backgroundColor: "#FFE4F0",
@@ -443,8 +442,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
-  sizeText: { fontSize: 10, fontWeight: "800", color: "#0B1226" },
-  outOfStock: { fontSize: 11, fontWeight: "700", color: "#B91C1C" },
+  sizeText: { fontSize: 10, fontWeight: "800", color: "#0B1226", lineHeight: 13, },
+  outOfStock: { fontSize: 11, fontWeight: "700", color: "#B91C1C", lineHeight: 14, },
   arrowButton: {
     width: 30,
     height: 30,
@@ -455,6 +454,6 @@ const styles = StyleSheet.create({
   },
   freeDelivery: { fontSize: 10, lineHeight: 12, fontWeight: "800", color: "#16A34A" },
   deliveryCharge: { fontSize: 10, lineHeight: 12, fontWeight: "700", color: "#5B6478" },
-  offText: { fontSize: 10, fontWeight: "900", color: "#FF2E7E" },
-  originalPrice: { fontSize: 11, color: "#8A93A6", textDecorationLine: "line-through" },
+  offText: { fontSize: 10, fontWeight: "900", color: "#FF2E7E", lineHeight: 13, },
+  originalPrice: { fontSize: 11, color: "#8A93A6", textDecorationLine: "line-through", lineHeight: 14, },
 });

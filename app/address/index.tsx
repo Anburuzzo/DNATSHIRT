@@ -142,16 +142,16 @@ export default function AddressScreen() {
         <TouchableOpacity accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={20} color={colors.black} />
         </TouchableOpacity>
-        <Text style={styles.wordmark}>DNA TSHIRT</Text>
+        <Text numberOfLines={1} style={styles.wordmark}>DNA TSHIRT</Text>
         <View style={styles.headerSpacer} />
       </View>
 
       <View style={styles.headingRow}>
         <View>
-          <Text style={styles.eyebrow}>DELIVERY DETAILS</Text>
-          <Text style={styles.title}>YOUR ADDRESSES</Text>
+          <Text numberOfLines={1} style={styles.eyebrow}>DELIVERY DETAILS</Text>
+          <Text numberOfLines={1} style={styles.title}>YOUR ADDRESSES</Text>
           {!loading && addresses.length > 0 && (
-            <Text style={styles.subtitle}>{addresses.length} saved {addresses.length === 1 ? "address" : "addresses"}</Text>
+            <Text numberOfLines={1} style={styles.subtitle}>{addresses.length} saved {addresses.length === 1 ? "address" : "addresses"}</Text>
           )}
         </View>
         <TouchableOpacity
@@ -188,11 +188,11 @@ export default function AddressScreen() {
               <Text style={styles.phone}>{address.phone}</Text>
               <View style={styles.cardActions}>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Edit address for ${address.name}`} style={styles.actionButton} onPress={() => openEdit(address)}>
-                  <Ionicons name="create-outline" size={16} color="#C81E5B" /><Text style={styles.actionText}>Edit</Text>
+                  <Ionicons name="create-outline" size={16} color="#C81E5B" /><Text numberOfLines={1} style={styles.actionText}>Edit</Text>
                 </TouchableOpacity>
                 {!address.isDefault && (
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Set address for ${address.name} as default`} style={styles.actionButton} onPress={() => makeDefault(address)}>
-                    <Ionicons name="star-outline" size={16} color="#C81E5B" /><Text style={styles.actionText}>Set default</Text>
+                    <Ionicons name="star-outline" size={16} color="#C81E5B" /><Text numberOfLines={1} style={styles.actionText}>Set default</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -202,7 +202,7 @@ export default function AddressScreen() {
       ) : (
         <View style={styles.emptyState}>
           <View style={styles.emptyIcon}><Ionicons name="location-outline" size={27} color="#FF2E7E" /></View>
-          <Text style={styles.emptyTitle}>NO SAVED ADDRESSES</Text>
+          <Text numberOfLines={1} style={styles.emptyTitle}>NO SAVED ADDRESSES</Text>
           <Text style={styles.emptyText}>Add an address for a faster checkout next time.</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add your first address" style={styles.emptyButton} onPress={openAdd}>
             <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.emptyButtonInner}>
@@ -218,7 +218,7 @@ export default function AddressScreen() {
           <View style={styles.modalCard}>
             <View style={styles.modalHandle} />
             <View style={styles.modalHeader}>
-              <View><Text style={styles.eyebrow}>DELIVERY DETAILS</Text><Text style={styles.modalTitle}>{editingId ? "EDIT ADDRESS" : "ADD ADDRESS"}</Text></View>
+              <View><Text numberOfLines={1} style={styles.eyebrow}>DELIVERY DETAILS</Text><Text numberOfLines={1} style={styles.modalTitle}>{editingId ? "EDIT ADDRESS" : "ADD ADDRESS"}</Text></View>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close address form" style={styles.closeButton} onPress={() => setModalVisible(false)}><Ionicons name="close" size={20} color={colors.black} /></TouchableOpacity>
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -263,14 +263,14 @@ const colors = { black: "#0B1226", gray: "#5B6478", light: "#FFF1E6", border: "#
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "transparent", paddingHorizontal: 18 },
-  header: { minHeight: 50, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4, marginBottom: 22 },
+  header: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 0, marginBottom: 20},
   backButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", elevation: 1, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 8 },
   headerSpacer: { width: 44 },
-  wordmark: { color: colors.black, fontSize: 15, fontWeight: "900", letterSpacing: 0.5 },
-  headingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 20, gap: 12 },
-  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.4, marginBottom: 5 },
-  title: { color: colors.black, fontSize: 28, fontWeight: "900", letterSpacing: -0.6 },
-  subtitle: { color: colors.gray, fontSize: 13, marginTop: 5 },
+  wordmark: { color: colors.black, fontSize: 15, fontWeight: "900", letterSpacing: 0.5, lineHeight: 18, },
+  headingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 18, gap: 12 },
+  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 5, lineHeight: 14, },
+  title: { color: colors.black, fontSize: 28, fontWeight: "900", letterSpacing: -0.6, lineHeight: 34, },
+  subtitle: { color: colors.gray, fontSize: 13, marginTop: 5, lineHeight: 18, },
   addIcon: { borderRadius: 24, overflow: "hidden" },
   addIconInner: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   loading: { flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 60 },

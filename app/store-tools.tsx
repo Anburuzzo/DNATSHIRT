@@ -219,7 +219,7 @@ export default function Tools() {
         >
           <Ionicons name="arrow-back" size={22} color="#0B1226" />
         </Pressable>
-        <Text style={{ flex: 1, fontSize: 22, fontWeight: "800", color: "#0B1226" }}>
+        <Text style={{ flex: 1, fontSize: 22, lineHeight: 27, fontWeight: "800", color: "#0B1226" }}>
           {titles[mode] || "Store tools"}
         </Text>
         {busy && <ActivityIndicator color="#FF3D8A" />}

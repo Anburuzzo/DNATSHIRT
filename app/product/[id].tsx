@@ -17,6 +17,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Animated, {
   useAnimatedStyle,
@@ -49,6 +50,7 @@ type ProductWithImages = Product & {
 };
 
 export default function ProductDetails() {
+  const insets = useSafeAreaInsets();
   const { id, preferredSize } = useLocalSearchParams<{ id: string; preferredSize?: ProductSize }>();
   const { addToCart, cartItems } = useContext(CartContext);
   const { wishlistItems, toggleWishlist } = useContext(WishlistContext);
@@ -246,7 +248,7 @@ export default function ProductDetails() {
     <GradientBackground>
     <View style={styles.main}>
       <ScrollView
-        contentContainerStyle={styles.container}
+        contentContainerStyle={[styles.container, { paddingTop: insets.top + 14 }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.topBar}>
@@ -394,7 +396,7 @@ export default function ProductDetails() {
         <Text style={styles.taxLine}>Inclusive of all taxes</Text>
 
         <View style={styles.sizeHeader}>
-          <Text style={styles.sectionTitle}>Select Size</Text>
+          <Text numberOfLines={1} style={styles.sectionTitle}>Select Size</Text>
           <TouchableOpacity accessibilityRole="button" onPress={() => setSizeGuideVisible(true)}>
             <Text style={styles.sizeGuideLink}>Size guide</Text>
           </TouchableOpacity>
@@ -595,7 +597,7 @@ export default function ProductDetails() {
 <View style={styles.stickyBar}>
   <Pressable style={[styles.addButton, !hasAvailableSize && styles.unavailableButton]} accessibilityRole="button" disabled={!hasAvailableSize} onPress={handleAddToCart}>
     <Ionicons name="bag-outline" size={18} color="#0B1226" />
-    <Text style={styles.addButtonText}>{added ? "✓ ADDED" : "Add to Cart"}</Text>
+    <Text numberOfLines={1} style={styles.addButtonText}>{added ? "✓ ADDED" : "Add to Cart"}</Text>
   </Pressable>
 
   <Animated.View
@@ -642,8 +644,7 @@ const styles = StyleSheet.create({
 
   container: {
     padding: 20,
-    paddingBottom: 250,
-  },
+    paddingBottom: 250, paddingHorizontal: 18, paddingTop: 14, },
 
   center: {
     flex: 1,
@@ -658,7 +659,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
   topActions: { flexDirection: "row", gap: 10 },
   topIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.94)", alignItems: "center", justifyContent: "center", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.08, shadowRadius: 10 },
-  topLogo: { fontSize: 30, fontWeight: "900", letterSpacing: -1, color: "#0B1226" },
+  topLogo: { fontSize: 30, fontWeight: "900", letterSpacing: -1, color: "#0B1226", lineHeight: 34, },
   topLogoA: { color: "#FF2E7E" },
   galleryActions: { position: "absolute", top: 58, right: 14, gap: 10, zIndex: 5 },
   galleryIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.1, shadowRadius: 10 },
@@ -697,8 +698,8 @@ const styles = StyleSheet.create({
 
   imageLabel: {
     position: "absolute",
-    top: 15,
-    left: 15,
+    top: 58,
+    left: 14,
     backgroundColor: "rgba(0,0,0,0.65)",
     paddingHorizontal: 12,
     paddingVertical: 7,
@@ -731,8 +732,8 @@ const styles = StyleSheet.create({
 
   imageCounter: {
     position: "absolute",
-    top: 15,
-    right: 15,
+    top: 14,
+    right: 14,
     backgroundColor: "rgba(0,0,0,0.65)",
     paddingHorizontal: 11,
     paddingVertical: 6,
@@ -812,8 +813,7 @@ const styles = StyleSheet.create({
     fontSize: 27,
     fontWeight: "900",
     letterSpacing: -0.4,
-    color: "#0B1226",
-  },
+    color: "#0B1226", lineHeight: 32, },
 
   price: {
     fontSize: 28,
@@ -825,11 +825,10 @@ const styles = StyleSheet.create({
 
   sectionTitle: {
     fontSize: 18,
-    fontWeight: "bold",
+    fontWeight: "800",
     marginTop: 25,
     marginBottom: 12,
-    color: "#0B1226",
-  },
+    color: "#0B1226", lineHeight: 22, },
 
   sizeHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
   sizeGuideLink: { fontSize: 14, fontWeight: "800", color: "#C81E5B", textDecorationLine: "underline", paddingVertical: 12, paddingLeft: 12 },

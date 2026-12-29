@@ -56,7 +56,7 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [banners, setBanners] = useState<Banner[]>(fallbackBanners);
   const { width: screenWidth } = useWindowDimensions();
-  const cardWidth = screenWidth - 32;
+  const cardWidth = screenWidth - 36;
 
   useEffect(() => watchStoreBanners((items) => {
     const active = items.filter((banner) => banner.isActive && banner.image);
@@ -107,18 +107,18 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
               {!!banner.eyebrow && (
                 <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saleBadge}>
                   <Ionicons name="sparkles" size={12} color="#FFFFFF" />
-                  <Text style={styles.saleBadgeText}>{banner.eyebrow}</Text>
+                  <Text numberOfLines={1} style={styles.saleBadgeText}>{banner.eyebrow}</Text>
                 </LinearGradient>
               )}
               <Text style={styles.headline}>{banner.title}</Text>
-              <Text style={styles.detail}>{banner.detail}</Text>
+              <Text numberOfLines={2} style={styles.detail}>{banner.detail}</Text>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={banner.action}
                 style={styles.action}
                 onPress={() => onSelectCategory?.(banner.category)}
               >
-                <Text style={styles.actionText}>{banner.action}</Text>
+                <Text numberOfLines={1} style={styles.actionText}>{banner.action}</Text>
                 <Ionicons name="arrow-forward" size={15} color="#0B1226" />
               </Pressable>
             </View>
@@ -141,13 +141,13 @@ const styles = StyleSheet.create({
   slide: { height: 230, overflow: "hidden", justifyContent: "flex-end", backgroundColor: "#333333", borderRadius: 24 },
   photo: { borderRadius: 24 },
   shade: { ...StyleSheet.absoluteFillObject },
-  copy: { paddingHorizontal: 19, paddingBottom: 19, paddingTop: 18, alignItems: "flex-start" },
+  copy: { paddingHorizontal: 18, paddingBottom: 18, paddingTop: 18, alignItems: "flex-start" },
   saleBadge: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 10 },
-  saleBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 1.2 },
-  headline: { color: "#FFFFFF", fontSize: 30, lineHeight: 29, fontWeight: "900", letterSpacing: -0.6 },
-  detail: { color: "#F0F0F0", fontSize: 12, lineHeight: 16, marginTop: 7, marginBottom: 13 },
+  saleBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 1.2, lineHeight: 13, },
+  headline: { color: "#FFFFFF", fontSize: 30, lineHeight: 32, fontWeight: "900", letterSpacing: -0.6 },
+  detail: { color: "#F0F0F0", fontSize: 13, lineHeight: 18, marginTop: 7, marginBottom: 13 },
   action: { minHeight: 44, paddingHorizontal: 16, backgroundColor: "#FFFFFF", borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 8 },
-  actionText: { color: "#0B1226", fontSize: 10, fontWeight: "900", letterSpacing: 0.5 },
+  actionText: { color: "#0B1226", fontSize: 10, fontWeight: "900", letterSpacing: 0.5, lineHeight: 13, },
   slideNumber: { position: "absolute", right: 16, top: 15, color: "#FFFFFF", fontSize: 9, fontWeight: "800", letterSpacing: 1 },
   pagination: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6, paddingTop: 10 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(11,18,38,0.25)" },

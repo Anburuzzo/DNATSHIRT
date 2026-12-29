@@ -42,11 +42,11 @@ export default function LegalScreen({ title, updated, intro, sections }: {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 14},
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" },
-  title: { color: "#0B1226", fontSize: 24, fontWeight: "900", letterSpacing: -0.4 },
-  updated: { color: "#5B6478", fontSize: 12, fontWeight: "600", marginTop: 2 },
-  content: { paddingHorizontal: 16, paddingBottom: 32 },
+  title: { color: "#0B1226", fontSize: 24, fontWeight: "900", letterSpacing: -0.4, lineHeight: 30, },
+  updated: { color: "#5B6478", fontSize: 12, fontWeight: "600", marginTop: 2, lineHeight: 16, },
+  content: { paddingHorizontal: 18, paddingBottom: 32 },
   card: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 20, shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.1, shadowRadius: 18, elevation: 3 },
   intro: { color: "#26304A", fontSize: 15, lineHeight: 22, fontWeight: "600" },
   section: { marginTop: 18 },

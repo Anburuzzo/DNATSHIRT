@@ -12,8 +12,8 @@ export default function NotificationScreen() {
     <GradientBackground>
     <SafeAreaView style={styles.page} edges={["top"]}>
       <View style={styles.header}>
-        <Text style={styles.kicker}>YOUR ACCOUNT</Text>
-        <Text style={styles.title}>Updates</Text>
+        <Text numberOfLines={1} style={styles.kicker}>YOUR ACCOUNT</Text>
+        <Text numberOfLines={1} style={styles.title}>Updates</Text>
         <Text style={styles.caption}>New arrivals, orders and delivery updates.</Text>
         <OrderAlerts />
       </View>
@@ -36,7 +36,7 @@ export default function NotificationScreen() {
         ListEmptyComponent={
           <View style={styles.stateCard}>
             <View style={styles.emptyIcon}><Ionicons name="notifications-outline" size={27} color="#FF2E7E" /></View>
-            <Text style={styles.emptyTitle}>No order updates yet.</Text>
+            <Text numberOfLines={1} style={styles.emptyTitle}>No order updates yet.</Text>
             <Text style={styles.emptyText}>Order and delivery updates will show up here.</Text>
           </View>
         }
@@ -58,10 +58,10 @@ export default function NotificationScreen() {
 }
 const styles = StyleSheet.create({
   page:{flex:1,backgroundColor:"transparent"},
-  header:{paddingHorizontal:20,paddingTop:16,paddingBottom:6},
-  kicker:{fontSize:11,fontWeight:"800",letterSpacing:1.5,color:"#B04A6B"},
-  title:{fontSize:32,fontWeight:"900",letterSpacing:-1,color:"#0B1226",marginTop:7},
-  caption:{fontSize:14,color:"#5B6478",marginTop:5},
+  header:{paddingHorizontal: 18,paddingTop: 14,paddingBottom: 12},
+  kicker:{fontSize: 11,fontWeight: "800",letterSpacing: 1.5,color:"#B04A6B", lineHeight: 14, },
+  title:{fontSize: 30,fontWeight: "900",letterSpacing: -0.8,color:"#0B1226",marginTop: 5, lineHeight: 36, },
+  caption:{fontSize: 14,color:"#5B6478",marginTop: 6, lineHeight: 20, },
   list:{paddingHorizontal:18,paddingBottom:32},
   emptyList:{flexGrow:1,justifyContent:"center",paddingHorizontal:18,paddingBottom:32},
   item:{flexDirection:"row",alignItems:"center",minHeight:76,padding:16,marginTop:12,backgroundColor:"#FFFFFF",borderRadius:18,elevation:2,shadowColor:"#0B1226",shadowOffset:{width:0,height:6},shadowOpacity:0.07,shadowRadius:14},

@@ -113,7 +113,7 @@ function TabButton({
           />
           {badgeCount > 0 && (
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>{badgeCount > 99 ? "99+" : badgeCount}</Text>
+              <Text numberOfLines={1} style={styles.badgeText}>{badgeCount > 99 ? "99+" : badgeCount}</Text>
             </View>
           )}
         </View>
@@ -128,8 +128,8 @@ function TabButton({
 const styles = StyleSheet.create({
   outerWrapper: {
     position: "absolute",
-    left: 16,
-    right: 16,
+    left: 18,
+    right: 18,
     borderRadius: 20,
     zIndex: 999,
     elevation: 8,
@@ -172,10 +172,9 @@ const styles = StyleSheet.create({
   },
   label: {
     marginTop: 2,
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: "600",
-    color: "#5B6478",
-  },
+    color: "#5B6478", lineHeight: 13, },
   activeLabel: {
     color: "#FFFFFF",
     fontWeight: "800",
@@ -197,6 +196,5 @@ const styles = StyleSheet.create({
   badgeText: {
     color: "#FFFFFF",
     fontSize: 9,
-    fontWeight: "800",
-  },
+    fontWeight: "800", lineHeight: 11, },
 });

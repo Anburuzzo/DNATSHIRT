@@ -330,14 +330,14 @@ export default function Orders() {
       <StatusBar style="dark" />
 
       {/* HEADER */}
-      <Text style={styles.eyebrow}>YOUR ACCOUNT</Text>
-      <Text style={styles.title}>My Orders</Text>
+      <Text numberOfLines={1} style={styles.eyebrow}>YOUR ACCOUNT</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.title}>My Orders</Text>
 
       {/* DATE FILTER BUTTON */}
       <View style={styles.filterContainer}>
         <TouchableOpacity style={styles.dateButton} accessibilityRole="button" accessibilityLabel="Choose date range" onPress={openDatePicker}>
           <Ionicons name="calendar-outline" size={16} color="#FFFFFF" />
-          <Text style={styles.dateButtonText}>
+          <Text numberOfLines={1} style={styles.dateButtonText}>
             {selectedStartDate
               ? `${selectedStartDate.toLocaleDateString("en-IN", {
                   day: "2-digit",
@@ -381,13 +381,13 @@ export default function Orders() {
               setSelectedEndDate(null);
             }}
           >
-            <Text style={styles.clearText}>All dates</Text>
+            <Text numberOfLines={1} style={styles.clearText}>All dates</Text>
           </TouchableOpacity>
         )}
       </View>
 
       {/* ORDER COUNT */}
-      <Text style={styles.resultText}>
+      <Text numberOfLines={1} style={styles.resultText}>
         {selectedStartDate
           ? `${filteredOrders.length} orders · ${selectedStartDate.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} to ${(selectedEndDate || new Date()).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`
           : `${orders.length} total orders`}
@@ -425,7 +425,7 @@ export default function Orders() {
               <View style={styles.emptyIcon}>
                 <Ionicons name="cube-outline" size={27} color="#FF2E7E" />
               </View>
-              <Text style={styles.emptyTitle}>
+              <Text numberOfLines={1} style={styles.emptyTitle}>
                 {selectedStartDate ? "No orders in this date range" : "No orders yet"}
               </Text>
               <Text style={styles.message}>
@@ -481,11 +481,11 @@ export default function Orders() {
                         .join(" · ")}
                     </Text>
                   )}
-                  <Text style={styles.dateText}>
+                  <Text numberOfLines={1} style={styles.dateText}>
                     ORDERED · {formatDateTime(item.createdAt)}
                   </Text>
                   {!!orderDeliveryLabel(item.createdAt, item.status) && (
-                    <Text style={styles.estimateText}>
+                    <Text numberOfLines={1} style={styles.estimateText}>
                       {orderDeliveryLabel(item.createdAt, item.status)}
                     </Text>
                   )}
@@ -621,7 +621,7 @@ export default function Orders() {
                           >
                             <Ionicons name="bag-add-outline" size={16} color="#374151" />
                         <View style={{flexShrink:1}}>
-                          <Text style={styles.actionLabel}>Buy again</Text>
+                          <Text numberOfLines={1} style={styles.actionLabel}>Buy again</Text>
                           <Text numberOfLines={1} style={styles.itemName}>{product.name || product.productName || "Item"}</Text>
                         </View>
                           </TouchableOpacity>
@@ -637,14 +637,14 @@ export default function Orders() {
                       }
                     >
                   <Ionicons name="swap-horizontal-outline" size={16} color="#374151" />
-                  <Text style={styles.actionLabel}>Return / Exchange</Text>
+                  <Text numberOfLines={1} style={styles.actionLabel}>Return / Exchange</Text>
                 </TouchableOpacity>
                 </View>
               )}
               <TouchableOpacity style={[styles.action,{marginTop:8,flexBasis:"auto",flexGrow:0}]} accessibilityRole="button"
                 onPress={() => router.push({pathname:"/store-tools",params:{mode:"support",order:item.id}})}>
                 <Ionicons name="help-circle-outline" size={16} color="#374151" />
-                <Text style={styles.actionLabel}>Report issue</Text>
+                <Text numberOfLines={1} style={styles.actionLabel}>Report issue</Text>
               </TouchableOpacity>
               {expandedId === item.id && (
                 <View>
@@ -661,7 +661,7 @@ export default function Orders() {
                   }
                 >
                   
-                  <Text style={styles.actionLabel}>Save order receipt · PDF</Text>
+                  <Text numberOfLines={1} style={styles.actionLabel}>Save order receipt · PDF</Text>
                 </TouchableOpacity>
                   {item.status === "Placed" &&
                     item.paymentMethod === "COD" &&
@@ -988,15 +988,14 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     backgroundColor: "transparent",
   },
-  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 5 },
+  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 5, lineHeight: 14, },
 
   title: {
     fontSize: 32,
     fontWeight: "900",
     letterSpacing: -1,
     marginBottom: 18,
-    color: "#0B1226",
-  },
+    color: "#0B1226", lineHeight: 37, },
 
   filterContainer: {
     flexDirection: "row",
@@ -1018,9 +1017,8 @@ const styles = StyleSheet.create({
 
   dateButtonText: {
     color: "#FFFFFF",
-    fontWeight: "bold",
-    fontSize: 14,
-  },
+    fontWeight: "800",
+    fontSize: 14, lineHeight: 18, },
 
   lastThreeMonthsButton: {
     backgroundColor: "#FFFFFF",
@@ -1041,9 +1039,8 @@ const styles = StyleSheet.create({
 
   lastThreeMonthsText: {
     color: "#0B1226",
-    fontWeight: "700",
-    fontSize: 13,
-  },
+    fontWeight: "800",
+    fontSize: 14, lineHeight: 18, },
 
   lastThreeMonthsTextActive: {
     color: "#0B1226",
@@ -1059,15 +1056,13 @@ const styles = StyleSheet.create({
 
   clearText: {
     color: "#C81E5B",
-    fontWeight: "bold",
-  },
+    fontWeight: "800", fontSize: 14, lineHeight: 18, },
 
   resultText: {
     fontSize: 13,
     color: "#5B6478",
     marginBottom: 12,
-    fontWeight: "600",
-  },
+    fontWeight: "600", lineHeight: 18, },
 
   listContent: {
     paddingBottom: 100,

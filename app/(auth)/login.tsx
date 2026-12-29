@@ -120,9 +120,9 @@ export default function Login() {
           </View>
 
           <View style={styles.card}>
-          <Text style={styles.eyebrow}>DNA TSHIRT</Text>
-          <Text style={styles.title}>Welcome Back</Text>
-          <Text style={styles.subtitle}>Sign in to continue shopping.</Text>
+          <Text numberOfLines={1} style={styles.eyebrow}>DNA TSHIRT</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.title}>Welcome Back</Text>
+          <Text numberOfLines={1} style={styles.subtitle}>Sign in to continue shopping.</Text>
 
           <Text style={styles.label}>Email address</Text>
           <View style={[styles.inputWrap, focused === "email" && styles.inputFocused]}>
@@ -191,7 +191,7 @@ export default function Login() {
             activeOpacity={0.85}
           >
             <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryGradient}>
-              {loading ? <ActivityIndicator color="#FFFFFF" /> : <><Text style={styles.primaryButtonText}>Login</Text><Ionicons name="arrow-forward" size={18} color="#FFFFFF" /></>}
+              {loading ? <ActivityIndicator color="#FFFFFF" /> : <><Text numberOfLines={1} style={styles.primaryButtonText}>Login</Text><Ionicons name="arrow-forward" size={18} color="#FFFFFF" /></>}
             </LinearGradient>
           </TouchableOpacity>
 
@@ -244,9 +244,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 28, padding: 24,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.12, shadowRadius: 24, elevation: 4,
   },
-  eyebrow: { color: "#FF2E7E", fontSize: 11, fontWeight: "800", letterSpacing: 1.6, marginBottom: 6 },
-  title: { color: "#0B1226", fontSize: 32, lineHeight: 38, fontWeight: "900", letterSpacing: -0.6 },
-  subtitle: { color: "#5B6478", fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 26 },
+  eyebrow: { color: "#FF2E7E", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 6, lineHeight: 14, },
+  title: { color: "#0B1226", fontSize: 32, lineHeight: 38, fontWeight: "900", letterSpacing: -0.6},
+  subtitle: { color: "#5B6478", fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 24},
   label: { color: "#0B1226", fontSize: 13, fontWeight: "700", marginBottom: 8 },
   passwordLabelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   forgotButton: { minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center", paddingLeft: 12, marginTop: -10 },

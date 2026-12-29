@@ -19,7 +19,7 @@ export default function SizeGuide() {
         </View>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>T-shirt sizes</Text>
+            <Text numberOfLines={1} style={styles.sectionTitle}>T-shirt sizes</Text>
             <Text style={styles.intro}>Standard T-shirt garment chest measurements. A product page shows its own measurements when the seller has added them.</Text>
             <View style={styles.table}>
               <View style={[styles.row, styles.headRow]}>
@@ -38,7 +38,7 @@ export default function SizeGuide() {
             <Text style={styles.body}>How to measure: lay a T-shirt that fits you flat, measure across the chest from armpit to armpit, then double that width. Compare it with the garment chest above. Between sizes? Pick the larger size for a relaxed fit.</Text>
           </View>
           <View style={[styles.card, { marginTop: 16 }]}>
-            <Text style={styles.sectionTitle}>Shoe sizes</Text>
+            <Text numberOfLines={1} style={styles.sectionTitle}>Shoe sizes</Text>
             <Text style={styles.intro}>UK sizes with US, EU and foot length. Measure your foot from heel to longest toe in the evening.</Text>
             <View style={styles.table}>
               <View style={[styles.row, styles.headRow]}>
@@ -66,18 +66,18 @@ export default function SizeGuide() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 14},
   back: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" },
-  title: { color: "#0B1226", fontSize: 24, fontWeight: "900", letterSpacing: -0.4 },
-  content: { paddingHorizontal: 16, paddingBottom: 32 },
+  title: { color: "#0B1226", fontSize: 24, fontWeight: "900", letterSpacing: -0.4, lineHeight: 30, },
+  content: { paddingHorizontal: 18, paddingBottom: 32 },
   card: { backgroundColor: "#FFFFFF", borderRadius: 20, padding: 20, shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.1, shadowRadius: 18, elevation: 3 },
-  sectionTitle: { color: "#0B1226", fontSize: 18, fontWeight: "900", marginBottom: 8 },
+  sectionTitle: { color: "#0B1226", fontSize: 18, fontWeight: "900", marginBottom: 8, lineHeight: 22, },
   intro: { color: "#26304A", fontSize: 15, lineHeight: 22, fontWeight: "600" },
   table: { marginTop: 16, borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: "#F3D9E6" },
   row: { flexDirection: "row", paddingVertical: 11, paddingHorizontal: 14, borderTopWidth: 1, borderTopColor: "#F7E8F0", backgroundColor: "#FFFFFF" },
   headRow: { backgroundColor: "#FFF1E6", borderTopWidth: 0 },
-  headCell: { flex: 1, color: "#9A4A00", fontSize: 12, fontWeight: "800" },
-  sizeCell: { flex: 1, color: "#0B1226", fontSize: 14, fontWeight: "800" },
-  cell: { flex: 1, color: "#3A4358", fontSize: 14, fontWeight: "600" },
+  headCell: { flex: 1, color: "#9A4A00", fontSize: 12, fontWeight: "800", lineHeight: 17, },
+  sizeCell: { flex: 1, color: "#0B1226", fontSize: 14, fontWeight: "800", lineHeight: 17, },
+  cell: { flex: 1, color: "#3A4358", fontSize: 14, fontWeight: "600", lineHeight: 17, },
   body: { color: "#3A4358", fontSize: 14, lineHeight: 21, marginTop: 16 },
 });

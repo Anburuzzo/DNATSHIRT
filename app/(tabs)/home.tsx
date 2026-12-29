@@ -262,12 +262,12 @@ export default function Home() {
       {!authLoading && <StoreRow products={products} scope={ownerId} />}
 
       <View style={styles.sectionHeader} onLayout={(event) => setCatalogOffset(event.nativeEvent.layout.y + 16)}>
-        <View><Text style={styles.sectionTitle}>Trending Now</Text><LinearGradient colors={["#FF8A00","#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.titleUnderline} /></View>
+        <View><Text numberOfLines={1} style={styles.sectionTitle}>Trending Now</Text><LinearGradient colors={["#FF8A00","#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.titleUnderline} /></View>
         <View style={styles.sectionActions}>
-          <Pressable accessibilityRole="button" accessibilityLabel="See all products" hitSlop={8} onPress={() => { setSelectedCategory("All"); setSearch(""); setSelectedSize(null); setPriceRange("any"); setOffersOnly(false); }}><Text style={styles.seeAll}>See All ›</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="See all products" hitSlop={8} onPress={() => { setSelectedCategory("All"); setSearch(""); setSelectedSize(null); setPriceRange("any"); setOffersOnly(false); }}><Text numberOfLines={1} style={styles.seeAll}>See All ›</Text></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Filter products" style={styles.filterButton} onPress={() => setFilterOpen(true)}>
             <Ionicons name="options-outline" size={16} color="#0B1226" />
-            <Text style={styles.filterButtonText}>Filter</Text>
+            <Text numberOfLines={1} style={styles.filterButtonText}>Filter</Text>
             {(selectedSize || priceRange !== "any" || offersOnly) && <View style={styles.filterBadge}><Text style={styles.filterBadgeText}>{Number(Boolean(selectedSize)) + Number(priceRange !== "any") + Number(offersOnly)}</Text></View>}
           </Pressable>
         </View>
@@ -329,7 +329,7 @@ export default function Home() {
           ListEmptyComponent={loading ? <ProductSkeletons /> :
             <View style={styles.emptyState}>
               <Ionicons name="shirt-outline" size={34} color="#FF2E7E" />
-              <Text style={styles.emptyTitle}>
+              <Text numberOfLines={1} style={styles.emptyTitle}>
                 No products found
               </Text>
               <Text style={styles.emptyText}>
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   },
 
   listContent: {
-    padding: 16,
+    paddingHorizontal: 18, paddingTop: 14,
     paddingBottom: 110,
   },
 
@@ -419,8 +419,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "800",
     letterSpacing: 6.5,
-    marginTop: -2,
-  },
+    marginTop: -2, lineHeight: 17, },
 
   iconButton: {
     alignItems: "center",
@@ -498,15 +497,13 @@ const styles = StyleSheet.create({
   sectionHeader: {
     alignItems: "center",
     flexDirection: "row",
-    justifyContent: "space-between",
-  },
+    justifyContent: "space-between", gap: 12, },
 
   sectionTitle: {
     color: "#0B1226",
     fontSize: 23,
     fontWeight: "900",
-    letterSpacing: -0.4,
-  },
+    letterSpacing: -0.4, lineHeight: 28, },
 
   productCount: {
     color: "#6B7280",

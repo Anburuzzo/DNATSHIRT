@@ -180,7 +180,7 @@ export default function Profile() {
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.eyebrow}>YOUR ACCOUNT</Text>
+        <Text numberOfLines={1} style={styles.eyebrow}>YOUR ACCOUNT</Text>
         <Text style={styles.pageTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>My Profile</Text>
 
         <View style={styles.memberRow}>
@@ -216,10 +216,10 @@ export default function Profile() {
           />
         </View>
 
-        <Text style={styles.sectionTitle}>ACCOUNT SETTINGS</Text>
+        <Text numberOfLines={1} style={styles.sectionTitle}>ACCOUNT SETTINGS</Text>
         <View style={styles.settingsList}>
-          {reviewStatus==="offline"&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Retry checking staff access" style={styles.adminRequestCard} onPress={retry}><Text style={styles.adminRequestTitle}>Couldn’t check staff access · Retry</Text></TouchableOpacity>}
- {reviewer&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Product reviews" style={styles.adminRequestCard} onPress={()=>router.push("/product-reviews")}><Ionicons name="clipboard-outline" size={22} color="#C2185B"/><Text style={styles.adminRequestTitle}>  Product reviews</Text></TouchableOpacity>}
+          {reviewStatus==="offline"&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Retry checking staff access" style={styles.adminRequestCard} onPress={retry}><Text numberOfLines={1} style={styles.adminRequestTitle}>Couldn’t check staff access · Retry</Text></TouchableOpacity>}
+ {reviewer&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Product reviews" style={styles.adminRequestCard} onPress={()=>router.push("/product-reviews")}><Ionicons name="clipboard-outline" size={22} color="#C2185B"/><Text numberOfLines={1} style={styles.adminRequestTitle}>  Product reviews</Text></TouchableOpacity>}
           {[["support","Store support"],...(reviewer?[["history","Review activity"]]:[]),...(isOwner?[["owner","Team & moderation"]]:[])].map(([mode,label])=><SettingsRow key={mode} label={label} icon="chatbox-outline" last={false} onPress={()=>router.push({pathname:"/store-tools",params:{mode}})}/>)}
  <SettingsRow icon="person-outline" label="Personal information" onPress={() => setEditVisible(true)} />
  {visibleAccountItems.map((item, index) => (
@@ -242,7 +242,7 @@ export default function Profile() {
           >
             <Ionicons name="briefcase-outline" size={21} color="#C2185B" />
             <View style={styles.adminRequestCopy}>
-              <Text style={styles.adminRequestTitle}>Request admin access</Text>
+              <Text numberOfLines={1} style={styles.adminRequestTitle}>Request admin access</Text>
               <Text style={styles.adminRequestSubtitle}>Ask the store owner to approve your account</Text>
             </View>
             {requestingAdmin ? <ActivityIndicator size="small" color={colors.black} /> : <Ionicons name="chevron-forward" size={18} color={colors.gray} />}
@@ -275,14 +275,14 @@ export default function Profile() {
           activeOpacity={0.7}
         >
           <Ionicons name="log-out-outline" size={19} color="#C2185B" />
-          <Text style={styles.logoutText}>{loggingOut ? "SIGNING OUT…" : "LOG OUT"}</Text>
+          <Text numberOfLines={1} style={styles.logoutText}>{loggingOut ? "SIGNING OUT…" : "LOG OUT"}</Text>
         </TouchableOpacity>
       </ScrollView>
         <Modal visible={editVisible} transparent animationType="slide" onRequestClose={() => setEditVisible(false)}>
           <View style={styles.modalOverlay}>
             <View style={styles.modalCard}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Personal information</Text>
+                <Text numberOfLines={1} style={styles.modalTitle}>Personal information</Text>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close personal information" style={styles.closeButton} onPress={() => setEditVisible(false)}>
                   <Ionicons name="close" size={20} color={colors.black} />
                 </TouchableOpacity>
@@ -296,7 +296,7 @@ export default function Profile() {
                 <TextInput accessibilityLabel="Phone number" style={styles.input} value={profilePhone} onChangeText={setProfilePhone} placeholder="Phone number" placeholderTextColor="#9CA3AF" keyboardType="phone-pad" autoCorrect={false} />
                 {hasPasswordProvider() ? (
                   <>
-                    <Text style={styles.sectionTitle}>CHANGE PASSWORD</Text>
+                    <Text numberOfLines={1} style={styles.sectionTitle}>CHANGE PASSWORD</Text>
                     <Text style={styles.fieldLabel}>CURRENT PASSWORD</Text>
                     <TextInput accessibilityLabel="Current password" style={styles.input} value={currentPassword} onChangeText={setCurrentPassword} placeholder="Current password" placeholderTextColor="#9CA3AF" secureTextEntry autoCorrect={false} />
                     <Text style={styles.fieldLabel}>NEW PASSWORD</Text>
@@ -320,7 +320,7 @@ export default function Profile() {
           <View style={styles.modalOverlay}>
             <View style={styles.modalCard}>
               <View style={styles.modalHeader}>
-                <Text style={styles.modalTitle}>Delete account?</Text>
+                <Text numberOfLines={1} style={styles.modalTitle}>Delete account?</Text>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close delete account" style={styles.closeButton} onPress={() => setDeleteVisible(false)}>
                   <Ionicons name="close" size={20} color={colors.black} />
                 </TouchableOpacity>
@@ -392,7 +392,7 @@ function SettingsRow({
       <View style={styles.settingsIcon}>
         <Ionicons name={icon} size={19} color="#C2185B" />
       </View>
-      <Text style={styles.settingsLabel}>{label}</Text>
+      <Text numberOfLines={1} style={styles.settingsLabel}>{label}</Text>
       <Ionicons name="chevron-forward" size={18} color={colors.gray} />
     </TouchableOpacity>
   );
@@ -409,15 +409,15 @@ const colors = {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 130 },
-  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 24 },
-  logoSub: { color: colors.black, fontSize: 11, fontWeight: "800", letterSpacing: 4.5, marginTop: -2 },
+  content: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 130 },
+  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 20},
+  logoSub: { color: colors.black, fontSize: 11, fontWeight: "800", letterSpacing: 4.5, marginTop: -2, lineHeight: 14, },
   notificationButton: {
     width: 44, height: 44, borderRadius: 22, backgroundColor: colors.card, alignItems: "center", justifyContent: "center",
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 14, elevation: 3,
   },
-  eyebrow: { color: "#FF2E7E", fontSize: 11, fontWeight: "800", letterSpacing: 1.7, marginBottom: 5 },
-  pageTitle: { color: colors.black, fontSize: 30, lineHeight: 36, fontWeight: "900", letterSpacing: -0.6, marginBottom: 18 },
+  eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 5, lineHeight: 14, },
+  pageTitle: { color: colors.black, fontSize: 32, lineHeight: 37, fontWeight: "900", letterSpacing: -1, marginBottom: 18 },
   memberRow: {
     flexDirection: "row", alignItems: "center", backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, padding: 18, marginBottom: 14,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.1, shadowRadius: 20, elevation: 3,
@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.08, shadowRadius: 16, elevation: 2,
   },
   tileIcon: { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
-  tileLabel: { color: colors.black, fontSize: 11, fontWeight: "800" },
+  tileLabel: { color: colors.black, fontSize: 11, fontWeight: "800", lineHeight: 14, },
   sectionTitle: { color: colors.black, fontSize: 13, fontWeight: "900", letterSpacing: 0.9, marginBottom: 10 },
   settingsList: {
     backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, paddingHorizontal: 16, paddingVertical: 6, marginBottom: 16,
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
   settingsRow: { minHeight: 56, flexDirection: "row", alignItems: "center" },
   settingsDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   settingsIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.lightGray, alignItems: "center", justifyContent: "center" },
-  settingsLabel: { flex: 1, color: colors.black, fontSize: 14, fontWeight: "600", marginLeft: 12 },
+  settingsLabel: { flex: 1, color: colors.black, fontSize: 14, fontWeight: "600", marginLeft: 12, lineHeight: 18, },
   activityTitle: { marginBottom: 10 },
   logoutButton: {
     minHeight: 54, backgroundColor: colors.card, borderRadius: 16, marginTop: 18,

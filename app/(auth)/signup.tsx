@@ -105,9 +105,9 @@ export default function Signup() {
           </View>
 
           <View style={styles.card}>
-          <Text style={styles.eyebrow}>JOIN THE MOVEMENT</Text>
-          <Text style={styles.title}>Create account</Text>
-          <Text style={styles.subtitle}>Create your account and get first access to new drops.</Text>
+          <Text numberOfLines={1} style={styles.eyebrow}>JOIN THE MOVEMENT</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.title}>Create account</Text>
+          <Text numberOfLines={1} style={styles.subtitle}>Create your account and get first access to new drops.</Text>
 
           <Text style={styles.label}>Account type</Text>
           <View style={styles.accountTypeRow}>
@@ -181,7 +181,7 @@ export default function Signup() {
             activeOpacity={0.85}
           >
             <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.primaryGradient}>
-              {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>CREATE ACCOUNT</Text>}
+              {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text numberOfLines={1} style={styles.primaryButtonText}>CREATE ACCOUNT</Text>}
             </LinearGradient>
           </TouchableOpacity>
           </View>
@@ -215,12 +215,12 @@ const styles = StyleSheet.create({
   logoWrap: { alignSelf: "flex-start", marginBottom: 20, marginLeft: 4 },
   logoSub: { color: "#0B1226", fontSize: 12, fontWeight: "800", letterSpacing: 5, marginTop: -2 },
   card: {
-    backgroundColor: "#FFFFFF", borderRadius: 20, padding: 22,
+    backgroundColor: "#FFFFFF", borderRadius: 28, padding: 24,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.12, shadowRadius: 24, elevation: 4,
   },
-  eyebrow: { color: "#FF2E7E", fontSize: 11, fontWeight: "800", letterSpacing: 1.6, marginBottom: 6 },
-  title: { color: "#0B1226", fontSize: 32, lineHeight: 38, fontWeight: "900", letterSpacing: -0.6 },
-  subtitle: { color: "#5B6478", fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 24 },
+  eyebrow: { color: "#FF2E7E", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 6, lineHeight: 14, },
+  title: { color: "#0B1226", fontSize: 32, lineHeight: 38, fontWeight: "900", letterSpacing: -0.6},
+  subtitle: { color: "#5B6478", fontSize: 14, lineHeight: 20, marginTop: 6, marginBottom: 24},
   label: { color: "#0B1226", fontSize: 13, fontWeight: "700", marginBottom: 8 },
   accountTypeRow: { flexDirection: "row", gap: 10, marginBottom: 18 },
   accountTypeCard: {
@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   accountTypeCaptionSelected: { color: "#C2185B" },
   adminNote: { color: "#5B6478", fontSize: 12, lineHeight: 17, marginTop: -6, marginBottom: 16 },
   input: {
-    minHeight: 56, borderWidth: 1.5, borderColor: "#E5E7F0", borderRadius: 14, paddingHorizontal: 16,
+    minHeight: 58, borderWidth: 1.5, borderColor: "#E5E7F0", borderRadius: 999, paddingHorizontal: 18,
     color: "#0B1226", fontSize: 15, backgroundColor: "#F8F9FC", marginBottom: 18,
   },
   inputFocused: { borderColor: "#FF2E7E", backgroundColor: "#FFFFFF" },

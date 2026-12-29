@@ -120,16 +120,16 @@ export default function Wishlist() {
 
       <View style={styles.titleRow}>
         <View>
-          <Text style={styles.eyebrow}>YOUR COLLECTION</Text>
-          <Text style={styles.title}>My Wishlist</Text>
+          <Text numberOfLines={1} style={styles.eyebrow}>YOUR COLLECTION</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.title}>My Wishlist</Text>
         </View>
         <View style={styles.countBadge}>
-          <Text style={styles.countText}>
+          <Text numberOfLines={1} style={styles.countText}>
             {visibleWishlistItems.length} {visibleWishlistItems.length === 1 ? "item" : "items"}
           </Text>
         </View>
       </View>
-      <Text style={styles.subtitle}>
+      <Text numberOfLines={1} style={styles.subtitle}>
         {visibleWishlistItems.length === 1
           ? "1 item saved for later"
           : `${visibleWishlistItems.length} items saved for later`}
@@ -156,11 +156,11 @@ export default function Wishlist() {
               >
                 {selected ? (
                   <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.chipInner}>
-                    <Text style={styles.chipTextSelected}>{category}</Text>
+                    <Text numberOfLines={1} style={styles.chipTextSelected}>{category}</Text>
                   </LinearGradient>
                 ) : (
                   <View style={styles.chipInner}>
-                    <Text style={styles.chipText}>{category}</Text>
+                    <Text numberOfLines={1} style={styles.chipText}>{category}</Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -194,7 +194,7 @@ export default function Wishlist() {
             >
               <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.addButtonInner}>
                 <Ionicons name="cart-outline" size={15} color="#FFFFFF" />
-                <Text style={styles.addButtonText}>Add to Cart</Text>
+                <Text numberOfLines={1} style={styles.addButtonText}>Add to Cart</Text>
               </LinearGradient>
             </TouchableOpacity>
           </View>
@@ -203,7 +203,7 @@ export default function Wishlist() {
           failed || offline ? (
             <View style={styles.stateCard}>
               <Ionicons name="cloud-offline-outline" size={30} color="#FF2E7E" />
-              <Text style={styles.emptyTitle}>WISHLIST UNAVAILABLE</Text>
+              <Text numberOfLines={1} style={styles.emptyTitle}>WISHLIST UNAVAILABLE</Text>
               <Text style={styles.emptyText}>Check your connection and try again.</Text>
               <TouchableOpacity
                 accessibilityRole="button"
@@ -224,7 +224,7 @@ export default function Wishlist() {
           ) : wishlistItems.length ? (
             <View style={styles.stateCard}>
               <Ionicons name="shirt-outline" size={30} color="#FF2E7E" />
-              <Text style={styles.emptyTitle}>CURRENTLY UNAVAILABLE</Text>
+              <Text numberOfLines={1} style={styles.emptyTitle}>CURRENTLY UNAVAILABLE</Text>
               <Text style={styles.emptyText}>Saved products are currently unavailable.</Text>
             </View>
           ) : (
@@ -233,7 +233,7 @@ export default function Wishlist() {
               <View style={styles.emptyIcon}>
                 <Ionicons name="heart-outline" size={27} color="#FF2E7E" />
               </View>
-              <Text style={styles.emptyTitle}>NOTHING SAVED YET</Text>
+              <Text numberOfLines={1} style={styles.emptyTitle}>NOTHING SAVED YET</Text>
               <Text style={styles.emptyText}>
                 {"Save items " +
                   (user ? "on this device." : "for this guest session.")}
@@ -245,7 +245,7 @@ export default function Wishlist() {
                 activeOpacity={0.85}
               >
                 <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.shopButtonInner}>
-                  <Text style={styles.shopButtonText}>EXPLORE THE COLLECTION</Text>
+                  <Text numberOfLines={1} style={styles.shopButtonText}>EXPLORE THE COLLECTION</Text>
                   <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
                 </LinearGradient>
               </TouchableOpacity>
@@ -272,25 +272,24 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "transparent",
     paddingHorizontal: 18,
-    paddingTop: 12,
+    paddingTop: 14,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 29,
+    marginBottom: 20,
   },
   logoSub: {
     color: colors.black,
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 4.5,
-    marginTop: -2,
-  },
+    marginTop: -2, lineHeight: 14, },
   // Keep the horizontal chip row at chip height; without this it stretches
   // vertically in the screen column and the chips become tall ovals.
   chipsScroll: { flexGrow: 0, flexShrink: 0 },
-  chipsRow: { gap: 8, paddingBottom: 14, alignItems: "center" },
+  chipsRow: { gap: 8, paddingBottom: 12, alignItems: "center" },
   chip: {
     height: 38,
     alignSelf: "center",
@@ -330,20 +329,18 @@ const styles = StyleSheet.create({
   },
   titleRow: {
     flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-  },
+    alignItems: "center",
+    justifyContent: "space-between", gap: 12, },
   eyebrow: {
-    color: colors.gray,
-    fontSize: 10,
+    color: "#B04A6B",
+    fontSize: 11,
     fontWeight: "800",
-    letterSpacing: 1.6,
-    marginBottom: 4,
-  },
+    letterSpacing: 1.5,
+    marginBottom: 5, lineHeight: 14, },
   title: {
     color: colors.black,
-    fontSize: 31,
-    lineHeight: 36,
+    fontSize: 32,
+    lineHeight: 37,
     fontWeight: "900",
     letterSpacing: -1,
   },
@@ -355,15 +352,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 8,
-    marginBottom: 4,
-  },
+    marginBottom: 0, flexShrink: 0, },
   countText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
   subtitle: {
     color: colors.gray,
-    fontSize: 13,
+    fontSize: 14,
     marginTop: 6,
-    marginBottom: 18,
-  },
+    marginBottom: 12, lineHeight: 20, },
   listContent: { paddingBottom: 126 },
   columns: { justifyContent: "space-between" },
   emptyListContent: { flexGrow: 1, paddingBottom: 126 },

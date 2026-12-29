@@ -67,10 +67,10 @@ export default function Reviews() {
           <Ionicons name="arrow-back" size={22} color="#0B1226" />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={s.headerTitle}>
+          <Text numberOfLines={1} style={s.headerTitle}>
             {p ? "Review product" : "Product reviews"}
           </Text>
-          <Text style={s.headerSub}>
+          <Text numberOfLines={1} style={s.headerSub}>
             {p ? "Check photos & details, then decide" : "Seller listings waiting for staff review"}
           </Text>
         </View>
@@ -183,7 +183,7 @@ function Details({ p, close }: { p: Product; close: () => void }) {
               <Image source={{ uri: photos[0] }} style={s.hero} />
             </Pressable>
           )}
-          <Text style={s.title}>{p.name}</Text>
+          <Text numberOfLines={1} style={s.title}>{p.name}</Text>
           <View style={[s.row, { flexWrap: "wrap" }]}>
             <View style={s.sellerPill}>
               <Ionicons name="storefront-outline" size={14} color="#B23A6B" />
@@ -398,7 +398,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     paddingVertical: 12,
   },
   backBtn: {
@@ -409,9 +409,9 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: { fontSize: 22, fontWeight: "800", color: "#0B1226" },
-  headerSub: { fontSize: 13, color: "#5B5566", marginTop: 2 },
-  body: { padding: 14, gap: 12, paddingBottom: 28 },
+  headerTitle: { fontSize: 22, fontWeight: "800", color: "#0B1226", lineHeight: 27, },
+  headerSub: { fontSize: 13, color: "#5B5566", marginTop: 2, lineHeight: 18, },
+  body: { padding: 14, gap: 12, paddingBottom: 28, paddingHorizontal: 18, paddingTop: 4, },
   card: {
     backgroundColor: "white",
     padding: 16,
@@ -423,11 +423,11 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
-  title: { fontSize: 23, fontWeight: "800", color: "#121315" },
+  title: { fontSize: 22, fontWeight: "800", color: "#121315", lineHeight: 27, },
   name: { fontSize: 17, fontWeight: "700", color: "#141519" },
   section: { fontSize: 15, fontWeight: "800", color: "#22252B", marginTop: 4 },
-  muted: { color: "#606571", lineHeight: 20 },
-  price: { fontWeight: "700", color: "#22252B" },
+  muted: { color: "#606571", lineHeight: 18, fontSize: 13, },
+  price: { fontWeight: "800", color: "#22252B", fontSize: 13, lineHeight: 18, },
   bigPrice: { fontSize: 24, fontWeight: "800", color: "#151619" },
   originalPrice: {
     fontSize: 16,
@@ -435,7 +435,7 @@ const s = StyleSheet.create({
     color: "#9AA0AE",
     textDecorationLine: "line-through",
   },
-  tag: { fontWeight: "700", color: "#B23A6B" },
+  tag: { fontWeight: "800", color: "#B23A6B", fontSize: 11, lineHeight: 14, },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   hero: {
     width: "100%",
