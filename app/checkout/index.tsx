@@ -653,9 +653,9 @@ export default function Checkout() {
               {displayDelivery === null ? "…" : displayDelivery === 0 ? "FREE" : `₹${displayDelivery.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`}
             </Text>
           </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Estimated delivery</Text>
-            <Text style={styles.summaryValue}>{deliveryByLabel()}</Text>
+          <View style={styles.deliveryEstimateRow}>
+            <Text numberOfLines={1} style={styles.summaryLabel}>Estimated delivery</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[styles.summaryValue, styles.deliveryEstimateValue]}>{deliveryByLabel()}</Text>
           </View>
           <View style={styles.totalRow}>
             <View>
@@ -985,9 +985,11 @@ const styles = StyleSheet.create({
   itemPrice: { color: colors.black, fontSize: 14, fontWeight: "800" },
   itemPriceGroup: { alignItems: "flex-end", marginLeft: 8 },
   itemOriginalPrice: { color: colors.gray, fontSize: 11, textDecorationLine: "line-through", marginTop: 2 },
-  summaryRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingTop: 12 },
-  summaryLabel: { color: colors.gray, fontSize: 12, fontWeight: "800", letterSpacing: 0.8 },
-  summaryValue: { color: colors.black, fontSize: 14, fontWeight: "800" },
+  summaryRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingTop: 12 },
+  summaryLabel: { color: colors.gray, fontSize: 12, fontWeight: "800", letterSpacing: 0.8, flexShrink: 1 },
+  summaryValue: { color: colors.black, fontSize: 14, fontWeight: "800", flexShrink: 1, textAlign: "right" },
+  deliveryEstimateRow: { paddingTop: 12, gap: 4 },
+  deliveryEstimateValue: { textAlign: "left" },
   freeValue: { color: "#15803D" },
   totalRow: { minHeight: 68, borderTopWidth: 1, borderTopColor: "#F3E4EC", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   totalLabel: { color: colors.black, fontSize: 12, fontWeight: "900", letterSpacing: 0.8 },
