@@ -302,9 +302,20 @@ service cloud.firestore {
       }
       allow get: if isSeller() || isTeam();
       allow list: if isTeam();
+      // Seller may open their own thread on first message (email +
+      // createdAt, matching the web-admin SellerChat write) or save a
+      // shop name alone. Team replies only to existing threads.
       allow create: if isSeller()
-        && request.resource.data.keys().hasOnly(['shopName'])
-        && validShopName();
+        && ((request.resource.data.keys().hasOnly(['shopName'])
+             && validShopName())
+          || (request.resource.data.keys()
+                .hasOnly(['email', 'createdAt', 'shopName'])
+              && request.resource.data.keys().hasAll(['email', 'createdAt'])
+              && request.resource.data.email
+                   == request.auth.token.get('email', '')
+              && request.resource.data.createdAt == request.time
+              && (!request.resource.data.keys().hasAny(['shopName'])
+                  || validShopName())));
       allow update: if isSeller()
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['shopName']) && validShopName();
