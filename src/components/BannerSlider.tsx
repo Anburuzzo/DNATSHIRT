@@ -104,10 +104,12 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
           >
             <LinearGradient colors={["rgba(255,138,0,0.88)","rgba(255,46,126,0.82)","rgba(124,58,237,0.78)"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.shade} />
             <View style={styles.copy}>
-              <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saleBadge}>
-                <Ionicons name="flash" size={12} color="#FFFFFF" />
-                <Text style={styles.saleBadgeText}>FLASH SALE</Text>
-              </LinearGradient>
+              {!!banner.eyebrow && (
+                <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saleBadge}>
+                  <Ionicons name="sparkles" size={12} color="#FFFFFF" />
+                  <Text style={styles.saleBadgeText}>{banner.eyebrow}</Text>
+                </LinearGradient>
+              )}
               <Text style={styles.headline}>{banner.title}</Text>
               <Text style={styles.detail}>{banner.detail}</Text>
               <Pressable
