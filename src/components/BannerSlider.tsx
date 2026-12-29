@@ -102,14 +102,12 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
             imageStyle={styles.photo}
             resizeMode="cover"
           >
-            <LinearGradient colors={["rgba(255,138,0,0.88)","rgba(255,46,126,0.82)","rgba(124,58,237,0.78)"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.shade} />
+            <View style={styles.shade} />
             <View style={styles.copy}>
-              {!!banner.eyebrow && (
-                <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saleBadge}>
-                  <Ionicons name="sparkles" size={12} color="#FFFFFF" />
-                  <Text numberOfLines={1} style={styles.saleBadgeText}>{banner.eyebrow}</Text>
-                </LinearGradient>
-              )}
+              <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saleBadge}>
+                <Ionicons name="flash" size={12} color="#FFFFFF" />
+                <Text numberOfLines={1} style={styles.saleBadgeText}>FLASH SALE</Text>
+              </LinearGradient>
               <Text style={styles.headline}>{banner.title}</Text>
               <Text numberOfLines={2} style={styles.detail}>{banner.detail}</Text>
               <Pressable
@@ -138,14 +136,14 @@ export default function BannerSlider({ onSelectCategory }: BannerSliderProps) {
 }
 
 const styles = StyleSheet.create({
-  slide: { height: 230, overflow: "hidden", justifyContent: "flex-end", backgroundColor: "#333333", borderRadius: 24 },
-  photo: { borderRadius: 24 },
-  shade: { ...StyleSheet.absoluteFillObject },
+  slide: { height: 220, overflow: "hidden", justifyContent: "flex-end", backgroundColor: "#333333", borderRadius: 20 },
+  photo: { borderRadius: 20 },
+  shade: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.43)" },
   copy: { paddingHorizontal: 18, paddingBottom: 18, paddingTop: 18, alignItems: "flex-start" },
   saleBadge: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 10 },
   saleBadgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 1.2, lineHeight: 13, },
-  headline: { color: "#FFFFFF", fontSize: 30, lineHeight: 32, fontWeight: "900", letterSpacing: -0.6 },
-  detail: { color: "#F0F0F0", fontSize: 13, lineHeight: 18, marginTop: 7, marginBottom: 13 },
+  headline: { color: "#FFFFFF", fontSize: 27, lineHeight: 29, fontWeight: "900", letterSpacing: -0.6 },
+  detail: { color: "#F0F0F0", fontSize: 12, lineHeight: 16, marginTop: 7, marginBottom: 13 },
   action: { minHeight: 44, paddingHorizontal: 16, backgroundColor: "#FFFFFF", borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 8 },
   actionText: { color: "#0B1226", fontSize: 10, fontWeight: "900", letterSpacing: 0.5, lineHeight: 13, },
   slideNumber: { position: "absolute", right: 16, top: 15, color: "#FFFFFF", fontSize: 9, fontWeight: "800", letterSpacing: 1 },
