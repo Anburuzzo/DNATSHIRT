@@ -397,7 +397,7 @@ export default function ProductDetails() {
 
         <View style={styles.sizeHeader}>
           <Text numberOfLines={1} style={styles.sectionTitle}>Select Size</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => setSizeGuideVisible(true)}>
+          <TouchableOpacity accessibilityRole="button" style={styles.sizeGuideButton} onPress={() => setSizeGuideVisible(true)}>
             <Text style={styles.sizeGuideLink}>Size guide</Text>
           </TouchableOpacity>
         </View>
@@ -425,6 +425,7 @@ export default function ProductDetails() {
                 onPress={() => isOutOfStock?watchSize(product.id,size,product.name):setSelectedSize(size)}
               >
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.sizeText,
                     isSelected && styles.selectedSizeText,
@@ -435,6 +436,7 @@ export default function ProductDetails() {
                 </Text>
 
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.stockText,
                     !isSelected && !isOutOfStock && stockState !== "checking" && stock <= 3 && styles.lowStockText,
@@ -459,15 +461,15 @@ export default function ProductDetails() {
         <View style={styles.trustCard}>
           <View style={styles.trustRow}>
             <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.trustIcon}><Ionicons name="car-outline" size={18} color="#FFFFFF" /></LinearGradient>
-            <View style={styles.trustCopy}><Text style={styles.trustTitle}>{deliveryByLabel()}</Text><Text style={styles.trustText}>Maximum 5 days from your order date</Text></View>
+            <View style={styles.trustCopy}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.trustTitle}>{deliveryByLabel()}</Text><Text style={styles.trustText}>Maximum 5 days from your order date</Text></View>
           </View>
           <View style={styles.trustRow}>
             <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.trustIcon}><Ionicons name="shield-checkmark-outline" size={18} color="#FFFFFF" /></LinearGradient>
-            <View style={styles.trustCopy}><Text style={styles.trustTitle}>Secure Payment</Text><Text style={styles.trustText}>UPI, Cards & COD at checkout</Text></View>
+            <View style={styles.trustCopy}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.trustTitle}>Secure Payment</Text><Text style={styles.trustText}>UPI, Cards & COD at checkout</Text></View>
           </View>
           <View style={styles.trustRow}>
             <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.trustIcon}><Ionicons name="refresh-outline" size={18} color="#FFFFFF" /></LinearGradient>
-            <View style={styles.trustCopy}><Text style={styles.trustTitle}>Easy Returns</Text><Text style={styles.trustText}>Return / exchange from your orders</Text></View>
+            <View style={styles.trustCopy}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={styles.trustTitle}>Easy Returns</Text><Text style={styles.trustText}>Return / exchange from your orders</Text></View>
           </View>
         </View>
         </View>
@@ -673,12 +675,12 @@ const styles = StyleSheet.create({
   trustRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   trustIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   trustCopy: { flex: 1 },
-  trustTitle: { color: "#0B1226", fontSize: 14, fontWeight: "800" },
-  trustText: { color: "#5B6478", fontSize: 12, marginTop: 2 },
+  trustTitle: { color: "#0B1226", fontSize: 14, fontWeight: "800", lineHeight: 18 },
+  trustText: { color: "#5B6478", fontSize: 12, lineHeight: 16, marginTop: 2 },
   addButton: { flex: 1, minHeight: 52, borderRadius: 999, borderWidth: 1.5, borderColor: "#0B1226", backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, marginRight: 10 },
   addButtonText: { color: "#0B1226", fontSize: 13, fontWeight: "900" },
   detailsCard: { backgroundColor: "rgba(255,255,255,0.92)", borderRadius: 24, padding: 18, marginTop: 16, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
-  followHint: { color: "#5B6478", fontSize: 12, marginTop: 10 },
+  followHint: { color: "#5B6478", fontSize: 12, lineHeight: 16, marginTop: 10 },
 
   gallery: {
     width: "100%",
@@ -826,12 +828,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: "800",
-    marginTop: 25,
-    marginBottom: 12,
     color: "#0B1226", lineHeight: 22, },
 
-  sizeHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
-  sizeGuideLink: { fontSize: 14, fontWeight: "800", color: "#C81E5B", textDecorationLine: "underline", paddingVertical: 12, paddingLeft: 12 },
+  sizeHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 22, marginBottom: 12, minHeight: 28 },
+  sizeGuideButton: { minHeight: 44, justifyContent: "center", paddingLeft: 12, marginVertical: -8 },
+  sizeGuideLink: { fontSize: 14, fontWeight: "800", color: "#C81E5B", textDecorationLine: "underline", lineHeight: 18 },
   stockNotice: { fontSize: 13, color: "#6B7280", marginBottom: 10 },
   unavailableButton: { opacity: 0.5 },
   guideOverlay: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.48)" },
@@ -847,17 +848,17 @@ const styles = StyleSheet.create({
   sizeContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 6,
+    gap: 8,
   },
 
   sizeButton: {
-    width: "23%",
-    minHeight: 52,
+    width: "23.2%",
+    height: 56,
     justifyContent: "center",
-    paddingVertical: 6,
+    paddingHorizontal: 4,
     borderWidth: 1,
     borderColor: "#E7D9E4",
-    borderRadius: 999,
+    borderRadius: 16,
     backgroundColor: "rgba(255,255,255,0.92)",
     alignItems: "center",
   },
@@ -881,6 +882,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "bold",
     color: "#0B1226",
+    lineHeight: 16,
+    textAlign: "center",
   },
 
   selectedSizeText: {
@@ -896,6 +899,8 @@ const styles = StyleSheet.create({
     fontSize: 10,
     marginTop: 2,
     color: "#6B7280",
+    lineHeight: 13,
+    textAlign: "center",
   },
 
   selectedText: {
