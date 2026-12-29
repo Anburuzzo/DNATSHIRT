@@ -139,6 +139,7 @@ export default function Wishlist() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          style={styles.chipsScroll}
           contentContainerStyle={styles.chipsRow}
         >
           {categories.map((category) => {
@@ -286,8 +287,13 @@ const styles = StyleSheet.create({
     letterSpacing: 4.5,
     marginTop: -2,
   },
-  chipsRow: { gap: 8, paddingBottom: 14 },
+  // Keep the horizontal chip row at chip height; without this it stretches
+  // vertically in the screen column and the chips become tall ovals.
+  chipsScroll: { flexGrow: 0, flexShrink: 0 },
+  chipsRow: { gap: 8, paddingBottom: 14, alignItems: "center" },
   chip: {
+    height: 38,
+    alignSelf: "center",
     borderRadius: 999,
     overflow: "hidden",
     backgroundColor: "rgba(255,255,255,0.75)",
@@ -295,7 +301,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.9)",
   },
   chipSelected: { borderColor: "transparent" },
-  chipInner: { minHeight: 38, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", borderRadius: 999 },
+  chipInner: { height: 38, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", borderRadius: 999 },
   chipText: { color: colors.black, fontSize: 12, fontWeight: "800" },
   chipTextSelected: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   itemWrap: { width: "48.5%", marginBottom: 14 },
