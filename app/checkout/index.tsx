@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -34,6 +35,7 @@ import { isValidPhone, isValidPostalCode, normalizePhone } from "../../src/utils
 import { logger } from "../../src/utils/logger";
 import GradientBackground from "../../src/components/GradientBackground";
 import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
 
 type AddressDraft = Omit<Address, "id">;
 import { showPremiumAlert } from "../../src/components/PremiumDialog";
@@ -508,26 +510,39 @@ export default function Checkout() {
           <TouchableOpacity accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
             <Ionicons name="arrow-back" size={21} color={colors.black} />
           </TouchableOpacity>
-          <Text style={styles.wordmark}>DNA TSHIRT</Text>
+          <View accessibilityLabel="DNA TSHIRT" style={styles.logoWrap}>
+            <Svg width={72} height={30} viewBox="0 0 118 46"><Defs><SvgLinearGradient id="dnaACheckout" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#FF8A00" /><Stop offset="1" stopColor="#FF2E7E" /></SvgLinearGradient></Defs><SvgText x="0" y="38" fontSize="44" fontWeight="900" fill="#0B1226">DN<TSpan fill="url(#dnaACheckout)">A</TSpan></SvgText></Svg>
+            <Text style={styles.logoSub}>T S H I R T</Text>
+          </View>
           <View style={styles.headerSpacer} />
         </View>
 
         <Text style={styles.eyebrow}>ALMOST YOURS</Text>
-        <Text style={styles.pageTitle}>CHECKOUT</Text>
+        <Text style={styles.pageTitle}>Checkout</Text>
 
         {!!pending&&<View style={styles.pendingCard}><View style={styles.pendingHead}><Ionicons name="alert-circle-outline" size={20} color="#9A4A00" /><Text style={styles.pendingTitle}>Check your previous payment</Text></View><Text selectable style={styles.pendingText}>Verify your last order before paying again. Payment reference: {pending}</Text><View style={styles.pendingActions}><TouchableOpacity accessibilityRole="button" accessibilityLabel="View orders to check previous payment" style={styles.pendingButton} onPress={()=>router.push("/orders")}><Text style={styles.pendingButtonText}>View orders →</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" accessibilityLabel="Mark previous payment resolved" style={styles.pendingButton} onPress={()=>showPremiumAlert("Payment resolved?","Only clear this after confirming the order or refund with the store.",[{text:"Keep reminder"},{text:"Resolved",onPress:async()=>{await AsyncStorage.removeItem(key);remember("")}}])}><Text style={styles.pendingButtonText}>Mark resolved</Text></TouchableOpacity></View></View>}
- <View style={styles.progressRow}>
-          <View style={styles.progressStepActive}><Text style={styles.progressNumberActive}>1</Text></View>
-          <View style={styles.progressLine} />
-          <View style={styles.progressStep}><Text style={styles.progressNumber}>2</Text></View>
-          <Text style={styles.progressLabelActive}>DELIVERY</Text>
-          <Text style={styles.progressLabel}>PAYMENT</Text>
+        <View style={styles.progressRow}>
+          {[{ icon: "location-outline", label: "Address", active: true }, { icon: "card-outline", label: "Payment", active: !!selectedAddress }, { icon: "checkmark", label: "Done", active: false }].map((step, i) => (
+            <React.Fragment key={step.label}>
+              {i > 0 && <View style={[styles.progressLine, step.active && styles.progressLineActive]} />}
+              <View style={styles.progressCol}>
+                {step.active ? (
+                  <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.progressStepActive}>
+                    <Ionicons name={step.icon as any} size={16} color="#FFFFFF" />
+                  </LinearGradient>
+                ) : (
+                  <View style={styles.progressStep}><Ionicons name={step.icon as any} size={16} color="#5B6478" /></View>
+                )}
+                <Text style={step.active ? styles.progressLabelActive : styles.progressLabel}>{step.label}</Text>
+              </View>
+            </React.Fragment>
+          ))}
         </View>
 
         <View style={styles.sectionHeadingRow}>
-          <Text style={styles.sectionTitle}>DELIVER TO</Text>
+          <Text style={styles.sectionTitle}>Delivery Address</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a delivery address" style={styles.addAddressTouch} onPress={openAddressForm}>
-            <Text style={styles.addAddressText}>+ ADD ADDRESS</Text>
+            <Text style={styles.addAddressText}>+ Add</Text>
           </TouchableOpacity>
         </View>
 
@@ -591,7 +606,7 @@ export default function Checkout() {
         )}
 
         <View style={styles.sectionHeadingRow}>
-          <Text style={styles.sectionTitle}>YOUR ITEMS</Text>
+          <Text style={styles.sectionTitle}>Order Items</Text>
           <Text style={styles.itemCount}>{totalQuantity} {totalQuantity === 1 ? "ITEM" : "ITEMS"}</Text>
         </View>
         <View style={styles.summaryCard}>
@@ -605,7 +620,7 @@ export default function Checkout() {
           {cartItems.map((item: any, index: number) => (
             <View key={`${item.id}-${item.size}`} style={[styles.itemRow, index > 0 && styles.itemDivider]}>
               <View style={styles.itemThumb}>
-                <Ionicons name="shirt-outline" size={21} color="#FF2E7E" />
+                {item.image ? <Image source={{ uri: item.image }} style={styles.itemPhoto} resizeMode="cover" /> : <Ionicons name="shirt-outline" size={21} color="#FF2E7E" />}
               </View>
               <View style={styles.itemInfo}>
                 <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
@@ -620,7 +635,7 @@ export default function Checkout() {
             </View>
           ))}
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>ITEMS</Text>
+            <Text style={styles.summaryLabel}>Subtotal</Text>
             <Text style={styles.summaryValue}>₹{displaySubtotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</Text>
           </View>
           {!!appliedCoupon && !couponStale && (
@@ -632,20 +647,20 @@ export default function Checkout() {
             </View>
           )}
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>DELIVERY</Text>
+            <Text style={styles.summaryLabel}>Delivery</Text>
             <Text style={[styles.summaryValue, displayDelivery === 0 && styles.freeValue]}>
               {displayDelivery === null ? "…" : displayDelivery === 0 ? "FREE" : `₹${displayDelivery.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`}
             </Text>
           </View>
           <View style={styles.totalRow}>
             <View>
-              <Text style={styles.totalLabel}>TOTAL</Text>
+              <Text style={styles.totalLabel}>Total</Text>
             </View>
             <Text style={styles.totalAmount}>₹{totalAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</Text>
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>COUPON</Text>
+        <Text style={styles.sectionTitle}>Coupon</Text>
         <View style={styles.couponCard}>
           <View style={styles.couponRow}>
             <TextInput
@@ -697,7 +712,7 @@ export default function Checkout() {
           {!!couponError && <Text style={styles.couponError}>{couponError}</Text>}
         </View>
 
-        <Text style={styles.sectionTitle}>PAYMENT</Text>
+        <Text style={styles.sectionTitle}>Payment Method</Text>
         <View style={styles.paymentList}>
           {!availability ? (
             <View style={styles.loadingAddress}>
@@ -750,7 +765,7 @@ export default function Checkout() {
           <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.placeOrderInner}>
             {loading ? <ActivityIndicator color="#FFFFFF" /> : (
               <>
-                <Text style={styles.placeOrderText}>{selectedMethod === "COD" ? "PLACE ORDER" : "PAY NOW"}</Text>
+                <Text style={styles.placeOrderText}>{selectedMethod === "COD" ? "Place Order" : "Pay Now"} · ₹{totalAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</Text>
                 <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
               </>
             )}
@@ -759,7 +774,7 @@ export default function Checkout() {
         {!selectedAddress && !loadingAddresses && (
           <Text style={styles.addressRequiredText}>Add a delivery address to place your order.</Text>
         )}
-        <View style={styles.securityNote}><Ionicons name="shield-checkmark-outline" size={15} color="#5B6478" /><Text style={styles.securityNoteText}>SECURE CHECKOUT</Text></View>
+        <View style={styles.securityNote}><Ionicons name="shield-checkmark-outline" size={15} color="#5B6478" /><Text style={styles.securityNoteText}>Secure checkout</Text></View>
       </ScrollView>
 
       <Modal
@@ -912,22 +927,24 @@ const styles = StyleSheet.create({
   pendingActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   pendingButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 999, backgroundColor: "#FFFFFF" },
   pendingButtonText: { color: "#C81E5B", fontSize: 13, fontWeight: "800" },
-  progressRow: { height: 46, flexDirection: "row", alignItems: "flex-start", marginBottom: 20 },
-  progressStepActive: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#FF2E7E", alignItems: "center", justifyContent: "center" },
-  progressStep: { width: 26, height: 26, borderRadius: 13, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  progressNumberActive: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
-  progressNumber: { color: colors.gray, fontSize: 12, fontWeight: "800" },
-  progressLine: { height: 2, flex: 0.35, borderRadius: 1, backgroundColor: "#F3B8CF", marginHorizontal: 8, marginTop: 12 },
-  progressLabelActive: { position: "absolute", left: 0, top: 31, color: colors.black, fontSize: 9, fontWeight: "800", letterSpacing: 0.7 },
-  progressLabel: { position: "absolute", left: 64, top: 31, color: colors.gray, fontSize: 9, fontWeight: "800", letterSpacing: 0.7 },
+  logoWrap: { alignItems: "center" },
+  logoSub: { color: colors.black, fontSize: 8, fontWeight: "800", letterSpacing: 3.5, marginTop: -2 },
+  progressRow: { flexDirection: "row", alignItems: "flex-start", marginBottom: 22, paddingHorizontal: 6 },
+  progressCol: { alignItems: "center", gap: 6, width: 64 },
+  progressStepActive: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
+  progressStep: { width: 38, height: 38, borderRadius: 19, backgroundColor: "rgba(255,255,255,0.8)", borderWidth: 1, borderColor: "rgba(255,255,255,0.9)", alignItems: "center", justifyContent: "center" },
+  progressLine: { height: 3, flex: 1, borderRadius: 2, backgroundColor: "#F3B8CF", marginHorizontal: 4, marginTop: 18 },
+  progressLineActive: { backgroundColor: "#FF2E7E" },
+  progressLabelActive: { color: colors.black, fontSize: 11, fontWeight: "900" },
+  progressLabel: { color: colors.gray, fontSize: 11, fontWeight: "700" },
   sectionHeadingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  sectionTitle: { color: colors.black, fontSize: 12, fontWeight: "900", letterSpacing: 1 },
+  sectionTitle: { color: colors.black, fontSize: 17, fontWeight: "900", marginBottom: 10 },
   addAddressTouch: { minHeight: 44, justifyContent: "center", paddingHorizontal: 6 },
   addAddressText: { color: "#C81E5B", fontSize: 11, fontWeight: "900", letterSpacing: 0.6 },
-  loadingAddress: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 92, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginBottom: 24, padding: 16 },
+  loadingAddress: { backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 92, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginBottom: 24, padding: 16 },
   mutedText: { color: colors.gray, fontSize: 13, lineHeight: 19 },
   addressList: { gap: 10, marginBottom: 24 },
-  addressCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, borderWidth: 1.5, borderColor: "#FFFFFF", padding: 16, flexDirection: "row", alignItems: "flex-start" },
+  addressCard: { backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.85)", padding: 16, flexDirection: "row", alignItems: "flex-start" },
   addressCardSelected: { borderColor: "#FF2E7E", backgroundColor: "#FFF7FA" },
   addressRadio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: "#C9CEDA", alignItems: "center", justifyContent: "center", marginRight: 11, marginTop: 1 },
   addressRadioSelected: { borderColor: "#FF2E7E" },
@@ -942,7 +959,7 @@ const styles = StyleSheet.create({
   addressCardActions: { alignItems: "flex-end", gap: 8, marginLeft: 8 },
   editAddressButton: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, borderRadius: 999, backgroundColor: "#FFE3EE" },
   editAddressText: { color: "#C81E5B", fontSize: 10, fontWeight: "900", letterSpacing: 0.6 },
-  noAddressCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 92, padding: 16, flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 24 },
+  noAddressCard: { backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 92, padding: 16, flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 24 },
   noAddressIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center" },
   noAddressCopy: { flex: 1 },
   noAddressTitle: { color: colors.black, fontSize: 11, fontWeight: "900", letterSpacing: 0.5, marginBottom: 4 },
@@ -950,12 +967,13 @@ const styles = StyleSheet.create({
   addAddressButtonInner: { minHeight: 44, minWidth: 64, alignItems: "center", justifyContent: "center", paddingHorizontal: 16, borderRadius: 999 },
   addAddressButtonText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", letterSpacing: 0.5 },
   itemCount: { color: "#9A4A00", backgroundColor: "#FFF1E6", borderRadius: 999, overflow: "hidden", paddingHorizontal: 10, paddingVertical: 5, fontSize: 10, fontWeight: "800", letterSpacing: 0.6 },
-  summaryCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, paddingHorizontal: 16, paddingTop: 4, marginBottom: 24 },
+  summaryCard: { backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, paddingHorizontal: 16, paddingTop: 4, marginBottom: 24 },
   emptyItems: { alignItems: "center", gap: 6, paddingVertical: 24 },
   emptyItemsTitle: { color: colors.black, fontSize: 15, fontWeight: "800" },
   itemRow: { minHeight: 70, flexDirection: "row", alignItems: "center", paddingVertical: 8 },
   itemDivider: { borderTopWidth: 1, borderTopColor: "#F3E4EC" },
-  itemThumb: { width: 48, height: 48, borderRadius: 14, backgroundColor: "#FFF1E6", alignItems: "center", justifyContent: "center", marginRight: 12 },
+  itemThumb: { width: 56, height: 56, borderRadius: 16, backgroundColor: "#FFF1E6", alignItems: "center", justifyContent: "center", marginRight: 12, overflow: "hidden" },
+  itemPhoto: { width: "100%", height: "100%" },
   itemInfo: { flex: 1 },
   itemName: { color: colors.black, fontSize: 14, fontWeight: "700" },
   itemMeta: { color: colors.gray, fontSize: 10, fontWeight: "700", letterSpacing: 0.4, marginTop: 5 },
@@ -969,15 +987,15 @@ const styles = StyleSheet.create({
   totalRow: { minHeight: 68, borderTopWidth: 1, borderTopColor: "#F3E4EC", flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   totalLabel: { color: colors.black, fontSize: 12, fontWeight: "900", letterSpacing: 0.8 },
   totalAmount: { color: colors.black, fontSize: 20, fontWeight: "900" },
-  couponCard: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, padding: 16, marginBottom: 24, gap: 10 },
+  couponCard: { backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, padding: 16, marginBottom: 24, gap: 10 },
   couponRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  couponInput: { flex: 1, minHeight: 50, borderWidth: 1, borderColor: "#E7D9E4", borderRadius: 14, paddingHorizontal: 14, color: colors.black, fontSize: 14, fontWeight: "700", letterSpacing: 0.6, backgroundColor: "#FFF7FA" },
-  couponButton: { minHeight: 50, minWidth: 96, alignItems: "center", justifyContent: "center", borderRadius: 14, paddingHorizontal: 16, backgroundColor: "#FFE3EE" },
+  couponInput: { flex: 1, minHeight: 52, borderRadius: 999, borderWidth: 1, borderColor: "#E7D9E4", paddingHorizontal: 18, color: colors.black, fontSize: 14, fontWeight: "700", letterSpacing: 0.6, backgroundColor: "rgba(255,255,255,0.85)" },
+  couponButton: { minHeight: 52, minWidth: 96, alignItems: "center", justifyContent: "center", borderRadius: 999, paddingHorizontal: 16, backgroundColor: "#FFE3EE" },
   couponButtonText: { color: "#C81E5B", fontSize: 12, fontWeight: "900", letterSpacing: 0.7 },
   couponApplied: { color: "#15803D", fontSize: 13, fontWeight: "700" },
   couponError: { color: "#C81E5B", fontSize: 13, fontWeight: "600" },
   paymentList: { marginTop: 10, marginBottom: 16, gap: 10 },
-  paymentOption: { backgroundColor: "#FFFFFF", borderRadius: 18, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 68, borderWidth: 1.5, borderColor: "#FFFFFF", flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, gap: 12 },
+  paymentOption: { backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, minHeight: 68, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.85)", flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 10, gap: 12 },
   paymentOptionSelected: { borderColor: "#FF2E7E", backgroundColor: "#FFF7FA" },
   paymentOptionDisabled: { opacity: 0.55 },
   paymentIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center" },
@@ -990,7 +1008,7 @@ const styles = StyleSheet.create({
   placeOrderButton: { borderRadius: 999, overflow: "hidden", marginTop: 8 },
   placeOrderInner: { minHeight: 56, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 24 },
   buttonDisabled: { opacity: 0.55 },
-  placeOrderText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 1 },
+  placeOrderText: { color: "#FFFFFF", fontSize: 15, fontWeight: "900" },
   addressRequiredText: { color: "#C81E5B", fontSize: 12, fontWeight: "600", textAlign: "center", marginTop: 10 },
   securityNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 16 },
   securityNoteText: { color: colors.gray, fontSize: 10, fontWeight: "800", letterSpacing: 0.8 },
