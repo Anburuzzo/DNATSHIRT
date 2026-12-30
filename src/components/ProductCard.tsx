@@ -233,12 +233,6 @@ export default function ProductCard({ item, photoFirst = false, fullWidth = fals
         </View>
       </TouchableOpacity>
 
-      {Number(item.originalPrice) > Number(item.price) && Number(item.originalPrice) > 0 && (
-        <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.discountChip}>
-          <Text numberOfLines={1} style={styles.discountText}>{Math.round((1 - Number(item.price) / Number(item.originalPrice)) * 100)}% OFF</Text>
-        </LinearGradient>
-      )}
-
       {/* PRODUCT IMAGE */}
       <ProductPhoto key={item.image} uri={item.image} photoFirst={photoFirst} />
 
@@ -333,17 +327,6 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
   },
   cardFullWidth: { width: "100%", marginBottom: 8 },
-  discountChip: {
-    position: "absolute",
-    top: 10,
-    left: 10,
-    zIndex: 10,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  discountText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900", letterSpacing: 0.4, lineHeight: 13, },
-
   heart: {
     position: "absolute",
     top: 8,
