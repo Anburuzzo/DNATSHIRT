@@ -4,6 +4,9 @@ import {useReviewerState} from "../../src/services/reviews";
 import { useContext, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Keyboard,
+  Platform,
+  StatusBar as NativeStatusBar,
   Modal,
   ScrollView,
   StyleSheet,
@@ -43,6 +46,32 @@ const accountItems: Array<{ label: string; icon: IconName; onPress: () => void }
   { label: "Store admin", icon: "briefcase-outline", onPress: () => router.push("/admin") },
 ];
 
+// Android dialogs can resize independently of the activity. Reserve only
+// the part of this dialog still covered after native window resizing.
+function editOverlap(height: number, keyboardTop: number | undefined, statusBar: number) {
+  if (!height || keyboardTop == null || keyboardTop <= 0) return 0;
+  return Math.max(0, height + statusBar - keyboardTop + 8);
+}
+
+function useEditInset(visible: boolean) {
+  const [height, setHeight] = useState(0);
+  const [top, setTop] = useState<number>();
+  useEffect(() => {
+    if (!visible || Platform.OS !== "android") return;
+    setTop(Keyboard.metrics()?.screenY);
+    const show = Keyboard.addListener("keyboardDidShow", event => setTop(event.endCoordinates.screenY));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setTop(undefined));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [visible]);
+  const inset = visible && Platform.OS === "android"
+    ? editOverlap(height, top, NativeStatusBar.currentHeight ?? 0)
+    : 0;
+  return { inset, setHeight };
+}
+
 export default function Profile() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [requestingAdmin, setRequestingAdmin] = useState(false);
@@ -55,6 +84,7 @@ export default function Profile() {
   const [profileName, setProfileName] = useState("");
   const [profilePhone, setProfilePhone] = useState("");
   const [editVisible, setEditVisible] = useState(false);
+  const editKeyboard = useEditInset(editVisible);
   const [savingProfile, setSavingProfile] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -282,39 +312,43 @@ export default function Profile() {
       </ScrollView>
         <Modal visible={editVisible} transparent animationType="slide" onRequestClose={() => setEditVisible(false)}>
           <KeyboardFrame style={styles.modalOverlay}>
-            <View style={styles.modalCard}>
-              <View style={styles.modalHeader}>
-                <Text numberOfLines={1} style={styles.modalTitle}>Personal information</Text>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close personal information" style={styles.closeButton} onPress={() => setEditVisible(false)}>
-                  <Ionicons name="close" size={20} color={colors.black} />
-                </TouchableOpacity>
+            <View style={{ flex: 1 }} onLayout={event => editKeyboard.setHeight(event.nativeEvent.layout.height)}>
+              <View style={{ flex: 1, justifyContent: "flex-end", marginBottom: editKeyboard.inset }}>
+                <View style={styles.modalCard}>
+                  <View style={styles.modalHeader}>
+                    <Text numberOfLines={1} style={styles.modalTitle}>Personal information</Text>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close personal information" style={styles.closeButton} onPress={() => setEditVisible(false)}>
+                      <Ionicons name="close" size={20} color={colors.black} />
+                    </TouchableOpacity>
+                  </View>
+                  <FormScroll style={{ flexShrink: 1 }} keyboardDismissMode="none" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
+                    <Text style={styles.fieldLabel}>EMAIL</Text>
+                    <Text style={styles.emailText}>{user?.email || ""}</Text>
+                    <Text style={styles.fieldLabel}>NAME</Text>
+                    <TextInput accessibilityLabel="Name" style={styles.input} value={profileName} onChangeText={setProfileName} placeholder="Your name" placeholderTextColor="#9CA3AF" autoCorrect={false} />
+                    <Text style={styles.fieldLabel}>PHONE NUMBER</Text>
+                    <TextInput accessibilityLabel="Phone number" style={styles.input} value={profilePhone} onChangeText={setProfilePhone} placeholder="Phone number" placeholderTextColor="#9CA3AF" keyboardType="phone-pad" autoCorrect={false} />
+                    {hasPasswordProvider() ? (
+                      <>
+                        <Text numberOfLines={1} style={styles.sectionTitle}>CHANGE PASSWORD</Text>
+                        <Text style={styles.fieldLabel}>CURRENT PASSWORD</Text>
+                        <TextInput accessibilityLabel="Current password" style={styles.input} value={currentPassword} onChangeText={setCurrentPassword} placeholder="Current password" placeholderTextColor="#9CA3AF" secureTextEntry autoCorrect={false} />
+                        <Text style={styles.fieldLabel}>NEW PASSWORD</Text>
+                        <TextInput accessibilityLabel="New password" style={styles.input} value={newPassword} onChangeText={setNewPassword} placeholder="New password" placeholderTextColor="#9CA3AF" secureTextEntry autoCorrect={false} />
+                        <Text style={styles.fieldLabel}>CONFIRM NEW PASSWORD</Text>
+                        <TextInput accessibilityLabel="Confirm new password" style={styles.input} value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Confirm new password" placeholderTextColor="#9CA3AF" secureTextEntry autoCorrect={false} />
+                      </>
+                    ) : (
+                      <Text style={styles.emailText}>Password change is not available for Google/Apple sign-in.</Text>
+                    )}
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save profile" accessibilityState={{ disabled: savingProfile, busy: savingProfile }} style={[styles.saveButton, savingProfile && styles.buttonDisabled]} onPress={saveProfile} disabled={savingProfile}>
+                      <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveButtonInner}>
+                        {savingProfile ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveButtonText}>SAVE</Text>}
+                      </LinearGradient>
+                    </TouchableOpacity>
+                  </FormScroll>
+                </View>
               </View>
-              <FormScroll keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-                <Text style={styles.fieldLabel}>EMAIL</Text>
-                <Text style={styles.emailText}>{user?.email || ""}</Text>
-                <Text style={styles.fieldLabel}>NAME</Text>
-                <TextInput accessibilityLabel="Name" style={styles.input} value={profileName} onChangeText={setProfileName} placeholder="Your name" placeholderTextColor="#9CA3AF" autoCorrect={false} />
-                <Text style={styles.fieldLabel}>PHONE NUMBER</Text>
-                <TextInput accessibilityLabel="Phone number" style={styles.input} value={profilePhone} onChangeText={setProfilePhone} placeholder="Phone number" placeholderTextColor="#9CA3AF" keyboardType="phone-pad" autoCorrect={false} />
-                {hasPasswordProvider() ? (
-                  <>
-                    <Text numberOfLines={1} style={styles.sectionTitle}>CHANGE PASSWORD</Text>
-                    <Text style={styles.fieldLabel}>CURRENT PASSWORD</Text>
-                    <TextInput accessibilityLabel="Current password" style={styles.input} value={currentPassword} onChangeText={setCurrentPassword} placeholder="Current password" placeholderTextColor="#9CA3AF" secureTextEntry autoCorrect={false} />
-                    <Text style={styles.fieldLabel}>NEW PASSWORD</Text>
-                    <TextInput accessibilityLabel="New password" style={styles.input} value={newPassword} onChangeText={setNewPassword} placeholder="New password" placeholderTextColor="#9CA3AF" secureTextEntry autoCorrect={false} />
-                    <Text style={styles.fieldLabel}>CONFIRM NEW PASSWORD</Text>
-                    <TextInput accessibilityLabel="Confirm new password" style={styles.input} value={confirmPassword} onChangeText={setConfirmPassword} placeholder="Confirm new password" placeholderTextColor="#9CA3AF" secureTextEntry autoCorrect={false} />
-                  </>
-                ) : (
-                  <Text style={styles.emailText}>Password change is not available for Google/Apple sign-in.</Text>
-                )}
-              </FormScroll>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save profile" accessibilityState={{ disabled: savingProfile, busy: savingProfile }} style={[styles.saveButton, savingProfile && styles.buttonDisabled]} onPress={saveProfile} disabled={savingProfile}>
-                <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveButtonInner}>
-                  {savingProfile ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveButtonText}>SAVE</Text>}
-                </LinearGradient>
-              </TouchableOpacity>
             </View>
           </KeyboardFrame>
         </Modal>
