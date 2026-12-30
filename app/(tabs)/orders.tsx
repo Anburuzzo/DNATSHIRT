@@ -663,6 +663,61 @@ export default function Orders() {
                   
                   <Text numberOfLines={1} style={styles.actionLabel}>Save order receipt · PDF</Text>
                 </TouchableOpacity>
+                  {Array.isArray(item.cancelledItems) && item.cancelledItems.map((line: any, index: number) => (
+                    <Text key={index} style={styles.actionLabel}>
+                      Cancelled · {line.name || line.productName || "Item"} · {line.size} × {line.quantity}
+                    </Text>
+                  ))}
+                  {item.status === "Placed" && item.paymentMethod === "COD" &&
+                    item.paymentStatus === "Pending" && Array.isArray(item.items) &&
+                    item.items.length > 1 && (
+                      <View style={{ marginTop: 12, gap: 6 }}>
+                        <Text style={styles.actionLabel}>Cancel one item</Text>
+                        {item.couponCode || item.coupon || item.couponDiscount || item.discount || item.discountAmount ? (
+                          <Text>For discounted orders, contact support to cancel one item.</Text>
+                        ) : item.items.map((line: any, index: number) => {
+                          const name = line.name || line.productName || "Item " + (index + 1);
+                          const label = name + " · " + line.size + " × " + line.quantity;
+                          const newTotalPaise = Math.round(item.total * 100) -
+                            Math.round(line.price * 100) * line.quantity;
+                          if (!Number.isSafeInteger(newTotalPaise) || newTotalPaise <= 0) {
+                            return <Text key={index}>Contact support to cancel {name}.</Text>;
+                          }
+                          return (
+                            <TouchableOpacity key={index} accessibilityRole="button"
+                              style={styles.secondary}
+                              onPress={() => showPremiumAlert(
+                                "Cancel this item?",
+                                label + "\nAll units of this line will be cancelled. Other items stay in your order. Delivery charge stays the same.\nNew COD total: ₹" +
+                                  (newTotalPaise / 100).toLocaleString("en-IN"),
+                                [
+                                  { text: "Keep item" },
+                                  { text: "Cancel item", style: "destructive", onPress: async () => {
+                                    try {
+                                      await market("cancelCODItem", {
+                                        order: item.id, product: line.id, size: line.size,
+                                        quantity: line.quantity, index, count: item.items.length,
+                                        total: item.total, newTotalPaise,
+                                      });
+                                      showPremiumAlert("Item cancelled", label);
+                                    } catch (error) {
+                                      const reason = (error as { details?: { reason?: string } })?.details?.reason;
+                                      showPremiumAlert("Unable to confirm cancellation",
+                                        reason === "pricing" ? "Contact support to verify the order total." :
+                                        reason === "inventory" ? "Contact support to verify this item's stock." :
+                                        "Check the updated order before retrying.");
+                                    } finally {
+                                      await loadOrders();
+                                    }
+                                  } },
+                                ],
+                              )}>
+                              <Text style={styles.actionLabel}>Cancel · {label}</Text>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    )}
                   {item.status === "Placed" &&
                     item.paymentMethod === "COD" &&
                     item.paymentStatus === "Pending" && (
@@ -683,11 +738,25 @@ export default function Orders() {
                                       order: item.id,
                                     });
                                     await loadOrders();
-                                  } catch {
-                                    showPremiumAlert(
-                                      "Unable to cancel",
-                                      "Refresh the order or contact store support.",
-                                    );
+                                  } catch (error) {
+                                    const failure = error as { code?: string; details?: { reason?: string } };
+                                    const code = failure?.code;
+                                    const reason = failure?.details?.reason;
+                                    logger.error("COD cancellation failed", { code, reason });
+                                    await loadOrders();
+                                    let message = "Check the latest order status or contact store support.";
+                                    if (reason === "status") {
+                                      message = "The order status changed. Only placed orders can be cancelled.";
+                                    } else if (reason === "inventory") {
+                                      message = "We couldn't verify stock for every item. Contact store support with your order number.";
+                                    } else if (code === "functions/unauthenticated") {
+                                      message = "Sign in again and retry.";
+                                    } else if (code === "functions/unavailable" || code === "functions/deadline-exceeded") {
+                                      message = "Cancellation couldn't be confirmed. Check your connection and refresh before retrying.";
+                                    } else if (code === "functions/not-found") {
+                                      message = "The cancellation service is unavailable. Contact store support.";
+                                    }
+                                    showPremiumAlert("Unable to confirm cancellation", message);
                                   }
                                 },
                               },
@@ -696,7 +765,7 @@ export default function Orders() {
                         }
                       >
                         <Text style={styles.secondaryText}>
-                          Cancel COD order
+                          Cancel entire COD order
                         </Text>
                       </TouchableOpacity>
                     )}
