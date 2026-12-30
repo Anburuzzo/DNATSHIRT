@@ -26,6 +26,28 @@ function Metric({ title, value }: { title: string; value: string | number }) {
   </View>;
 }
 
+function SummaryItem({ title, value, onPress }: {
+  title: string; value: number | string; onPress?: () => void;
+}) {
+  return <Pressable style={s.summaryItem} disabled={!onPress} onPress={onPress}
+    accessibilityRole={onPress ? "button" : "text"} accessibilityLabel={title + ", " + value}>
+    <View style={s.summaryLine}>
+      <Text style={s.summaryValue} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
+      {onPress && <Ionicons name="chevron-forward" size={17} color="#777C89" />}
+    </View>
+    <Text style={s.caption}>{title}</Text>
+  </Pressable>;
+}
+
+function Task({ title, count, onPress }: {title: string; count: number; onPress: () => void}) {
+  return <Pressable style={s.row} onPress={onPress} accessibilityRole="button"
+    accessibilityLabel={title + ", " + count}>
+    <Text style={s.rowTitle}>{title}</Text>
+    <Text style={[s.badge, count > 0 && s.actionable]}>{count}</Text>
+    <Ionicons name="chevron-forward" size={17} color="#777C89" />
+  </Pressable>;
+}
+
 export default function AdminHome() {
   const { user } = useContext(AuthContext);
   const { data, owner, approved, error, retry } = useStoreMetrics(true);
@@ -50,30 +72,64 @@ export default function AdminHome() {
       {error ? <Pressable style={s.panel} accessibilityRole="button" onPress={retry}>
         <Text style={s.kicker}>Could not refresh dashboard. Tap to retry.</Text>
       </Pressable> : !data ? <ActivityIndicator accessibilityLabel="Loading sales and inventory" color={ink} /> : <>
-        <View style={s.hero}>
-          <Text style={s.light}>Today’s delivered sales</Text>
-          <Text adjustsFontSizeToFit numberOfLines={1} style={s.amount}>{money(data.today)}</Text>
-          <Text style={s.light}>This month  {money(months[5].value)}   ·   All time  {money(data.revenue)}</Text>
-        </View>
-        <View style={s.grid}>
-          <Metric title="Products" value={data.products.length} />
-          <Metric title="Orders" value={data.orders.length} />
-          {owner && <>
-            <Metric title="Approved sellers" value={approved === null ? "Unavailable" : approved ?? "…"} />
-            <Metric title="Customers with orders" value={data.customers} />
-          </>}
-        </View>
-        <View style={s.panel}>
-          <Text style={s.section}>Needs attention</Text>
-          <Row title="Orders to prepare" value={String(data.placed)} onPress={() => router.push("/admin/orders")} />
-          <Row title={owner ? "Pending approvals" : "Awaiting review"} value={String(data.pending)}
-            onPress={owner ? () => router.push("/product-reviews") : products} />
-          <Row title="Changes or rejections" value={String(data.fixes)} onPress={products} />
-          <Row title="Stock alerts" value={String(data.alerts.length)} onPress={report} />
-          {data.alerts.slice(0, 3).map(a => <Text key={a.id + a.k} style={s.warning}>
-            {a.name} · {a.k} · {a.n} left
-          </Text>)}
-        </View>
+        {owner ? <>
+          <View style={s.hero}>
+            <Text style={s.light}>Today’s delivered sales</Text>
+            <Text adjustsFontSizeToFit numberOfLines={1} style={s.amount}>{money(data.today)}</Text>
+            <View style={s.totals}>
+              <View style={s.period}>
+                <Text style={s.light}>This month</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={s.total}>{money(months[5].value)}</Text>
+              </View>
+              <View style={[s.period, s.divider]}>
+                <Text style={s.light}>All time</Text>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={s.total}>{money(data.revenue)}</Text>
+              </View>
+            </View>
+          </View>
+          <View style={s.summary}>
+            <SummaryItem title="Products" value={data.products.length} onPress={products} />
+            <SummaryItem title="Orders" value={data.orders.length} onPress={() => router.push("/admin/orders")} />
+            <SummaryItem title="Approved sellers" value={approved === null ? "Unavailable" : approved ?? "…"} />
+            <SummaryItem title="Customers with orders" value={data.customers} />
+          </View>
+          <View style={s.panel}>
+            <Text style={s.section}>Needs attention</Text>
+            <Task title="Orders to prepare" count={data.placed} onPress={() => router.push("/admin/orders")} />
+            <Task title="Pending approvals" count={data.pending} onPress={() => router.push("/product-reviews")} />
+            <Task title="Changes or rejections" count={data.fixes} onPress={products} />
+            <Task title="Stock alerts" count={data.alerts.length} onPress={report} />
+          </View>
+          {data.alerts.length > 0 && <View style={s.panel}>
+            <Text style={s.section}>Stock by size</Text>
+            {data.alerts.slice(0, 3).map(a => <View style={s.row} key={JSON.stringify([a.id,a.k])}>
+              <Text style={s.rowTitle}>{a.name} · {a.k}</Text>
+              <Text style={s.warning}>{a.n === 0 ? "Sold out" : a.n + " left"}</Text>
+            </View>)}
+            <Row title="View all stock alerts" onPress={report} />
+          </View>}
+        </> : <>
+          <View style={s.hero}>
+            <Text style={s.light}>Today’s delivered sales</Text>
+            <Text adjustsFontSizeToFit numberOfLines={1} style={s.amount}>{money(data.today)}</Text>
+            <Text style={s.light}>This month  {money(months[5].value)}   ·   All time  {money(data.revenue)}</Text>
+          </View>
+          <View style={s.grid}>
+            <Metric title="Products" value={data.products.length} />
+            <Metric title="Orders" value={data.orders.length} />
+          </View>
+          <View style={s.panel}>
+            <Text style={s.section}>Needs attention</Text>
+            <Row title="Orders to prepare" value={String(data.placed)} onPress={() => router.push("/admin/orders")} />
+            <Row title="Awaiting review" value={String(data.pending)}
+              onPress={products} />
+            <Row title="Changes or rejections" value={String(data.fixes)} onPress={products} />
+            <Row title="Stock alerts" value={String(data.alerts.length)} onPress={report} />
+            {data.alerts.slice(0, 3).map(a => <Text key={a.id + a.k} style={s.warning}>
+              {a.name} · {a.k} · {a.n} left
+            </Text>)}
+          </View>
+        </>}
         <View style={s.panel}>
           <Text style={s.section}>Monthly sales</Text>
           <Text style={s.caption}>By delivery date · {month.label} {money(month.value)}</Text>
@@ -130,6 +186,16 @@ const s = StyleSheet.create({
   hero: { backgroundColor: ink, padding: 20, borderRadius: 21 },
   light: { color: "#FFE0CB", fontWeight: "600", lineHeight: 21 },
   amount: { fontSize: 36, color: "white", fontWeight: "900", marginVertical: 6 },
+  totals: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, borderColor: "#777C89", marginTop: 6, paddingTop: 12 },
+  period: { flex: 1, paddingRight: 8 },
+  divider: { borderLeftWidth: StyleSheet.hairlineWidth, borderColor: "#777C89", paddingLeft: 14, paddingRight: 0 },
+  total: { color: "white", fontSize: 19, fontWeight: "800", marginTop: 3 },
+  summary: { flexDirection: "row", flexWrap: "wrap", gap: 1, backgroundColor: "#F0EFF1", borderRadius: 19, overflow: "hidden" },
+  summaryItem: { flexBasis: "46%", flexGrow: 1, backgroundColor: "white", paddingHorizontal: 16, paddingVertical: 12 },
+  summaryLine: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  summaryValue: { color: ink, fontWeight: "900", fontSize: 21, flexShrink: 1 },
+  badge: { backgroundColor: "#F0EFF1", color: "#545D70", minWidth: 32, textAlign: "center", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 14, fontWeight: "800" },
+  actionable: { backgroundColor: "#FFE0CB", color: "#973C25" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   metric: { flexGrow: 1, flexBasis: "45%", backgroundColor: "white", padding: 15, borderRadius: 16 },
   number: { color: ink, fontWeight: "900", fontSize: 23 },
