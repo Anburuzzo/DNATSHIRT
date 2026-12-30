@@ -11,9 +11,10 @@ import {
 } from "firebase/firestore";
 
 import { auth, db } from "../config/firebase";
+import { canAdvance } from "./orderScope";
 import { isStoreOwnerUser } from "./productScope";
 
-export type OrderRecord = Record<string, any> & { id: string };
+export type OrderRecord = Record<string, any> & { id: string; status?: string; total?: number };
 
 const PRODUCT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL", "UK 6", "UK 7", "UK 8", "UK 9", "UK 10", "UK 11"] as const;
 
@@ -143,8 +144,9 @@ export const cancelOrderAndRestoreStock = async (orderId: string) => {
 
     const order = orderSnapshot.data();
 
-    if (order.stockRestored === true) {
-      return;
+    if (order.status === "Cancelled" && order.stockRestored === true) return;
+    if (order.stockRestored || !canAdvance(order.status, "Cancelled")) {
+      throw new Error("Only placed orders can be cancelled.");
     }
 
     const groupedItems = groupOrderItems(order.items as OrderItem[]);
@@ -243,6 +245,9 @@ export const updateOrderStatus = async (
     const order = (await transaction.get(ref)).data();
     if (!order) throw new Error("Order not found.");
     if (order.status === status) return;
+    if (!canAdvance(order.status, status)) {
+      throw new Error("Order changed. Refresh before continuing.");
+    }
     transaction.update(ref, {
       status,
       updatedAt: serverTimestamp(),

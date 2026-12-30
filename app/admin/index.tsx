@@ -17,6 +17,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AuthContext } from "../../src/context/AuthContext";
 import SellerShopName from "../../src/components/SellerShopName";
+import { revenueTotal } from "../../src/services/orderScope";
+import { isStoreOwnerUser } from "../../src/services/productScope";
 import GradientBackground from "../../src/components/GradientBackground";
 
 export default function AdminHome() {
@@ -34,7 +36,7 @@ export default function AdminHome() {
         placed:orders.filter(o=>o.status==="Placed").length,
         products: products.length,
         orders: orders.length,
-        revenue: orders.filter(o=>o.status==="Delivered").reduce((sum: number, order: any) => sum + Number(order.total || 0), 0),
+        revenue: revenueTotal(orders),
         lowStock: products.filter((product: any) => Number(product.stock ?? 0) <= 10).length,
       });
     } catch (error: any) { setLoadError(error?.message || "Store metrics could not be loaded."); }
@@ -213,7 +215,7 @@ export default function AdminHome() {
         <Text style={styles.arrow}>›</Text>
       </TouchableOpacity>}
 
-      <TouchableOpacity
+      {isStoreOwnerUser(user) && <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel="Settings"
         style={styles.actionCard}
@@ -234,7 +236,7 @@ export default function AdminHome() {
         </View>
 
         <Text style={styles.arrow}>›</Text>
-      </TouchableOpacity>
+      </TouchableOpacity>}
     </ScrollView>
     </SafeAreaView>
     </GradientBackground>

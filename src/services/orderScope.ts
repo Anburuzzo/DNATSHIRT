@@ -13,10 +13,20 @@ export function scopeOrders<T extends { sellerId?: string }>(
   return orders.filter((o) => o.sellerId === uid);
 }
 
-// Cancelled / returned / refunded orders are not revenue.
-const NON_REVENUE = ["cancelled", "returned", "refunded"];
+// Match the dashboard and seller report: only delivered orders count.
 export function isRevenueOrder(order: { status?: string }): boolean {
-  return !NON_REVENUE.includes((order.status || "").trim().toLowerCase());
+  return order.status === "Delivered";
+}
+
+const steps = ["Placed", "Packed", "Shipped", "Out For Delivery", "Delivered"];
+export function nextOrderStatus(current?: string): string | undefined {
+  const index = steps.indexOf(current ?? "");
+  return index < 0 ? undefined : steps[index + 1];
+}
+
+export function canAdvance(current: string | undefined, next: string): boolean {
+  return next === "Cancelled" ? current === "Placed" :
+    !!next && nextOrderStatus(current) === next;
 }
 export function revenueOrders<T extends { status?: string }>(orders: T[]): T[] {
   return orders.filter(isRevenueOrder);

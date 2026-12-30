@@ -1,3 +1,5 @@
+import { nextOrderStatus } from "../../src/services/orderScope";
+import { showPremiumAlert } from "../../src/components/PremiumDialog";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -43,10 +45,6 @@ const FILTERS = [
   "Delivered",
   "Cancelled",
 ];
-
-// Statuses an admin can set from an order card. Cancelled is filter-only
-// here, so adding it above does not add a cancel action.
-const STATUS_ACTIONS = FILTERS.slice(1, -1);
 
 const getOrderDate = (value: any): Date | null => {
   if (value === null || value === undefined || value === "") return null;
@@ -112,6 +110,7 @@ export default function OrdersScreen() {
     } catch (error) {
 
       logger.error(error);
+      showPremiumAlert("Orders unavailable", "Pull down to retry.");
 
     } finally {
 
@@ -131,27 +130,21 @@ export default function OrdersScreen() {
 
   };
 
-  const changeStatus = async (
-  orderId: string,
-  status: string
-) => {
-
-  try {
-
-    await updateOrderStatus(
-      orderId,
-      status
-    );
-
-    loadOrders();
-
-  } catch (error) {
-
-    logger.error(error);
-
-  }
-
-};
+  const [saving, setSaving] = useState(false);
+  const changeStatus = async (id: string, current?: string) => {
+    const next = nextOrderStatus(current);
+    if (!next || saving) return;
+    setSaving(true);
+    try {
+      await updateOrderStatus(id, next);
+      setOrders(previous => previous.map(o => o.id === id ? { ...o, status: next } : o));
+    } catch (error) {
+      logger.error(error);
+      showPremiumAlert("Order update failed", "Check your permissions and connection. Refresh to see the latest status.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const filteredOrders =
     useMemo(() => {
@@ -362,49 +355,21 @@ export default function OrdersScreen() {
         ORDERED · {formatOrderDateTime(item.createdAt)}
       </Text>
 
-      {/* Status Buttons Part 3 */}
-
-
-      <View style={styles.statusRow}>
-
-  {STATUS_ACTIONS.map((status) => (
-
-    <TouchableOpacity
-      key={status}
-      accessibilityRole="button"
-      accessibilityLabel={"Set status " + status}
-      accessibilityState={{ selected: item.status === status }}
-      style={[
-        styles.statusButton,
-
-        item.status === status &&
-          styles.activeStatusButton,
-      ]}
-      onPress={() =>
-        changeStatus(
-          item.id,
-          status
-        )
-      }
-    >
-
-      <Text
-        style={[
-          styles.statusButtonText,
-
-          item.status === status &&
-            styles.activeStatusText,
-        ]}
-      >
-        {status}
-      </Text>
-
-    </TouchableOpacity>
-
-  ))}
-
-</View>
-
+      {nextOrderStatus(item.status) && (
+        <View style={styles.statusRow}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            disabled={saving}
+            accessibilityState={{ disabled: saving }}
+            style={[styles.statusButton, styles.activeStatusButton]}
+            onPress={() => changeStatus(item.id, item.status)}
+          >
+            <Text style={[styles.statusButtonText, styles.activeStatusText]}>
+              Mark as {nextOrderStatus(item.status)}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   )}
 />

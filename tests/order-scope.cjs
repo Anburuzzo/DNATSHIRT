@@ -14,5 +14,20 @@ assert.deepStrictEqual(scopeOrders(orders, undefined, false), []);
 // Revenue excludes cancelled/returned/refunded.
 assert.strictEqual(isRevenueOrder({ status: "Cancelled" }), false);
 assert.strictEqual(isRevenueOrder({ status: "Delivered" }), true);
-assert.strictEqual(revenueTotal(orders), 899);
+assert.strictEqual(revenueTotal(orders), 399);
+const { canAdvance, nextOrderStatus } = require("../.test-output/services/orderScope.js");
+const flow = ["Placed", "Packed", "Shipped", "Out For Delivery", "Delivered"];
+for (const [i, status] of flow.entries()) {
+  assert.strictEqual(nextOrderStatus(status), flow[i + 1]);
+  for (const target of [...flow, "Cancelled", "Unknown"]) {
+    assert.strictEqual(canAdvance(status, target),
+      target === flow[i + 1] || (i === 0 && target === "Cancelled"));
+  }
+}
+for (const status of ["Cancelled", "Returned", "Unknown", undefined]) {
+  assert.strictEqual(nextOrderStatus(status), undefined);
+  assert.strictEqual(canAdvance(status, "Placed"), false);
+}
+assert.strictEqual(isRevenueOrder({ status: "Placed" }), false);
+assert.strictEqual(isRevenueOrder({ status: "Shipped" }), false);
 console.log("Order scope checks passed");

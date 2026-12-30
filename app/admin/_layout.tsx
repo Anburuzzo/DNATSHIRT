@@ -1,10 +1,12 @@
 import { useContext } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import GradientBackground from "../../src/components/GradientBackground";
-import { Redirect, Slot } from "expo-router";
+import { isStoreOwnerUser } from "../../src/services/productScope";
+import { Redirect, Slot, usePathname } from "expo-router";
 import { AuthContext } from "../../src/context/AuthContext";
 
 export default function AdminLayout() {
+  const path = usePathname();
   const { user, accountType, loading } = useContext(AuthContext);
 
   if (loading) {
@@ -24,6 +26,9 @@ export default function AdminLayout() {
 
   if (!hasAdminAccess) return <Redirect href="/profile" />;
 
+  if (path === "/admin/settings" && !isStoreOwnerUser(user)) {
+    return <Redirect href="/admin" />;
+  }
   return <Slot />;
 }
 

@@ -48,7 +48,7 @@ export default function Profile() {
   const { accountType } = useContext(AuthContext);
   const user = auth.currentUser;
   const {allowed:reviewer,status:reviewStatus,retry}=useReviewerState();
-  const isOwner=user?.uid==="csZYq2Qf9Nf5RihzR4VABKl6MQb2";
+  const isOwner=accountType === "admin" && user?.uid==="csZYq2Qf9Nf5RihzR4VABKl6MQb2";
  const isAdmin = accountType === "admin";
   const visibleAccountItems = accountItems.filter((item) => isAdmin || !["Store admin", "Admin Dashboard"].includes(item.label));
   const [profileName, setProfileName] = useState("");

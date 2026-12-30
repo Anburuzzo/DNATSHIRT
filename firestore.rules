@@ -26,9 +26,11 @@ service cloud.firestore {
     }
     function isReviewer() {
       return isOwner() || (signedIn()
+        && !exists(/databases/$(database)/documents/adminBlocks/$(uid()))
         && exists(/databases/$(database)/documents/productReviewers/$(uid()))
         && get(/databases/$(database)/documents/productReviewers/$(uid())).data.enabled == true);
     }
+    function activeSeller(id) { return isAdmin() && id == uid(); }
     function own(uidField) { return signedIn() && uidField == uid(); }
     // Live-rules helpers, restored verbatim in spirit (2026-12-25 console):
     function isStoreOwner() {
@@ -117,7 +119,7 @@ service cloud.firestore {
           && d.get('reviewState', 'Approved') == 'Approved';
       }
       function pendingSubmission(d) {
-        return d.ownerId == uid() && d.status == 'Pending'
+        return activeSeller(d.ownerId) && d.status == 'Pending'
           && d.reviewState == 'Pending' && d.checksComplete == false
           && d.reviewedBy == null && d.reviewedAt == null
           && d.reviewNote == ''
@@ -153,7 +155,7 @@ service cloud.firestore {
       }
       // Admin cancel-restore: stock fields only, status stays consistent.
       function stockRestore(d) {
-        return (own(resource.data.ownerId) || isOwner())
+        return (activeSeller(resource.data.ownerId) || isOwner())
           && resource.data.get('reviewState', 'Approved') == 'Approved'
           && resource.data.status in ['Active', 'Out of Stock']
           && d.diff(resource.data).affectedKeys()
@@ -164,7 +166,7 @@ service cloud.firestore {
       }
       // No blanket isAdmin(): sellers carry the admin claim, so that let
       // any seller read every product incl. Pending. Owner/reviewer/own/live.
-      allow get, list: if live(resource.data) || own(resource.data.ownerId)
+      allow get, list: if live(resource.data) || activeSeller(resource.data.ownerId)
         || isReviewer();
       allow create: if signedIn()
         && (pendingSubmission(request.resource.data)
@@ -187,7 +189,7 @@ service cloud.firestore {
                  != resource.data.get('submissionId', ''))
         || decision(request.resource.data)
         || stockRestore(request.resource.data);
-      allow delete: if own(resource.data.ownerId) || isOwner();
+      allow delete: if activeSeller(resource.data.ownerId) || isOwner();
     }
 
     // Staff reviewer membership. Grants are backend/admin managed;
@@ -201,18 +203,28 @@ service cloud.firestore {
     // ---- Orders & payments: created by payment backend only ----
     match /orders/{id} {
       allow get, list: if own(resource.data.userId)
-        || own(resource.data.get('sellerId', ''))
+        || activeSeller(resource.data.get('sellerId', ''))
         || isOwner();
       allow create: if false;
-      // Admin status flow (Packed/Shipped/Out For Delivery/Delivered/
-      // Cancelled + milestone timestamps), nothing else.
-      allow update: if (isOwner() || own(resource.data.get('sellerId', '')))
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status','updatedAt','shippedAt','outForDeliveryAt',
-                       'deliveredAt','cancelledAt','stockRestored'])
-        && request.resource.data.status in
-             ['Placed','Packed','Shipped','Out For Delivery','Delivered',
-              'Cancelled'];
+      function allowedStep() {
+        let old = resource.data.status;
+        let next = request.resource.data.status;
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        return (old == 'Placed' && next == 'Packed'
+                  && changed.hasOnly(['status', 'updatedAt']))
+          || (old == 'Packed' && next == 'Shipped'
+                  && changed.hasOnly(['status', 'updatedAt', 'shippedAt']))
+          || (old == 'Shipped' && next == 'Out For Delivery'
+                  && changed.hasOnly(['status', 'updatedAt', 'outForDeliveryAt']))
+          || (old == 'Out For Delivery' && next == 'Delivered'
+                  && changed.hasOnly(['status', 'updatedAt', 'deliveredAt']))
+          || (old == 'Placed' && next == 'Cancelled'
+                  && resource.data.get('stockRestored', false) == false
+                  && request.resource.data.stockRestored == true
+                  && changed.hasOnly(['status', 'updatedAt', 'cancelledAt', 'stockRestored']));
+      }
+      allow update: if (isOwner() || activeSeller(resource.data.get('sellerId', '')))
+        && allowedStep();
       allow delete: if false;
     }
     match /payments/{id} {
@@ -333,7 +345,7 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
     match /adminBlocks/{uid_} {
-      allow get: if isStoreOwner();
+      allow get: if isStoreOwner() || own(uid_);
       allow list, create, update, delete: if false;
     }
 
@@ -380,7 +392,7 @@ service cloud.firestore {
           && d.dueDate is string && d.dueDate.size() <= 32
           && d.updatedAt == request.time;
       }
-      allow get, list: if isOwner() || own(resource.data.sellerId);
+      allow get, list: if isOwner() || activeSeller(resource.data.sellerId);
       allow create: if isOwner()
         && validAssignment(request.resource.data)
         && request.resource.data.status == 'Assigned';
@@ -397,7 +409,7 @@ service cloud.firestore {
                   || (resource.data.status == 'Ready for review'
                       && request.resource.data.status
                            in ['Reviewed', 'Assigned'])))
-            || (own(resource.data.sellerId)
+            || (activeSeller(resource.data.sellerId)
                 && request.resource.data.diff(resource.data).affectedKeys()
                      .hasOnly(['status', 'updatedAt'])
                 && resource.data.status == 'Assigned'
