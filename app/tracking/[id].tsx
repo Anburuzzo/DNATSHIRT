@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Linking,
   ScrollView,
   StyleSheet,
@@ -47,8 +48,49 @@ function milestoneDate(value: unknown) {
   return date instanceof Date && !Number.isNaN(date.getTime()) ? date.toLocaleString("en-IN") : "";
 }
 
+type OrderedItem = {
+  name?: string; productName?: string; image?: string;
+  size?: string; quantity?: number; price?: number;
+};
+
+function OrderItems({ items }: { items: OrderedItem[] }) {
+  if (!items.length) return null;
+  return (
+    <View style={[styles.timelineCard, { marginBottom: 16 }]}>
+      <Text style={[styles.sectionTitle, { marginBottom: 4 }]}>ITEMS IN THIS ORDER</Text>
+      {items.map((item, index) => {
+        const name = item.name || item.productName || "Item " + (index + 1);
+        const price = Number(item.price);
+        const details = [
+          item.size && "Size " + item.size,
+          item.quantity && "Qty " + item.quantity,
+          item.price != null && Number.isFinite(price) && price >= 0
+            ? "₹" + price.toLocaleString("en-IN", { maximumFractionDigits: 2 }) + " each"
+            : null,
+        ].filter(Boolean).join(" · ");
+        return (
+          <View key={index} style={[styles.itemRow, index > 0 && styles.itemDivider]}>
+            {item.image ? (
+              <Image source={{ uri: item.image }} style={styles.itemPhoto} accessible={false} />
+            ) : (
+              <View style={styles.itemPhoto}>
+                <Ionicons name="cube-outline" size={22} color="#FF2E7E" />
+              </View>
+            )}
+            <View style={{ flex: 1 }}>
+              <Text style={styles.itemName}>{name}</Text>
+              {!!details && <Text style={styles.itemDetails}>{details}</Text>}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function OrderTracking() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const [items, setItems] = useState<OrderedItem[]>([]);
   const [currentStatus, setCurrentStatus] = useState("Placed");
   const [loading, setLoading] = useState(true);
   const [orderFound, setOrderFound] = useState(true);
@@ -56,6 +98,8 @@ export default function OrderTracking() {
   const [tracking, setTracking] = useState<{ courier: string; number: string; url?: string } | null>(null);
 
   useEffect(() => {
+    setLoading(true);
+    setItems([]);
     if (!id) {
       setOrderFound(false);
       setLoading(false);
@@ -67,6 +111,7 @@ export default function OrderTracking() {
       (snapshot) => {
         if (snapshot.exists()) {
           const order = snapshot.data();
+          setItems(Array.isArray(order.items) ? order.items.filter(Boolean) : []);
           setCurrentStatus(order.status || "Placed");
           setMilestones({
             Shipped: milestoneDate(order.shippedAt),
@@ -180,6 +225,8 @@ export default function OrderTracking() {
           </View>
         </View>
 
+        <OrderItems items={items} />
+
         {isClosed ? (
           <View style={styles.cancelledCard}>
             <Ionicons name="close-circle-outline" size={23} color={colors.red} />
@@ -276,6 +323,11 @@ const styles = StyleSheet.create({
   trackingNumber: { color: colors.gray, marginTop: 5, fontSize: 14, fontWeight: "700" },
   trackingLink: { marginTop: 14, minHeight: 44, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#FFE3EE", borderRadius: 999, paddingHorizontal: 16 },
   trackingLinkText: { color: "#C81E5B", fontWeight: "800", fontSize: 13 },
+  itemRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  itemDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#D8CBD6" },
+  itemPhoto: { width: 54, height: 62, borderRadius: 10, backgroundColor: "#FFE3EE", alignItems: "center", justifyContent: "center" },
+  itemName: { color: colors.black, fontSize: 15, fontWeight: "800" },
+  itemDetails: { color: "#545D70", fontSize: 13, marginTop: 4 },
   timelineCard: { backgroundColor: "#FFFFFF", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14, borderRadius: 20, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 6 },
   sectionTitle: { color: colors.black, fontSize: 12, fontWeight: "900", letterSpacing: 1.1, marginBottom: 19 },
   stepRow: { minHeight: 64, flexDirection: "row" },
