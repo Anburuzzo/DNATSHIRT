@@ -693,7 +693,7 @@ const styles = StyleSheet.create({
 
   imageLabel: {
     position: "absolute",
-    top: 58,
+    top: 14,
     left: 14,
     backgroundColor: "rgba(0,0,0,0.65)",
     paddingHorizontal: 12,
@@ -841,12 +841,14 @@ const styles = StyleSheet.create({
   sizeContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
+    gap: 6,
   },
 
   sizeButton: {
-    width: "23.2%",
-    height: 56,
+    width: "22%",
+    minWidth: 56,
+    maxWidth: 68,
+    minHeight: 48,
     justifyContent: "center",
     paddingHorizontal: 4,
     borderWidth: 1,

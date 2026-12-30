@@ -7,6 +7,19 @@ import { market } from "../services/market";
 import { auth } from "../config/firebase";
 import { getAvailableProducts } from "../services/productService";
 import type { Product } from "../types/Product";
+function recentOffer(product: Product) {
+  const price = Number(product.price);
+  const original = Number(product.originalPrice);
+  if (!Number.isFinite(original) || !(price >= 0 && price < original)) return null;
+  const percent = Math.round((1 - price / original) * 100);
+  return {
+    original: "₹" + original.toLocaleString("en-IN"),
+    label: percent > 0 && (percent < 100 || price === 0)
+      ? percent + "% OFF"
+      : "Save ₹" + (original - price).toLocaleString("en-IN"),
+  };
+}
+
 export function Discover({ product }: { product: Product }) {
   const [reviews, show] = useState<any[]>([]),
     [shop, store] = useState<any>();
@@ -167,24 +180,33 @@ export function Discover({ product }: { product: Product }) {
                 {i ? "Recently viewed" : "Similar products"}
               </Text>
               <ScrollView horizontal contentContainerStyle={{ gap: 12 }}>
-                {group.map((p) => (
-                  <Pressable
-                    key={p.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={p.name}
-                    style={styles.miniCard}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/product/[id]",
-                        params: { id: p.id },
-                      })
-                    }
-                  >
-                    <Image source={{ uri: p.image }} style={styles.miniImage} />
-                    <Text numberOfLines={1} style={styles.miniName}>{p.name}</Text>
-                    <Text style={styles.miniPrice}>₹{Number(p.price).toLocaleString("en-IN")}</Text>
-                  </Pressable>
-                ))}
+                {group.map((p) => {
+                  const offer = i === 1 ? recentOffer(p) : null;
+                  return (
+                    <Pressable
+                      key={p.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={offer ? [p.name, "₹" + p.price, offer.label].join(", ") : p.name}
+                      style={styles.miniCard}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/product/[id]",
+                          params: { id: p.id },
+                        })
+                      }
+                    >
+                      <Image source={{ uri: p.image }} style={styles.miniImage} />
+                      <Text numberOfLines={1} style={styles.miniName}>{p.name}</Text>
+                      <Text style={styles.miniPrice}>₹{Number(p.price).toLocaleString("en-IN")}</Text>
+                      {offer && (
+                        <View style={styles.offerRow}>
+                          <Text style={styles.oldPrice}>{offer.original}</Text>
+                          <Text style={styles.offerText}>{offer.label}</Text>
+                        </View>
+                      )}
+                    </Pressable>
+                  );
+                })}
               </ScrollView>
             </View>
           ),
@@ -261,5 +283,8 @@ const styles = StyleSheet.create({
   },
   miniImage: { height: 148, borderRadius: 12, backgroundColor: "#FFF1E6" },
   miniName: { color: "#0B1226", fontSize: 13, fontWeight: "700", paddingHorizontal: 4 },
+  offerRow: { flexDirection: "row", flexWrap: "wrap", gap: 5, paddingHorizontal: 4, paddingBottom: 4 },
+  oldPrice: { fontSize: 11, color: "#737373", textDecorationLine: "line-through" },
+  offerText: { fontSize: 11, color: "#FF2E7E", fontWeight: "900" },
   miniPrice: { color: "#0B1226", fontSize: 14, fontWeight: "900", paddingHorizontal: 4, paddingBottom: 4 },
 });
