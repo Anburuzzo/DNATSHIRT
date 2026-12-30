@@ -87,7 +87,12 @@ export const marketplace = onCall(async (request) => {
     });
     return true;
   }
-  if (action === "cancelCOD") {
+  if (action === "cancelCOD" || action === "cancelCODItem") {
+    // A separate action prevents legacy backends cancelling the whole order.
+    const partial = action === "cancelCODItem";
+    const inventoryError = () => new HttpsError(
+      "failed-precondition", "Check inventory.", {reason: "inventory"},
+    );
     const ref = db.collection("orders").doc(id(d.order));
     await db.runTransaction(async (tx) => {
       const order = (await tx.get(ref)).data();
@@ -99,29 +104,97 @@ export const marketplace = onCall(async (request) => {
       ) {
         throw deny();
       }
-      if (order.status === "Cancelled" && order.stockRestored === true) {
+      if (!partial && order.status === "Cancelled" &&
+          order.stockRestored === true) {
         return;
       }
       if (
-        order.status !== "Placed" ||
-        order.stockRestored ||
+        order.status !== "Placed" || order.stockRestored
+      ) {
+        throw new HttpsError("failed-precondition", "Order changed.", {
+          reason: "status",
+        });
+      }
+      if (
         !Array.isArray(order.items) ||
         !order.items.length ||
         order.items.length > 100
       ) {
-        throw deny();
+        throw inventoryError();
       }
-      const sizes = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+      let lines = order.items;
+      let patch;
+      if (partial) {
+        const changed = () => new HttpsError(
+          "failed-precondition", "Refresh this order.", {reason: "status"},
+        );
+        const pricing = () => new HttpsError(
+          "failed-precondition", "Cannot reprice.", {reason: "pricing"},
+        );
+        const index = d.index;
+        const line = lines[index];
+        if (!Number.isSafeInteger(index) || index < 0 || !line ||
+            lines.length < 2 || lines.length !== d.count ||
+            line.id !== d.product || line.size !== d.size ||
+            line.quantity !== d.quantity || order.total !== d.total) {
+          throw changed();
+        }
+        const cents = (n: number) => {
+          const value = Math.round(n * 100);
+          if (!Number.isFinite(n) || n < 0 || !Number.isSafeInteger(value) ||
+              Math.abs(value / 100 - n) > 0.000001) throw pricing();
+          return value;
+        };
+        if (order.couponCode || order.coupon || order.couponDiscount ||
+            order.discount || order.discountAmount) throw pricing();
+        let subtotal = 0;
+        for (const item of lines) {
+          if (!item || !Number.isSafeInteger(item.quantity) ||
+              item.quantity < 1 || !cents(item.price)) throw pricing();
+          subtotal += cents(item.price) * item.quantity;
+        }
+        const total = cents(order.total);
+        const delivery = cents(order.deliveryCharge ?? 0);
+        if (subtotal + delivery !== total ||
+            (order.subtotal != null && cents(order.subtotal) !== subtotal)) {
+          throw pricing();
+        }
+        const removed = cents(line.price) * line.quantity;
+        if (total - removed !== d.newTotalPaise) throw changed();
+        patch = {
+          items: lines.filter((_: unknown, n: number) => n !== index),
+          subtotal: (subtotal - removed) / 100,
+          total: (total - removed) / 100,
+          cancelledItems: [...(order.cancelledItems || []), line],
+          updatedAt: now(),
+        };
+        lines = [line];
+      }
+      const sizes = [
+        "XS", "S", "M", "L", "XL", "XXL", "XXXL",
+        "UK 6", "UK 7", "UK 8", "UK 9", "UK 10", "UK 11",
+      ];
+      const sellers = new Map<string, string>();
       const rows = new Map<string, Record<string, number>>();
-      for (const line of order.items) {
+      for (const line of lines) {
+        if (!line || typeof line.id !== "string") throw inventoryError();
         const key = id(line.id);
         if (
           !sizes.includes(line.size) ||
           !Number.isSafeInteger(line.quantity) ||
           line.quantity <= 0
         ) {
-          throw deny();
+          throw inventoryError();
         }
+        const seller = order.sellerId || line.sellerId;
+        if (
+          typeof seller !== "string" || !seller.trim() ||
+          (line.sellerId && line.sellerId !== seller) ||
+          (sellers.has(key) && sellers.get(key) !== seller)
+        ) {
+          throw inventoryError();
+        }
+        sellers.set(key, seller);
         const changes = rows.get(key) || {};
         changes[line.size] = (changes[line.size] || 0) + line.quantity;
         rows.set(key, changes);
@@ -135,12 +208,11 @@ export const marketplace = onCall(async (request) => {
         const p = snapshot.data();
         if (
           !p ||
-          !order.sellerId ||
-          order.sellerId !== p.ownerId ||
+          sellers.get(snapshot.id) !== p.ownerId ||
           !p.stockBySize ||
           p.deletedAt
         ) {
-          throw deny();
+          throw inventoryError();
         }
         const stockBySize = {...p.stockBySize};
         for (const [k, n] of Object.entries(rows.get(snapshot.id) || {})) {
@@ -148,7 +220,7 @@ export const marketplace = onCall(async (request) => {
             !Number.isSafeInteger(stockBySize[k]) ||
             stockBySize[k] < 0
           ) {
-            throw deny();
+            throw inventoryError();
           }
           stockBySize[k] += n;
         }
@@ -156,13 +228,20 @@ export const marketplace = onCall(async (request) => {
           (n, k) => n + Number(stockBySize[k] ?? 0),
           0,
         );
-        if (!Number.isSafeInteger(stock) || stock <= 0) throw deny();
+        if (!Number.isSafeInteger(stock) || stock <= 0) throw inventoryError();
         const status =
           p.status === "Out of Stock" &&
           (!p.reviewState || p.reviewState === "Approved") ?
             "Active" :
             p.status;
         tx.update(snapshot.ref, {stockBySize, stock, status});
+      }
+      if (patch) {
+        tx.update(ref, patch);
+        tx.create(audit, {...log, target: ref.id, product: lines[0].id,
+          size: lines[0].size, quantity: lines[0].quantity,
+          total: patch.total});
+        return;
       }
       tx.update(ref, {
         status: "Cancelled",
