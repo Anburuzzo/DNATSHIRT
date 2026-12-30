@@ -325,11 +325,6 @@ export default function ProductDetails() {
                   <Ionicons name="share-social-outline" size={20} color="#0B1226" />
                 </Pressable>
               </View>
-              {discount > 0 && (
-                <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.discountBadge}>
-                  <Text style={styles.discountBadgeText}>{discount}% OFF</Text>
-                </LinearGradient>
-              )}
               {/* IMAGE THUMBNAILS */}
               {images.length > 1 && (
                 <ScrollView
@@ -665,8 +660,6 @@ const styles = StyleSheet.create({
   topLogoA: { color: "#FF2E7E" },
   galleryActions: { position: "absolute", top: 58, right: 14, gap: 10, zIndex: 5 },
   galleryIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.1, shadowRadius: 10 },
-  discountBadge: { position: "absolute", top: 14, left: 14, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, zIndex: 5 },
-  discountBadgeText: { color: "#FFFFFF", fontSize: 11, fontWeight: "900", letterSpacing: 0.6 },
   categoryLine: { color: "#5B6478", fontSize: 14, fontWeight: "600", marginTop: 5 },
   taxLine: { color: "#5B6478", fontSize: 12, marginTop: 5 },
   offPill: { backgroundColor: "#FFE3EE", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
