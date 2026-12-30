@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: "#B04A6B", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 5, lineHeight: 14, },
   pageTitle: { color: colors.black, fontSize: 32, lineHeight: 37, fontWeight: "900", letterSpacing: -1, marginBottom: 18 },
   memberRow: {
-    flexDirection: "row", alignItems: "center", backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, padding: 18, marginBottom: 14,
+    flexDirection: "row", alignItems: "center", backgroundColor: "#FFFCFA", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, padding: 18, marginBottom: 14,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.1, shadowRadius: 20, elevation: 3,
   },
   avatar: { width: 62, height: 62, borderRadius: 31, borderWidth: 2, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
   editProfileText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   tilesRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 26 },
   tile: {
-    width: "23.5%", minHeight: 86, backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)",
+    width: "23.5%", minHeight: 86, backgroundColor: "#FFFCFA", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)",
     borderRadius: 20, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 2,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.08, shadowRadius: 16, elevation: 2,
   },
@@ -440,11 +440,11 @@ const styles = StyleSheet.create({
   tileLabel: { color: colors.black, fontSize: 11, fontWeight: "800", lineHeight: 14, },
   sectionTitle: { color: colors.black, fontSize: 13, fontWeight: "900", letterSpacing: 0.9, marginBottom: 10 },
   settingsList: {
-    backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, paddingHorizontal: 16, paddingVertical: 6, marginBottom: 16,
+    backgroundColor: "#FFFCFA", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, paddingHorizontal: 16, paddingVertical: 6, marginBottom: 16,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 20, elevation: 3,
   },
   activityCard: {
-    backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, paddingHorizontal: 16, paddingVertical: 6,
+    backgroundColor: "#FFFCFA", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 24, paddingHorizontal: 16, paddingVertical: 6,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.08, shadowRadius: 20, elevation: 3,
   },
   adminRequestCard: {

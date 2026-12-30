@@ -316,7 +316,7 @@ export default function ProductCard({ item, photoFirst = false, fullWidth = fals
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "rgba(255,255,255,0.94)",
+    backgroundColor: "#FFFCFA",
     borderRadius: 22,
     marginBottom: 10,
     width: "48%",

@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   seeAll: { color: "#0B1226", fontSize: 13, fontWeight: "700" },
   searchBox: {
     alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.92)",
+    backgroundColor: "#FFFCFA",
     borderRadius: 999,
     elevation: 2,
     flexDirection: "row",
@@ -518,7 +518,7 @@ const styles = StyleSheet.create({
 
   categoryChipWrap: { borderRadius: 999 },
   categoryChip: {
-    backgroundColor: "rgba(255,255,255,0.92)",
+    backgroundColor: "#FFFCFA",
     borderRadius: 999,
     minHeight: 44,
     flexDirection: "row",

@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   emptyState: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.72)",
+    backgroundColor: "#FFFCFA",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.85)",
     borderRadius: 24,
@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    backgroundColor: "rgba(255,255,255,0.72)",
+    backgroundColor: "#FFFCFA",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.85)",
     borderRadius: 24,

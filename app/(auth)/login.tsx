@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   logoWrap: { alignSelf: "flex-start", marginBottom: 20, marginLeft: 4 },
   logoSub: { color: "#0B1226", fontSize: 12, fontWeight: "800", letterSpacing: 5, marginTop: -2 },
   card: {
-    backgroundColor: "rgba(255,255,255,0.72)", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 28, padding: 24,
+    backgroundColor: "#FFFCFA", borderWidth: 1, borderColor: "rgba(255,255,255,0.85)", borderRadius: 28, padding: 24,
     shadowColor: "#7A4A6B", shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.12, shadowRadius: 24, elevation: 4,
   },
   eyebrow: { color: "#FF2E7E", fontSize: 11, fontWeight: "800", letterSpacing: 1.5, marginBottom: 6, lineHeight: 14, },
