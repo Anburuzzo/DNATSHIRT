@@ -1,3 +1,4 @@
+import { StaffChatLink } from "../../src/components/StaffChatLink";
 import {useReviewerState} from "../../src/services/reviews";
 import { useContext, useEffect, useState } from "react";
 import {
@@ -218,6 +219,7 @@ export default function Profile() {
 
         <Text numberOfLines={1} style={styles.sectionTitle}>ACCOUNT SETTINGS</Text>
         <View style={styles.settingsList}>
+          {!!user && !isAdmin && <StaffChatLink key={user.uid} uid={user.uid} />}
           {reviewStatus==="offline"&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Retry checking staff access" style={styles.adminRequestCard} onPress={retry}><Text numberOfLines={1} style={styles.adminRequestTitle}>Couldn’t check staff access · Retry</Text></TouchableOpacity>}
  {reviewer&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Product reviews" style={styles.adminRequestCard} onPress={()=>router.push("/product-reviews")}><Ionicons name="clipboard-outline" size={22} color="#C2185B"/><Text numberOfLines={1} style={styles.adminRequestTitle}>  Product reviews</Text></TouchableOpacity>}
           {[["support","Store support"],...(reviewer?[["history","Review activity"]]:[]),...(isOwner?[["owner","Team & moderation"]]:[])].map(([mode,label])=><SettingsRow key={mode} label={label} icon="chatbox-outline" last={false} onPress={()=>router.push({pathname:"/store-tools",params:{mode}})}/>)}

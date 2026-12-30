@@ -310,6 +310,7 @@ export default function Tools() {
         )}
         {mode === "owner" && data && (
           <>
+            {button("Staff Management", async () => { router.push("/admin/staff"); })}
             {data.counts && (
               <View style={card}>
                 <Text style={{ fontWeight: "800", color: "#0B1226", fontSize: 16 }}>Marketplace overview</Text>

@@ -1,3 +1,4 @@
+import {manageTeam} from "./team";
 /**
  * Import function triggers from their respective submodules:
  *
@@ -165,3 +166,9 @@ export {marketplace, recordReview} from "./market";
 export {orderAlerts} from "./orderAlerts";
 
 export {newArrivals} from "./arrivals";
+
+export {recordStaffReply} from "./team";
+export const staffManagement = onCall(async (request) => {
+  const owner = requireAdmin(request);
+  return manageTeam(owner, request.data || {});
+});

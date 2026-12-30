@@ -108,6 +108,8 @@ export default function AdminHome() {
         <Row title="Sales report & size alerts" onPress={report} />
         <Row title="Store name, logo, banner & description" onPress={() => router.push({ pathname: "/store-tools", params: { mode: "store" } })} />
         {!requests && <Row title="Seller verification" onPress={() => router.push({ pathname: "/store-tools", params: { mode: "verification" } })} />}
+        {requests && <Row title="Staff Management" onPress={() => router.push("/admin/staff")} />}
+        {requests && <Row title="Seller conversations" onPress={() => router.push("/seller-inbox")} />}
         {requests && <Row title="Admin Access Requests" onPress={() => router.push("/admin/admin-requests")} />}
         {owner && <Row title="Settings" onPress={() => router.push("/admin/settings")} />}
       </View>
