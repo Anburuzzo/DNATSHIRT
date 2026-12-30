@@ -478,6 +478,8 @@ export const recordReview = onDocumentUpdated(
       .set({
         actor: p.reviewedBy,
         action: p.reviewState,
+        detail: String(p.name || "Product").slice(0, 100) +
+          " · Pending → " + p.status,
         target: event.params.product,
         at: p.reviewedAt,
       });

@@ -39,7 +39,7 @@ const mocks = {
   "firebase-functions": {setGlobalOptions() {}},
   "firebase-functions/v2/https": {onCall: fn => fn, HttpsError: Error},
   "firebase-functions/v2/firestore": {onDocumentCreated: (_, fn) => fn},
-  "./market": {}, "./orderAlerts": {}, "./arrivals": {},
+  "./activity": {}, "./market": {}, "./orderAlerts": {}, "./arrivals": {},
 };
 function load(file) {
   const out = {};

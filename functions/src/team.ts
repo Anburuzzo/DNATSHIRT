@@ -26,11 +26,13 @@ const mobileSeat = (seat: {get: (field: string) => unknown}) => {
 
 const directory = async (owner: string) => {
   const db = getFirestore();
-  const [reviews, seats, blocks, events] = await Promise.all([
+  const [reviews, seats, blocks, sessions, events] = await Promise.all([
     db.collection("productReviewers").select("enabled", "email").get(),
     db.collection("staffAccess").select("enabled", "email", "role",
       "permissions", "source").get(),
     db.collection("adminBlocks").select().get(),
+    db.collection("staffSessions").where("loginAt", ">=",
+      new Date(Date.now() - 30 * 86400000)).orderBy("loginAt", "desc").get(),
     db.collection("marketActivity").where("at", ">=",
       new Date(Date.now() - 30 * 86400000)).orderBy("at", "desc").get(),
   ]);
@@ -46,10 +48,25 @@ const directory = async (owner: string) => {
     );
     batch.users.forEach((user) => users.set(user.uid, user));
   }
+  const byUser = new Map<string, {
+    login: string; logout: string | null;
+  }[]>();
+  for (const session of sessions.docs) {
+    const uid = session.get("uid");
+    const list = byUser.get(uid) || [];
+    if (list.length >= 30) continue;
+    list.push({
+      login: session.get("loginAt").toDate().toISOString(),
+      logout: session.get("logoutAt")?.toDate().toISOString() || null,
+    });
+    byUser.set(uid, list);
+  }
   const today = dateText(new Date());
   const activity = new Map<string, {
     today: number; approved: number; rejected: number; changes: number;
-    replies: number; history: {action: string; at: string; target: string}[];
+    replies: number; history: {
+      action: string; at: string; target: string; detail: string;
+    }[];
   }>();
   for (const event of events.docs) {
     const action = event.get("action");
@@ -61,7 +78,7 @@ const directory = async (owner: string) => {
       "Seller reply"].includes(action)) continue;
     const row = activity.get(uid) || {
       today: 0, approved: 0, rejected: 0, changes: 0, replies: 0,
-      history: [] as {action: string; at: string; target: string}[],
+      history: [] as NonNullable<ReturnType<typeof activity.get>>["history"],
     };
     if (!access && dateText(at) === today) row.today++;
     if (action === "Approved") row.approved++;
@@ -72,6 +89,7 @@ const directory = async (owner: string) => {
       row.history.push({
         action: access ?
           action + (event.get("enabled") ? " enabled" : " disabled") : action,
+        detail: access ? "Changed by owner" : event.get("detail") || "",
         at: at.toISOString(), target: access ? "" : event.get("target") || "",
       });
     }
@@ -88,6 +106,7 @@ const directory = async (owner: string) => {
       uid, staffId: code(uid), name: account?.displayName || "",
       email: account?.email || reviewers.get(uid)?.get("email") ||
         seat?.get("email") || "",
+      sessions: byUser.get(uid) || [],
       lastLogin: account?.metadata.lastSignInTime || null,
       blocked: blocked.has(uid) || !account || account.disabled,
       verified: !!account?.emailVerified,

@@ -1,0 +1,43 @@
+import { onAuthStateChanged, signOut, type Auth } from "firebase/auth";
+import { httpsCallable, type Functions } from "firebase/functions";
+
+// Attach once in the authenticated staff shell, including on session restore.
+// Server derives both uid and auth_time from the Firebase token.
+export function watchStaffLogin(auth: Auth, functions: Functions) {
+  const log = httpsCallable(functions, "staffSession");
+  return onAuthStateChanged(auth, user => {
+    if (user) void log({ action: "login" }).catch(() => console.warn("Staff sign-in audit unavailable"));
+  });
+}
+
+export async function logoutStaff(auth: Auth, functions: Functions) {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    await httpsCallable(functions, "staffSession", { timeout: 3000 })({ action: "logout" });
+  } catch {
+    console.warn("Staff logout audit unavailable");
+  } finally {
+    if (auth.currentUser === user) await signOut(auth);
+  }
+}
+
+// Run after role filtering. Keep separate query strings and fragments intact.
+export function reviewNavigation<T extends { label: string; href: string }>(links: readonly T[]) {
+  const seen = new Set<string>();
+  const labels = new Map<string, Set<string>>();
+  const duplicates: T[] = [];
+  const visible = links.filter(link => {
+    const label = link.label.trim().toLowerCase();
+    if (!["coupons", "settings"].includes(label)) return true;
+    const href = link.href.replace(/\/(?=[?#]|$)/, "");
+    const key = JSON.stringify([label, href]);
+    if (seen.has(key)) { duplicates.push(link); return false; }
+    seen.add(key);
+    const destinations = labels.get(label) || new Set<string>();
+    destinations.add(href);
+    labels.set(label, destinations);
+    return true;
+  });
+  return { visible, duplicates, review: [...labels].filter(([, paths]) => paths.size > 1) };
+}

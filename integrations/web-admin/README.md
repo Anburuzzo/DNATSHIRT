@@ -1,0 +1,9 @@
+# Browser admin integration
+
+These components are not mounted in the mobile app. Integrate them in the separate Next.js admin source.
+
+1. Run the functions build and lint, then run node tests/staff-activity.cjs and node tests/staff-management.cjs at the repository root. Publish staffManagement, staffSession, auditCoupons, auditSettings, auditOrders, auditProducts and recordReview after reviewing the deployed project. Keep auditLogs owner-readable only and staffSessions backend-only.
+2. In the authenticated staff layout, attach watchStaffLogin(auth, functions) in a useEffect and return its cleanup. Use logoutStaff(auth, functions) in the explicit Firebase sign-out handler, preserving existing session cookie teardown, redirects and error handling. The recorded time represents a sign-out request. Closing a tab is not proof of logout. Restores reuse the same uid and Firebase auth_time; two sessions started in the same second can coalesce.
+3. Render StaffActivity inside the existing verified owner dashboard, keyed by the owner UID. Pass db, functions and ownerUid from the same Firebase app. Unmount on account switch. Existing admin SDK writes may lack human attribution. For those operations record the verified actor inside the server handler, never from a client-supplied UID.
+4. Pass the actual role-filtered navigation items through reviewNavigation. Show its visible links. Inspect review before changing same-label entries with distinct destinations. Do not run this across independent desktop and mobile layouts. Test owner, seller and staff routes before release.
+5. The report window does not delete underlying records. Set an appropriate retention policy before production use. Test actual browser sign-in, tab restoration, explicit logout, role restrictions and changes in staging.

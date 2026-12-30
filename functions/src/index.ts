@@ -172,3 +172,6 @@ export const staffManagement = onCall(async (request) => {
   const owner = requireAdmin(request);
   return manageTeam(owner, request.data || {});
 });
+
+export {staffSession, auditCoupons, auditSettings, auditOrders, auditProducts}
+  from "./activity";
