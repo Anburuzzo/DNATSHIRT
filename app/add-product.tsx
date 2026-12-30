@@ -1,3 +1,4 @@
+import { TextInput, FormScroll } from "../src/components/KeyboardForm";
 import React, { useState } from "react";
 
 import {
@@ -8,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -301,7 +301,7 @@ export default function AddProduct() {
           </TouchableOpacity>
           <View style={{flex:1}}><Text numberOfLines={1} style={s.title}>Add product</Text><Text numberOfLines={1} style={s.subtitle}>Photos, price and stock by size</Text></View><TouchableOpacity accessibilityRole="button" accessibilityLabel="Save draft" style={s.draftBtn} disabled={busy} onPress={async()=>{try{await AsyncStorage.setItem(draftKey,JSON.stringify({colour,chest,name,images,originalPrice,price,category,description,stockBySize}));showPremiumAlert("Draft saved","Saved on this device.")}catch{showPremiumAlert("Could not save draft")}}}><Text numberOfLines={1} style={s.draftText}>Save draft</Text></TouchableOpacity>
         </View>
-        <ScrollView
+        <FormScroll
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={s.body}
         >
@@ -491,7 +491,7 @@ export default function AddProduct() {
               style={[s.field, { minHeight: 105, textAlignVertical: "top" }]}
             />
           </View>
-        </ScrollView>
+        </FormScroll>
         <View style={s.footer}>
           <TouchableOpacity
             accessibilityRole="button"

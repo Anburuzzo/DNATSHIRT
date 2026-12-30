@@ -1,3 +1,4 @@
+import { TextInput, KeyboardFrame, FormScroll } from "../../src/components/KeyboardForm";
 import React, { useEffect, useState } from "react";
 
 import {
@@ -6,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -310,6 +310,7 @@ export default function EditProduct() {
   return (
     <GradientBackground>
     <SafeAreaView style={styles.container}>
+      <KeyboardFrame>
       <View style={styles.header}>
         <TouchableOpacity
           accessibilityRole="button"
@@ -324,7 +325,7 @@ export default function EditProduct() {
           <Text numberOfLines={1} style={styles.subtitle}>Submitting hides this listing until staff approve it again.</Text>
         </View>
       </View>
-      <ScrollView
+      <FormScroll
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -484,7 +485,7 @@ export default function EditProduct() {
             <Text style={styles.totalStock}>{totalStock} units</Text>
           </View>
         </View>
-      </ScrollView>
+      </FormScroll>
 
       <View style={styles.footer}>
         <TouchableOpacity
@@ -505,6 +506,7 @@ export default function EditProduct() {
           </LinearGradient>
         </TouchableOpacity>
       </View>
+    </KeyboardFrame>
     </SafeAreaView>
     </GradientBackground>
   );
@@ -556,7 +558,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingTop: 4,
-    paddingBottom: 130,
+    paddingBottom: 20,
   },
 
   center: {
@@ -721,7 +723,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 
-  footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 22, backgroundColor: "rgba(255,255,255,0.88)" },
+  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 22, backgroundColor: "rgba(255,255,255,0.88)" },
   updateButton: {
     minHeight: 56,
     borderRadius: 16,

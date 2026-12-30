@@ -219,6 +219,7 @@ export default function Home() {
         <View style={{ flex: 1, justifyContent: "center" }}>
           {!search && <RollingHint key={searchHints.join("|")} hints={searchHints} />}
           <TextInput
+            returnKeyType="search"
             accessibilityLabel="Search products"
             value={search}
             onChangeText={v => { setSearch(v); showSuggestions(true); }}
@@ -227,7 +228,7 @@ export default function Home() {
           />
         </View>
         {!search && (
-          <Pressable accessibilityLabel="Filter products" onPress={() => setFilterOpen(true)}>
+          <Pressable accessibilityLabel="Filter products" onPress={() => { Keyboard.dismiss(); setFilterOpen(true); }}>
             <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.searchFilter}>
               <Ionicons name="options-outline" size={19} color="#FFFFFF" />
             </LinearGradient>
@@ -311,7 +312,7 @@ export default function Home() {
     return (
     <GradientBackground>
     <SafeAreaView style={styles.container}>
-        <FlatList
+        <FlatList keyboardDismissMode="on-drag"
           ref={listRef}
           keyboardShouldPersistTaps="handled"
           refreshControl={

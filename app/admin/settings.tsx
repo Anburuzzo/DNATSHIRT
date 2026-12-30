@@ -1,11 +1,10 @@
+import { TextInput, KeyboardFrame, FormScroll } from "../../src/components/KeyboardForm";
 import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
   Image,
   StyleSheet,
-  ScrollView,
-  TextInput,
   TouchableOpacity,
   ActivityIndicator,
   Switch,
@@ -132,6 +131,7 @@ const pickLogo = async () => {
   return (
     <GradientBackground>
     <SafeAreaView style={{ flex: 1 }}>
+      <KeyboardFrame>
     <View style={styles.header}>
       <TouchableOpacity
         accessibilityRole="button"
@@ -147,7 +147,7 @@ const pickLogo = async () => {
       </View>
       {loading && <ActivityIndicator color="#FF3D8A" />}
     </View>
-    <ScrollView
+    <FormScroll
       style={styles.container}
       contentContainerStyle={{ paddingBottom: 8 }}
       showsVerticalScrollIndicator={false}
@@ -572,7 +572,8 @@ const pickLogo = async () => {
 
       <View style={{ height: 40 }} />
 
-    </ScrollView>
+    </FormScroll>
+    </KeyboardFrame>
     </SafeAreaView>
     </GradientBackground>
   );

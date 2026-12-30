@@ -1,3 +1,4 @@
+import { TextInput, FormScroll } from "../../src/components/KeyboardForm";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -7,7 +8,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -221,7 +221,7 @@ export default function AddressScreen() {
               <View><Text numberOfLines={1} style={styles.eyebrow}>DELIVERY DETAILS</Text><Text numberOfLines={1} style={styles.modalTitle}>{editingId ? "EDIT ADDRESS" : "ADD ADDRESS"}</Text></View>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close address form" style={styles.closeButton} onPress={() => setModalVisible(false)}><Ionicons name="close" size={20} color={colors.black} /></TouchableOpacity>
             </View>
-            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <FormScroll keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <Text style={styles.fieldLabel}>SAVE ADDRESS AS</Text>
               <View style={styles.typeRow}>
                 {(["HOME", "OFFICE"] as AddressType[]).map((type) => (
@@ -241,7 +241,7 @@ export default function AddressScreen() {
                 <Ionicons name={draft.isDefault ? "checkbox" : "square-outline"} size={22} color="#FF2E7E" />
                 <Text style={styles.defaultToggleText}>Set as default address</Text>
               </TouchableOpacity>
-            </ScrollView>
+            </FormScroll>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save address" accessibilityState={{ disabled: saving, busy: saving }} style={[styles.saveButton, saving && styles.buttonDisabled]} onPress={saveNewAddress} disabled={saving}>
               <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveButtonInner}>
                 {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveButtonText}>SAVE ADDRESS</Text>}

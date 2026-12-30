@@ -1,3 +1,4 @@
+import { TextInput, KeyboardFrame, FormScroll } from "../../src/components/KeyboardForm";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -5,10 +6,8 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -505,8 +504,9 @@ export default function Checkout() {
   return (
     <GradientBackground>
     <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
+      <KeyboardFrame>
       <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <FormScroll contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <TouchableOpacity accessibilityLabel="Go back" onPress={() => router.back()} style={styles.backButton}>
             <Ionicons name="arrow-back" size={21} color={colors.black} />
@@ -780,7 +780,7 @@ export default function Checkout() {
           <Text style={styles.addressRequiredText}>Add a delivery address to place your order.</Text>
         )}
         <View style={styles.securityNote}><Ionicons name="shield-checkmark-outline" size={15} color="#5B6478" /><Text style={styles.securityNoteText}>Secure checkout</Text></View>
-      </ScrollView>
+      </FormScroll>
 
       <Modal
         visible={addressModalVisible}
@@ -803,7 +803,7 @@ export default function Checkout() {
                 <Ionicons name="close" size={21} color={colors.black} />
               </TouchableOpacity>
             </View>
-            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <FormScroll keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <Text style={styles.inputLabel}>SAVE ADDRESS AS</Text>
               <View style={styles.addressTypeRow}>
                 {(["HOME", "OFFICE"] as AddressType[]).map((type) => (
@@ -832,7 +832,7 @@ export default function Checkout() {
                 </View>
               </View>
               <AddressInput label="POSTAL CODE (OPTIONAL)" value={addressDraft.postalCode || ""} onChangeText={(value) => updateAddressDraft("postalCode", value)} placeholder="Postal code" />
-            </ScrollView>
+            </FormScroll>
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel={editingAddressId ? "Save edited address" : "Save and use this address"}
@@ -848,6 +848,7 @@ export default function Checkout() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+    </KeyboardFrame>
     </SafeAreaView>
     </GradientBackground>
   );

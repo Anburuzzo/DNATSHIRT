@@ -1,5 +1,6 @@
+import { KeyboardFrame, FormScroll } from "../../src/components/KeyboardForm";
 import { useContext, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -74,7 +75,8 @@ export default function AdminHome() {
   const requests = user?.uid === "csZYq2Qf9Nf5RihzR4VABKl6MQb2" && owner;
   return <GradientBackground>
   <SafeAreaView style={s.page}>
-    <ScrollView contentContainerStyle={s.body}>
+      <KeyboardFrame>
+    <FormScroll contentContainerStyle={s.body}>
       <View style={s.heading}>
         <View style={{ flex: 1 }}>
           <Text style={s.kicker} numberOfLines={1}>DNA TSHIRT  /  {owner ? "ALL STORES" : "MY STORE"}</Text>
@@ -187,8 +189,9 @@ export default function AdminHome() {
         {owner && <Row title="Settings" onPress={() => router.push("/admin/settings")} />}
       </View>
       {user?.email && <SellerShopName key={user.uid} uid={user.uid} email={user.email} />}
-    </ScrollView>
-  </SafeAreaView>
+    </FormScroll>
+  </KeyboardFrame>
+    </SafeAreaView>
   </GradientBackground>;
 }
 

@@ -1,12 +1,11 @@
+import { TextInput, FormScroll } from "../../src/components/KeyboardForm";
 import { useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -48,7 +47,7 @@ export default function ForgotPasswordScreen() {
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <FormScroll style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View accessibilityLabel="DNA TSHIRT" style={styles.logoWrap}>
             <Svg width={104} height={42} viewBox="0 0 118 46">
               <Defs>
@@ -107,7 +106,7 @@ export default function ForgotPasswordScreen() {
           >
             <Text style={styles.backButtonText}>Back to sign in</Text>
           </TouchableOpacity>
-        </ScrollView>
+        </FormScroll>
       </KeyboardAvoidingView>
     </SafeAreaView>
     </GradientBackground>

@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { TextInput, FormScroll } from "../../src/components/KeyboardForm";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -34,17 +33,8 @@ export default function Signup() {
   const [focused, setFocused] = useState<"email" | "password" | null>(null);
   const [accountType, setAccountType] = useState<AccountType>("customer");
 
-  const scrollRef = useRef<ScrollView>(null);
   const passwordRef = useRef<TextInput>(null);
 
-  useEffect(() => {
-    const subscription = Keyboard.addListener("keyboardDidShow", () => {
-      if (passwordRef.current?.isFocused()) {
-        scrollRef.current?.scrollToEnd({ animated: true });
-      }
-    });
-    return () => subscription.remove();
-  }, []);
 
   const handleSignup = async () => {
     if (loading) return;
@@ -87,8 +77,8 @@ export default function Signup() {
     <GradientBackground>
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-        <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <FormScroll style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View accessibilityLabel="DNA TSHIRT" style={styles.logoWrap}>
             <Svg width={104} height={42} viewBox="0 0 118 46">
               <Defs>
@@ -159,7 +149,7 @@ export default function Signup() {
             returnKeyType="go"
             onFocus={() => {
               setFocused("password");
-              if (Keyboard.isVisible()) scrollRef.current?.scrollToEnd({ animated: true });
+
             }}
             onBlur={() => setFocused(null)}
             onSubmitEditing={() => void handleSignup()}
@@ -201,7 +191,7 @@ export default function Signup() {
           >
             <Text style={styles.footerText}>Already a member? <Text style={styles.footerLink}>Sign in</Text></Text>
           </TouchableOpacity>
-        </ScrollView>
+        </FormScroll>
       </KeyboardAvoidingView>
     </SafeAreaView>
     </GradientBackground>

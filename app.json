@@ -14,6 +14,7 @@
     },
     "android": {
       "minSdkVersion": 24,
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#FBD3AC",
         "foregroundImage": "./assets/images/g-boss-adaptive.png"

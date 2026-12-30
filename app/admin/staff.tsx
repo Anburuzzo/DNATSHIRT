@@ -91,18 +91,20 @@ function Directory() {
         <Ionicons name={adding ? "close" : "person-add-outline"} size={24} />
       </Pressable>
     </View>
+    <FlatList keyboardDismissMode="on-drag" data={visible} refreshing={busy} onRefresh={() => { if (!busy) void load(); }}
+      keyboardShouldPersistTaps="handled" keyExtractor={item => item.uid}
+      ListHeaderComponent={<>
     {adding && <View style={s.card}>
       <Text style={s.bold}>Grant one permission</Text>
       <Text style={s.sub}>Use an existing verified account. Seller chat requires a non-admin account.</Text>
-      <TextInput style={s.input} autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
+      <TextInput style={s.input} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" returnKeyType="done"
         value={email} onChangeText={edit} placeholder="Staff email" accessibilityLabel="Staff email" />
       <View style={s.row}>{(["reviewer", "support"] as const).map(key =>
         <Pressable key={key} disabled={busy} style={s.button} onPress={() => change(key)}><Text style={s.white}>{names[key]}</Text></Pressable>)}</View>
     </View>}
-    <TextInput style={s.input} placeholder="Search name, email or staff ID" accessibilityLabel="Search staff" value={query} onChangeText={search} />
+    <TextInput style={s.input} returnKeyType="search" placeholder="Search name, email or staff ID" accessibilityLabel="Search staff" value={query} onChangeText={search} />
     <Text style={s.sub}>{members.length} staff records · Daily totals in IST · Pull to refresh</Text>
-    <FlatList data={visible} refreshing={busy} onRefresh={() => { if (!busy) void load(); }}
-      keyboardShouldPersistTaps="handled" keyExtractor={item => item.uid}
+      </>}
       ListEmptyComponent={busy ? <ActivityIndicator /> : <Pressable style={s.card} onPress={load}>
         <Text>{failed ? "Staff list unavailable. Tap to retry." : query ? "No matching staff." : "No staff yet. Tap the person icon to add someone."}</Text>
       </Pressable>}

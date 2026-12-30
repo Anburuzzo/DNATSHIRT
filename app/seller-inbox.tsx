@@ -59,7 +59,7 @@ function Inbox({ uid }: { uid: string }) {
       </Pressable>
       {error ? <Pressable onPress={() => tryAgain(i => i + 1)}><Text>Access or connection unavailable. Tap to retry.</Text></Pressable>
         : !items ? <ActivityIndicator /> : <>
-          <FlatList key={thread?.id || "stores"} data={items} inverted={!!thread} keyExtractor={item => item.id}
+          <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" key={thread?.id || "stores"} data={items} inverted={!!thread} keyExtractor={item => item.id}
             ListEmptyComponent={<Text>{thread ? "No messages yet." : "No conversations yet."}</Text>}
             renderItem={({ item }) => thread ?
               <View style={[s.card, { backgroundColor: item.team ? "#DDEBF9" : "white" }]}>

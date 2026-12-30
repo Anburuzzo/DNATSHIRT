@@ -1,3 +1,4 @@
+import { TextInput, KeyboardFrame, FormScroll } from "../../src/components/KeyboardForm";
 import { StaffChatLink } from "../../src/components/StaffChatLink";
 import {useReviewerState} from "../../src/services/reviews";
 import { useContext, useEffect, useState } from "react";
@@ -5,7 +6,6 @@ import {
   ActivityIndicator,
   Modal,
   ScrollView,
-  TextInput,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -281,7 +281,7 @@ export default function Profile() {
         </TouchableOpacity>
       </ScrollView>
         <Modal visible={editVisible} transparent animationType="slide" onRequestClose={() => setEditVisible(false)}>
-          <View style={styles.modalOverlay}>
+          <KeyboardFrame style={styles.modalOverlay}>
             <View style={styles.modalCard}>
               <View style={styles.modalHeader}>
                 <Text numberOfLines={1} style={styles.modalTitle}>Personal information</Text>
@@ -289,7 +289,7 @@ export default function Profile() {
                   <Ionicons name="close" size={20} color={colors.black} />
                 </TouchableOpacity>
               </View>
-              <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <FormScroll keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
                 <Text style={styles.fieldLabel}>EMAIL</Text>
                 <Text style={styles.emailText}>{user?.email || ""}</Text>
                 <Text style={styles.fieldLabel}>NAME</Text>
@@ -309,17 +309,17 @@ export default function Profile() {
                 ) : (
                   <Text style={styles.emailText}>Password change is not available for Google/Apple sign-in.</Text>
                 )}
-              </ScrollView>
+              </FormScroll>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save profile" accessibilityState={{ disabled: savingProfile, busy: savingProfile }} style={[styles.saveButton, savingProfile && styles.buttonDisabled]} onPress={saveProfile} disabled={savingProfile}>
                 <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.saveButtonInner}>
                   {savingProfile ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveButtonText}>SAVE</Text>}
                 </LinearGradient>
               </TouchableOpacity>
             </View>
-          </View>
+          </KeyboardFrame>
         </Modal>
         <Modal visible={deleteVisible} transparent animationType="slide" onRequestClose={() => setDeleteVisible(false)}>
-          <View style={styles.modalOverlay}>
+          <KeyboardFrame style={styles.modalOverlay}>
             <View style={styles.modalCard}>
               <View style={styles.modalHeader}>
                 <Text numberOfLines={1} style={styles.modalTitle}>Delete account?</Text>
@@ -327,6 +327,7 @@ export default function Profile() {
                   <Ionicons name="close" size={20} color={colors.black} />
                 </TouchableOpacity>
               </View>
+              <FormScroll keyboardShouldPersistTaps="handled">
               <Text style={styles.emailText}>This permanently deletes your account, addresses and personal information. Order records we must keep by law are anonymised. This cannot be undone.</Text>
               {hasPasswordProvider() ? (
                 <>
@@ -339,8 +340,9 @@ export default function Profile() {
                   {deleting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveButtonText}>DELETE MY ACCOUNT</Text>}
                 </LinearGradient>
               </TouchableOpacity>
+              </FormScroll>
             </View>
-          </View>
+          </KeyboardFrame>
         </Modal>
     </SafeAreaView>
     </GradientBackground>

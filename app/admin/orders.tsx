@@ -254,7 +254,7 @@ export default function OrdersScreen() {
         returnKeyType="search"
       />
 
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         horizontal
         style={styles.filterList}
         contentContainerStyle={styles.filterListContent}
@@ -299,7 +299,7 @@ export default function OrdersScreen() {
 
       {/* PART 2 STARTS HERE */}
 
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
   contentContainerStyle={{ paddingBottom: 32 }}
   data={filteredOrders}
   keyExtractor={(item) => item.id}

@@ -1,5 +1,6 @@
+import { TextInput, KeyboardFrame, FormScroll } from "../../src/components/KeyboardForm";
 import { useCallback, useContext, useEffect, useState } from "react";
-import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
@@ -196,8 +197,9 @@ export default function ReturnRequest() {
 
   return <GradientBackground>
     <SafeAreaView style={styles.page} edges={["top", "left", "right"]}>
+      <KeyboardFrame>
     <StatusBar style="dark" />
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <FormScroll contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.backButton} onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={21} color="#0B1226" />
@@ -308,7 +310,8 @@ export default function ReturnRequest() {
           </View>
         )}
       </>}
-    </ScrollView>
+    </FormScroll>
+    </KeyboardFrame>
     </SafeAreaView>
   </GradientBackground>;
 }

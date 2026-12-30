@@ -1,5 +1,6 @@
+import { TextInput } from "./KeyboardForm";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { doc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db } from "../config/firebase";
 import { LinearGradient } from "expo-linear-gradient";

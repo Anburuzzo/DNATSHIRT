@@ -1,12 +1,11 @@
+import { TextInput, KeyboardFrame, FormScroll } from "../src/components/KeyboardForm";
 
 import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
-  TextInput,
   Image,
   Pressable,
-  ScrollView,
   ActivityIndicator,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -210,6 +209,7 @@ export default function Tools() {
   return (
     <GradientBackground>
     <SafeAreaView style={{ flex: 1 }}>
+      <KeyboardFrame>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12 }}>
         <Pressable
           accessibilityRole="button"
@@ -224,7 +224,7 @@ export default function Tools() {
         </Text>
         {busy && <ActivityIndicator color="#FF3D8A" />}
       </View>
-      <ScrollView
+      <FormScroll
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 32, gap: 12 }}
       >
@@ -680,7 +680,8 @@ export default function Tools() {
             )}
           </>
         )}
-      </ScrollView>
+      </FormScroll>
+    </KeyboardFrame>
     </SafeAreaView>
     </GradientBackground>
   );

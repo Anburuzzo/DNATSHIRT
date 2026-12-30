@@ -1,10 +1,10 @@
+import { TextInput, FormScroll } from "../src/components/KeyboardForm";
 import React, { useState, useEffect } from "react";
 import {
   Text,
   View,
   Image,
   ScrollView,
-  TextInput,
   Pressable,
   Modal,
   StyleSheet,
@@ -169,7 +169,7 @@ function Details({ p, close }: { p: Product; close: () => void }) {
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <ScrollView
+      <FormScroll
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={s.body}
       >
@@ -362,7 +362,7 @@ function Details({ p, close }: { p: Product; close: () => void }) {
             </>
           )}
         </View>
-      </ScrollView>
+      </FormScroll>
       <Modal visible={!!photo} onRequestClose={() => zoom("")}>
         <SafeAreaView style={{ flex: 1, backgroundColor: "#111" }}>
           <Pressable style={s.button} accessibilityRole="button" accessibilityLabel="Close photo" onPress={() => zoom("")}>
