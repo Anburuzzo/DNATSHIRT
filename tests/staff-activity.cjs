@@ -28,7 +28,7 @@ function load(path) {
   return out;
 }
 const {staffSession, auditCoupons, auditSettings} = load("functions/src/activity.ts");
-const {reviewNavigation} = load("integrations/web-admin/sessionAndNavigation.ts");
+const {reviewNavigation, sidebarState} = load("integrations/web-admin/sessionAndNavigation.ts");
 (async () => {
   const auth = {uid: "staff", token: {auth_time: 1000}};
   const login = {auth, data: {action: "login", uid: "other"}};
@@ -68,3 +68,11 @@ const {reviewNavigation} = load("integrations/web-admin/sessionAndNavigation.ts"
   assert.equal(menu.review[0][0], "coupons");
   console.log("Session, audit privacy, idempotency and navigation checks passed");
 })().catch(error => {console.error(error); process.exitCode = 1;});
+const links = ["Products","Coupons","Payments","Settings"].map(label => ({label,href:"/"+label.toLowerCase()}));
+const sidebar = path => sidebarState(links, links.slice(0,2).map(x=>({...x})), [{...links[2]}], path);
+assert.deepEqual(sidebar("/payments").main,[links[3]]);
+assert.equal(sidebar("/payments/?page=1").active.label,"Payments");
+assert.equal(sidebar("/settings").active.label,"Settings");
+assert.equal(sidebar("/payments-old").active, undefined);
+assert.equal(sidebar("/products/42").active.label,"Products");
+assert.equal(sidebarState([{label:"Settings",href:"/payments"}],[],[links[2]],"/payments").active.label,"Payments");

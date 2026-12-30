@@ -29,7 +29,7 @@ export function reviewNavigation<T extends { label: string; href: string }>(link
   const duplicates: T[] = [];
   const visible = links.filter(link => {
     const label = link.label.trim().toLowerCase();
-    if (!["coupons", "settings"].includes(label)) return true;
+    if (!["coupons", "settings", "payments", "products"].includes(label)) return true;
     const href = link.href.replace(/\/(?=[?#]|$)/, "");
     const key = JSON.stringify([label, href]);
     if (seen.has(key)) { duplicates.push(link); return false; }
@@ -40,4 +40,27 @@ export function reviewNavigation<T extends { label: string; href: string }>(link
     return true;
   });
   return { visible, duplicates, review: [...labels].filter(([, paths]) => paths.size > 1) };
+}
+
+// Pass the same link objects used by the existing sidebar. Never infer a
+// Settings route when the configured destination is actually Payments.
+export function sidebarState<T extends {label: string; href: string}>(
+  main: readonly T[], catalogue: readonly T[], finance: readonly T[], current: string
+) {
+  const menu = reviewNavigation([...catalogue, ...finance, ...main]);
+  const path = (s: string) => s.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+  const exact = (s: string) => s.replace(/\/(?=[?#]|$)/, "");
+  const candidates = menu.visible.filter(item => item.href.startsWith("/") &&
+    (/[?#]/.test(item.href) ? exact(item.href) === exact(current) :
+      path(item.href) === path(current) ||
+      (path(item.href) !== "/" && path(current).startsWith(path(item.href) + "/"))));
+  const score = (item: T) => (/[?#]/.test(item.href) ? 100000 : 0) +
+    path(item.href).length * 2 +
+    Number(path(item.href).split("/").pop() === item.label.trim().toLowerCase());
+  const active = candidates.sort((a,b) => score(b) - score(a))[0];
+  const visible = new Set(menu.visible);
+  const keep = (items: readonly T[]) => items.filter(item => visible.delete(item));
+  const keptCatalogue = keep(catalogue);
+  const keptFinance = keep(finance);
+  return {main: keep(main), catalogue: keptCatalogue, finance: keptFinance, active, review: menu.review};
 }
