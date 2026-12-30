@@ -21,9 +21,6 @@ import GradientBackground from "../../src/components/GradientBackground";
 import YouMayAlsoLike from "../../src/components/YouMayAlsoLike";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Text as SvgText, TSpan } from "react-native-svg";
-import { CartContext } from "../../src/context/CartContext";
-import { sizesForCategory } from "../../src/types/Product";
-import { showPremiumAlert } from "../../src/components/PremiumDialog";
 import { ActivityIndicator } from "react-native";
 
 export default function Wishlist() {
@@ -36,7 +33,6 @@ export default function Wishlist() {
   > | null>(null);
   const [attempt, again] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const { addToCart } = useContext(CartContext);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
     if (authLoading) return;
@@ -63,27 +59,6 @@ export default function Wishlist() {
     selectedCategory === "All"
       ? visibleWishlistItems
       : visibleWishlistItems.filter((item: any) => item.category === selectedCategory);
-
-  const handleAddToCart = (item: any) => {
-    const inStockSizes = sizesForCategory(item.category).filter(
-      (size) => Number(item.stockBySize?.[size]) > 0,
-    );
-    if (inStockSizes.length === 1) {
-      addToCart({
-        id: item.id,
-        name: item.name,
-        price: Number(item.price),
-        originalPrice: Number(item.originalPrice ?? item.price),
-        image: item.image,
-        size: inStockSizes[0],
-        stockBySize: item.stockBySize,
-      });
-      showPremiumAlert("Added to cart", `${item.name} (${inStockSizes[0]}) is in your cart.`);
-      return;
-    }
-    // More than one size (or none in stock): choose on the product page.
-    router.push({ pathname: "/product/[id]", params: { id: item.id } });
-  };
 
   return (
     <GradientBackground>
@@ -185,18 +160,6 @@ export default function Wishlist() {
         renderItem={({ item }) => (
           <View style={styles.itemWrap}>
             <ProductCard item={item} fullWidth />
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={`Add ${item.name} to cart`}
-              style={styles.addButton}
-              onPress={() => handleAddToCart(item)}
-              activeOpacity={0.85}
-            >
-              <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.addButtonInner}>
-                <Ionicons name="cart-outline" size={15} color="#FFFFFF" />
-                <Text numberOfLines={1} style={styles.addButtonText}>Add to Cart</Text>
-              </LinearGradient>
-            </TouchableOpacity>
           </View>
         )}
         ListEmptyComponent={
@@ -304,16 +267,6 @@ const styles = StyleSheet.create({
   chipText: { color: colors.black, fontSize: 12, fontWeight: "800" },
   chipTextSelected: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   itemWrap: { width: "48.5%", marginBottom: 14 },
-  addButton: { borderRadius: 999, overflow: "hidden" },
-  addButtonInner: {
-    minHeight: 42,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 999,
-  },
-  addButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
   notificationButton: {
     width: 44,
     height: 44,
