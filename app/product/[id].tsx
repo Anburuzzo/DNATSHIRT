@@ -655,11 +655,11 @@ const styles = StyleSheet.create({
   stateText: { color: "#5B6478", fontSize: 14, lineHeight: 20, textAlign: "center" },
   topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
   topActions: { flexDirection: "row", gap: 10 },
-  topIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.94)", alignItems: "center", justifyContent: "center", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.08, shadowRadius: 10 },
+  topIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFCFA", alignItems: "center", justifyContent: "center", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.08, shadowRadius: 10 },
   topLogo: { fontSize: 30, fontWeight: "900", letterSpacing: -1, color: "#0B1226", lineHeight: 34, },
   topLogoA: { color: "#FF2E7E" },
   galleryActions: { position: "absolute", top: 58, right: 14, gap: 10, zIndex: 5 },
-  galleryIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.1, shadowRadius: 10 },
+  galleryIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#FFFCFA", alignItems: "center", justifyContent: "center", elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.1, shadowRadius: 10 },
   categoryLine: { color: "#5B6478", fontSize: 14, fontWeight: "600", marginTop: 5 },
   taxLine: { color: "#5B6478", fontSize: 12, marginTop: 5 },
   offPill: { backgroundColor: "#FFE3EE", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
@@ -672,7 +672,7 @@ const styles = StyleSheet.create({
   trustText: { color: "#5B6478", fontSize: 12, lineHeight: 16, marginTop: 2 },
   addButton: { flex: 1, minHeight: 52, borderRadius: 999, borderWidth: 1.5, borderColor: "#0B1226", backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, marginRight: 10 },
   addButtonText: { color: "#0B1226", fontSize: 13, fontWeight: "900" },
-  detailsCard: { backgroundColor: "rgba(255,255,255,0.92)", borderRadius: 24, padding: 18, marginTop: 16, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
+  detailsCard: { backgroundColor: "#FFFCFA", borderRadius: 24, padding: 18, marginTop: 16, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
   followHint: { color: "#5B6478", fontSize: 12, lineHeight: 16, marginTop: 10 },
 
   gallery: {
