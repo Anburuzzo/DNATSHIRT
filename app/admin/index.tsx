@@ -1,402 +1,142 @@
-import React, { useCallback, useContext, useState } from "react";
-import { router } from "expo-router";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  ScrollView,
-  ActivityIndicator,
-} from "react-native";
-import { useFocusEffect } from "expo-router";
-import { getManageableProducts } from "../../src/services/productService";
-import { getOrders } from "../../src/services/orderService";
-
+import { useContext, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-
+import { router } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { AuthContext } from "../../src/context/AuthContext";
+import { useStoreMetrics } from "../../src/services/useStoreMetrics";
 import SellerShopName from "../../src/components/SellerShopName";
-import { revenueTotal } from "../../src/services/orderScope";
-import { isStoreOwnerUser } from "../../src/services/productScope";
-import GradientBackground from "../../src/components/GradientBackground";
 
-export default function AdminHome() {
-  const { user, accountType } = useContext(AuthContext);
-  const [stats, setStats] = useState({ pending:0, fixes:0, placed:0, products: 0, orders: 0, revenue: 0, lowStock: 0 });
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
-  const loadStats = useCallback(async () => {
-    try {
-      setLoadError("");
-      const [products, orders] = await Promise.all([getManageableProducts(), getOrders()]);
-      setStats({
-        pending:products.filter(p=>p.status==="Pending").length,
-        fixes:products.filter(p=>p.status==="Changes requested"||p.status==="Rejected").length,
-        placed:orders.filter(o=>o.status==="Placed").length,
-        products: products.length,
-        orders: orders.length,
-        revenue: revenueTotal(orders),
-        lowStock: products.filter((product: any) => Number(product.stock ?? 0) <= 10).length,
-      });
-    } catch (error: any) { setLoadError(error?.message || "Store metrics could not be loaded."); }
-    finally { setLoading(false); }
-  }, []);
-  useFocusEffect(useCallback(() => { setLoading(true); loadStats(); }, [loadStats]));
-  return (
+const money = (n: number) => "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const ink = "#10192F";
 
-    <GradientBackground>
-    <SafeAreaView
-      style={{ flex: 1 }}
-      edges={["top", "left", "right"]}
-    >
-    <ScrollView
-    style={styles.container}
-    contentContainerStyle={{
-      paddingBottom: 100,
-      paddingTop: 20,
-    }}
-    showsVerticalScrollIndicator={false}
-  >
-<Text numberOfLines={1} style={styles.greeting}>STORE MANAGEMENT</Text>
-
-      <Text numberOfLines={1} style={styles.title}>
-        DNATSHIRT
-      </Text>
-
-      <Text numberOfLines={1} style={styles.subtitle}>
-        Admin dashboard
-      </Text>
-
-      {accountType === "admin" && user?.email && <SellerShopName key={user.uid} uid={user.uid} email={user.email} />}
-      {loadError ? <Text style={styles.loadError}>{loadError}</Text> : null}
-      {loading ? <ActivityIndicator color="#FF3D8A" style={{ marginBottom: 16 }} /> : null}
-      <View style={styles.linkGroup}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Sales report and size alerts" style={styles.linkCard} onPress={()=>router.push("/admin/seller-report")}><Text numberOfLines={1} style={styles.linkText}>Sales report & size alerts</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Store name, logo, banner and description" style={styles.linkCard} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"store"}})}><Text numberOfLines={1} style={styles.linkText}>Store name, logo, banner & description</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
-        {user?.uid!=="csZYq2Qf9Nf5RihzR4VABKl6MQb2"&&<TouchableOpacity accessibilityRole="button" accessibilityLabel="Seller verification" style={styles.linkCard} onPress={()=>router.push({pathname:"/store-tools",params:{mode:"verification"}})}><Text numberOfLines={1} style={styles.linkText}>Seller verification</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>}
-      </View>
-
-      <View style={styles.statsContainer}>
-        <View style={styles.statsCard}>
-          <Text style={styles.statsIcon}>01 /</Text>
-
-          <Text style={styles.statsValue}>{stats.products}</Text>
-
-          <Text style={styles.statsTitle}>
-            Products
-          </Text>
-        </View>
-
-        <View style={styles.statsCard}>
-          <Text style={styles.statsIcon}>02 /</Text>
-
-          <Text style={styles.statsValue}>{stats.orders}</Text>
-
-          <Text style={styles.statsTitle}>
-            Orders
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.statsContainer}>
-        <View style={styles.statsCard}>
-          <Text style={styles.statsIcon}>03 /</Text>
-
-          <Text style={styles.statsValue}>
-            ₹{stats.revenue.toLocaleString("en-IN")}
-          </Text>
-
-          <Text style={styles.statsTitle}>
-            Delivered sales
-          </Text>
-        </View>
-
-        <View style={styles.statsCard}>
-          <Text style={styles.statsIcon}>04 /</Text>
-
-          <Text style={styles.statsValue}>{stats.lowStock}</Text>
-
-          <Text style={styles.statsTitle}>
-            Low Stock
-          </Text>
-        </View>
-      </View>
-
-      {!loading&&!loadError&&<View style={styles.followUp}>
-        <Text style={styles.followUpTitle}>Store follow-up</Text>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Products awaiting review" style={styles.followUpRow} onPress={()=>router.push("/admin/manage-products")}><Text style={styles.followUpText}>{stats.pending} awaiting review · {stats.fixes} need attention</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="New orders to prepare" style={styles.followUpRow} onPress={()=>router.push("/admin/orders")}><Text style={styles.followUpText}>{stats.placed} new orders to prepare</Text><Text style={styles.arrow}>›</Text></TouchableOpacity>
-      </View>}
-      <Text numberOfLines={1} style={styles.sectionTitle}>
-        Quick Actions
-      </Text>
-
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Manage Products"
-        style={styles.actionCard}
-        onPress={() =>
-          router.push("/admin/manage-products")
-        }
-      >
-        <Text style={styles.actionIcon}>📦</Text>
-
-        <View style={styles.actionContent}>
-          <Text numberOfLines={1} style={styles.actionTitle}>
-            Manage Products
-          </Text>
-
-          <Text style={styles.actionSubtitle}>
-            Add, Edit & Delete Products
-          </Text>
-        </View>
-
-        <Text style={styles.arrow}>›</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Orders"
-        style={styles.actionCard}
-        onPress={() =>
-          router.push("/admin/orders")
-        }
-      >
-        <Text style={styles.actionIcon}>🛒</Text>
-
-        <View style={styles.actionContent}>
-          <Text numberOfLines={1} style={styles.actionTitle}>
-            Orders
-          </Text>
-
-          <Text style={styles.actionSubtitle}>
-            Manage Customer Orders
-          </Text>
-        </View>
-
-        <Text style={styles.arrow}>›</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Analytics"
-        style={styles.actionCard}
-        onPress={() =>
-          router.push("/admin/analytics")
-        }
-      >
-        <Text style={styles.actionIcon}>📈</Text>
-
-        <View style={styles.actionContent}>
-          <Text numberOfLines={1} style={styles.actionTitle}>
-            Analytics
-          </Text>
-
-          <Text style={styles.actionSubtitle}>
-            Sales Reports
-          </Text>
-        </View>
-
-        <Text style={styles.arrow}>›</Text>
-      </TouchableOpacity>
-
-      {user?.uid==="csZYq2Qf9Nf5RihzR4VABKl6MQb2" && <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Admin Access Requests"
-        style={styles.actionCard}
-        onPress={() => router.push("/admin/admin-requests")}
-      >
-        <Text style={styles.actionIcon}>👥</Text>
-        <View style={styles.actionContent}>
-          <Text numberOfLines={1} style={styles.actionTitle}>Admin Access Requests</Text>
-          <Text style={styles.actionSubtitle}>Approve or reject new admins</Text>
-        </View>
-        <Text style={styles.arrow}>›</Text>
-      </TouchableOpacity>}
-
-      {isStoreOwnerUser(user) && <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel="Settings"
-        style={styles.actionCard}
-        onPress={() =>
-          router.push("/admin/settings")
-        }
-      >
-        <Text style={styles.actionIcon}>⚙️</Text>
-
-        <View style={styles.actionContent}>
-          <Text numberOfLines={1} style={styles.actionTitle}>
-            Settings
-          </Text>
-
-          <Text style={styles.actionSubtitle}>
-            Store Settings
-          </Text>
-        </View>
-
-        <Text style={styles.arrow}>›</Text>
-      </TouchableOpacity>}
-    </ScrollView>
-    </SafeAreaView>
-    </GradientBackground>
-  );
+function Row({ title, value, onPress }: { title: string; value?: string; onPress?: () => void }) {
+  return <Pressable disabled={!onPress} accessibilityRole={onPress ? "button" : undefined}
+    onPress={onPress} style={s.row}>
+    <Text style={s.rowTitle}>{title}</Text>
+    {!!value && <Text style={s.value}>{value}</Text>}
+    {onPress && <Ionicons name="chevron-forward" size={17} color="#777C89" />}
+  </Pressable>;
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-   paddingHorizontal: 16,
-  },
+function Metric({ title, value }: { title: string; value: string | number }) {
+  return <View style={s.metric}>
+    <Text style={s.number} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+    <Text style={s.caption}>{title}</Text>
+  </View>;
+}
 
-  greeting: {
-    color: "#B23A6B",
-    fontWeight: "800",
-    letterSpacing: 1.5,
-    fontSize: 11,
-    marginTop: 0, lineHeight: 14, marginBottom: 5, },
+export default function AdminHome() {
+  const { user } = useContext(AuthContext);
+  const { data, owner, approved, error, retry } = useStoreMetrics(true);
+  const [selected, select] = useState<string>();
+  const months = data?.months || [];
+  const peak = Math.max(1, ...months.map(m => m.value));
+  const month = months.find(m => m.label === selected) || months[5];
+  const report = () => router.push("/admin/seller-report");
+  const products = () => router.push("/admin/manage-products");
+  const requests = user?.uid === "csZYq2Qf9Nf5RihzR4VABKl6MQb2" && owner;
+  return <SafeAreaView style={s.page}>
+    <ScrollView contentContainerStyle={s.body}>
+      <View style={s.heading}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.kicker}>DNA TSHIRT  /  {owner ? "ALL STORES" : "MY STORE"}</Text>
+          <Text style={s.title}>{owner ? "Owner dashboard" : "Seller dashboard"}</Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Refresh dashboard" style={s.refresh} onPress={retry}>
+          <Ionicons name="refresh" size={22} color={ink} />
+        </Pressable>
+      </View>
+      {error ? <Pressable style={s.panel} accessibilityRole="button" onPress={retry}>
+        <Text style={s.kicker}>Could not refresh dashboard. Tap to retry.</Text>
+      </Pressable> : !data ? <ActivityIndicator accessibilityLabel="Loading sales and inventory" color={ink} /> : <>
+        <View style={s.hero}>
+          <Text style={s.light}>Today’s delivered sales</Text>
+          <Text adjustsFontSizeToFit numberOfLines={1} style={s.amount}>{money(data.today)}</Text>
+          <Text style={s.light}>This month  {money(months[5].value)}   ·   All time  {money(data.revenue)}</Text>
+        </View>
+        <View style={s.grid}>
+          <Metric title="Products" value={data.products.length} />
+          <Metric title="Orders" value={data.orders.length} />
+          {owner && <>
+            <Metric title="Approved sellers" value={approved === null ? "Unavailable" : approved ?? "…"} />
+            <Metric title="Customers with orders" value={data.customers} />
+          </>}
+        </View>
+        <View style={s.panel}>
+          <Text style={s.section}>Needs attention</Text>
+          <Row title="Orders to prepare" value={String(data.placed)} onPress={() => router.push("/admin/orders")} />
+          <Row title={owner ? "Pending approvals" : "Awaiting review"} value={String(data.pending)}
+            onPress={owner ? () => router.push("/product-reviews") : products} />
+          <Row title="Changes or rejections" value={String(data.fixes)} onPress={products} />
+          <Row title="Stock alerts" value={String(data.alerts.length)} onPress={report} />
+          {data.alerts.slice(0, 3).map(a => <Text key={a.id + a.k} style={s.warning}>
+            {a.name} · {a.k} · {a.n} left
+          </Text>)}
+        </View>
+        <View style={s.panel}>
+          <Text style={s.section}>Monthly sales</Text>
+          <Text style={s.caption}>By delivery date · {month.label} {money(month.value)}</Text>
+          <View style={s.chart}>
+            {months.map(m => <Pressable key={m.label} accessibilityRole="button"
+              accessibilityLabel={m.label + " " + money(m.value)} accessibilityState={{ selected: month === m }}
+              style={s.column} onPress={() => select(m.label)}>
+              <View style={[s.bar, { height: Math.max(3, 94 * m.value / peak),
+                backgroundColor: !m.value ? "#D9DCE4" : month === m ? "#EA5B49" : ink }]} />
+              <Text style={s.caption}>{m.label}</Text>
+            </Pressable>)}
+          </View>
+          {!!data.undated && <Text style={s.caption}>{data.undated} delivered orders without a delivery date count toward all-time sales only.</Text>}
+        </View>
+        <View style={s.panel}>
+          <Text style={s.section}>Top products</Text>
+          {!data.top.length && <Text style={s.caption}>No delivered items yet.</Text>}
+          {data.top.slice(0,3).map(p => <Row key={p.id} title={p.name} value={p.quantity + " sold"} />)}
+        </View>
+        <View style={s.panel}>
+          <Text style={s.section}>Recent orders</Text>
+          {!data.recent.length && <Text style={s.caption}>No orders yet.</Text>}
+          {data.recent.map(o => <Row key={o.id} title={"#" + o.id.slice(0,6).toUpperCase() + " · " + (o.status || "Unknown")}
+            value={money(Number(o.total || 0))} onPress={() => router.push({ pathname: "/admin/orders", params: { orderId: o.id } })} />)}
+        </View>
+      </>}
+      <View style={s.panel}>
+        <Text style={s.section}>Store tools</Text>
+        <Row title="Manage Products" onPress={products} />
+        <Row title="Manage Orders" onPress={() => router.push("/admin/orders")} />
+        <Row title="Analytics" onPress={() => router.push("/admin/analytics")} />
+        <Row title="Sales report & size alerts" onPress={report} />
+        <Row title="Store name, logo, banner & description" onPress={() => router.push({ pathname: "/store-tools", params: { mode: "store" } })} />
+        {!requests && <Row title="Seller verification" onPress={() => router.push({ pathname: "/store-tools", params: { mode: "verification" } })} />}
+        {requests && <Row title="Admin Access Requests" onPress={() => router.push("/admin/admin-requests")} />}
+        {owner && <Row title="Settings" onPress={() => router.push("/admin/settings")} />}
+      </View>
+      {user?.email && <SellerShopName key={user.uid} uid={user.uid} email={user.email} />}
+    </ScrollView>
+  </SafeAreaView>;
+}
 
-  title: {
-    fontSize: 30,
-    fontWeight: "900",
-    color: "#0B1226",
-    letterSpacing: -0.8,
-    marginTop: 0, lineHeight: 36, },
-
-  subtitle: {
-    fontSize: 14,
-    color: "#5B5566",
-    marginTop: 6,
-    marginBottom: 20, lineHeight: 20, },
-
-  statsContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 15,
-  },
-
-  statsCard: {
-    width: "48%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    padding: 18,
-    alignItems: "flex-start",
-    shadowColor: "#7A4A6B",
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-
-  statsIcon: {
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 1,
-    color: "#FF3D8A",
-  },
-
-  statsValue: {
-    fontSize: 28,
-    fontWeight: "bold",
-    marginTop: 8,
-    color: "#0B1226",
-  },
-
-  statsTitle: {
-    marginTop: 5,
-    color: "#5B5566",
-    fontSize: 14,
-  },
-
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: "#0B1226",
-    marginVertical: 16, lineHeight: 22, },
-
-  actionCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    padding: 18,
-    minHeight: 72,
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 12,
-    shadowColor: "#7A4A6B",
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-
-  actionIcon: {
-    fontSize: 24,
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: "#FFF1F7",
-    textAlign: "center",
-    lineHeight: 48,
-    overflow: "hidden",
-  },
-
-  actionContent: {
-    flex: 1,
-    marginLeft: 15,
-  },
-
-  actionTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#0B1226",
-  },
-
-  actionSubtitle: {
-    color: "#5B5566",
-    marginTop: 3,
-  },
-
-  arrow: {
-    fontSize: 28,
-    color: "#FF3D8A",
-    fontWeight: "700",
-  },
-  loadError: {
-    color: "#B32135",
-    backgroundColor: "#FFE8EA",
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 12,
-    fontWeight: "600",
-  },
-  linkGroup: { gap: 10, marginBottom: 18 },
-  linkCard: {
-    backgroundColor: "rgba(255,255,255,0.85)",
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  linkText: { fontWeight: "700", color: "#0B1226", flex: 1 },
-  followUp: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    padding: 16,
-    shadowColor: "#7A4A6B",
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-  followUpTitle: { fontWeight: "800", fontSize: 16, color: "#0B1226" },
-  followUpRow: {
-    minHeight: 48,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  followUpText: { color: "#3A3F52", flex: 1 },
+const s = StyleSheet.create({
+  page: { flex: 1, backgroundColor: "#FFF5EF" },
+  body: { padding: 16, paddingBottom: 90, gap: 14 },
+  heading: { flexDirection: "row", alignItems: "center", paddingVertical: 6 },
+  kicker: { color: "#A53740", fontSize: 12, letterSpacing: 1, fontWeight: "800" },
+  title: { color: ink, fontSize: 26, fontWeight: "900", marginTop: 4 },
+  refresh: { width: 44, height: 44, borderRadius: 22, backgroundColor: "white", alignItems: "center", justifyContent: "center" },
+  panel: { backgroundColor: "white", borderRadius: 19, paddingHorizontal: 16, paddingVertical: 13 },
+  section: { color: ink, fontSize: 18, fontWeight: "800", marginBottom: 7 },
+  hero: { backgroundColor: ink, padding: 20, borderRadius: 21 },
+  light: { color: "#FFE0CB", fontWeight: "600", lineHeight: 21 },
+  amount: { fontSize: 36, color: "white", fontWeight: "900", marginVertical: 6 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  metric: { flexGrow: 1, flexBasis: "45%", backgroundColor: "white", padding: 15, borderRadius: 16 },
+  number: { color: ink, fontWeight: "900", fontSize: 23 },
+  caption: { fontSize: 13, color: "#545D70", marginTop: 4 },
+  row: { flexDirection: "row", gap: 8, alignItems: "center", minHeight: 49, borderTopColor: "#F0EFF1", borderTopWidth: 1 },
+  rowTitle: { flex: 1, color: ink, fontWeight: "600", paddingVertical: 9 },
+  value: { fontWeight: "800", color: ink },
+  warning: { color: "#973C25", paddingVertical: 4 },
+  chart: { flexDirection: "row", alignItems: "flex-end", marginVertical: 12, minHeight: 120 },
+  column: { flex: 1, alignItems: "center", justifyContent: "flex-end", minHeight: 120 },
+  bar: { width: "56%", borderRadius: 6 },
 });

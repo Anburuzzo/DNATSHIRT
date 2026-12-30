@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import {
   View,
   Text,
@@ -11,35 +11,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
-import { getManageableProducts } from "../../src/services/productService";
-import { getOrders, type OrderRecord } from "../../src/services/orderService";
-import { sizesForCategory, type Product } from "../../src/types/Product";
+import { useStoreMetrics } from "../../src/services/useStoreMetrics";
 import { salesCsv, download } from "../../src/services/reports";
 import GradientBackground from "../../src/components/GradientBackground";
 export default function Report() {
-  const [data, set] = useState<{
-    orders: OrderRecord[];
-    products: Product[];
-  }>();
-  const [error, fail] = useState(false);
-  useEffect(() => {
-    let active = true;
-    Promise.all([getOrders(), getManageableProducts()])
-      .then(([orders, products]) => {
-        if (active) set({ orders, products });
-      })
-      .catch(() => fail(true));
-    return () => {
-      active = false;
-    };
-  }, []);
-  const delivered = data?.orders.filter((x) => x.status === "Delivered") || [];
-  const alerts =
-    data?.products.flatMap((p) =>
-      sizesForCategory(p.category).filter(
-        (k) => p.stockBySize?.[k] != null && p.stockBySize[k] <= 3,
-      ).map((k) => ({ name: p.name, k, n: p.stockBySize![k] })),
-    ) ?? [];
+  const { data, error, retry } = useStoreMetrics();
+  const alerts = data?.alerts || [];
+  const delivered = data?.delivered || [];
   return (
     <GradientBackground>
       <SafeAreaView style={{ flex: 1 }}>
@@ -60,8 +38,8 @@ export default function Report() {
         <ScrollView contentContainerStyle={s.body}>
           {error ? (
             <View style={s.card}>
-              <Text style={s.errorText}>
-                Report unavailable. Reopen to retry.
+              <Text onPress={retry} accessibilityRole="button" style={s.errorText}>
+                Report unavailable. Tap to retry.
               </Text>
             </View>
           ) : !data ? (
@@ -99,13 +77,13 @@ export default function Report() {
                 <Ionicons name="download-outline" size={20} color="#B23A6B" />
                 <Text style={s.exportText}>Export orders · CSV</Text>
               </Pressable>
-              <Text numberOfLines={1} style={s.sectionTitle}>
-                Restock alerts · 3 units or fewer
+              <Text style={s.sectionTitle}>
+                Restock · Size ≤ 3 or unsized ≤ 10
               </Text>
               {!alerts.length && (
                 <View style={s.card}>
                   <Text style={s.muted}>
-                    No size alerts. Stock looks healthy.
+                    No stock alerts. Stock looks healthy.
                   </Text>
                 </View>
               )}

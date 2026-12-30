@@ -1,8 +1,4 @@
-import React, {
-  useEffect,
-  useState,
-} from "react";
-
+import React from "react";
 import {
   View,
   Text,
@@ -16,213 +12,26 @@ import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import GradientBackground from "../../src/components/GradientBackground";
 
-import {
-  getManageableProducts,
-} from "../../src/services/productService";
-
-import {
-  getOrders,
-} from "../../src/services/orderService";
-import { revenueOrders, revenueTotal } from "../../src/services/orderScope";
-
+import { useStoreMetrics } from "../../src/services/useStoreMetrics";
 import { Dimensions } from "react-native";
 import { BarChart } from "react-native-chart-kit";
-import { logger } from "../../src/utils/logger";
 export default function Analytics() {
-//Part 2 - State
-
-const [loading, setLoading] =
-  useState(true);
-
-const [products, setProducts] =
-  useState<any[]>([]);
-
-const [orders, setOrders] =
-  useState<any[]>([]);
-
-const [totalRevenue, setTotalRevenue] =
-  useState(0);
-
-const [lowStock, setLowStock] =
-  useState(0);
-
-
-const [todaySales, setTodaySales] = useState(0);
-const [monthlySales, setMonthlySales] = useState(0);
-const [averageOrder, setAverageOrder] = useState(0);
-
-const screenWidth = Dimensions.get("window").width;
-const [topProducts, setTopProducts] = useState<any[]>([]);
-
-const [chartData, setChartData] = useState({ labels: ["-3w", "-2w", "-1w", "This wk"], datasets: [{ data: [0, 0, 0, 0] }] });
-
-//Part 3 - Load Firebase Data
-
-
-  useEffect(() => {
-  loadAnalytics();
-}, []);
-
-const loadAnalytics = async () => {
-
-
-
-
-  try {
-
-    setLoading(true);
-
-    const productData =
-      await getManageableProducts();
-
-    const orderData =
-      await getOrders();
-
-
-const salesMap: Record<string, any> = {};
-const revenueData = revenueOrders(orderData);
-
-revenueData.forEach((order: any) => {
-  (order.items || []).forEach((item: any) => {
-
-    if (!salesMap[item.id]) {
-      salesMap[item.id] = {
-        id: item.id,
-        name: item.name,
-        quantity: 0,
-        revenue: 0,
-      };
-    }
-
-    salesMap[item.id].quantity += Number(item.quantity || 0);
-    salesMap[item.id].revenue +=
-      Number(item.price || 0) * Number(item.quantity || 0);
-
-  });
-});
-
-const topSelling = Object.values(salesMap)
-  .sort((a: any, b: any) => b.quantity - a.quantity)
-  .slice(0, 5);
-
-setTopProducts(topSelling);
-
-
-      
-//   const sortedProducts = [...productData].sort(
-//   (a: any, b: any) =>
-//     Number(b.sales || 0) - Number(a.sales || 0)
-// );
-
-// setTopProducts(sortedProducts.slice(0, 5));
-
-
-
-    setProducts(productData);
-
-    setOrders(orderData);
-
-    const weeklyRevenue = [0, 0, 0, 0];
-    const now = new Date();
-    revenueData.forEach((order: any) => {
-      if (!order.createdAt) return;
-      const date = order.createdAt.toDate ? order.createdAt.toDate() : new Date(order.createdAt);
-      const daysAgo = Math.floor((now.getTime() - date.getTime()) / 86400000);
-      const weekIndex = 3 - Math.floor(daysAgo / 7);
-      if (Number.isFinite(daysAgo) && weekIndex >= 0 && weekIndex < 4) weeklyRevenue[weekIndex] += Number(order.total || 0);
-    });
-    setChartData({ labels: ["3w ago", "2w ago", "Last wk", "This wk"], datasets: [{ data: weeklyRevenue }] });
-
-    const revenue = revenueTotal(orderData);
-
-    setTotalRevenue(revenue);
-
-    const low =
-      productData.filter(
-        (item: any) =>
-          Number(item.stock) <= 10
-      );
-
-    setLowStock(low.length);
-
-
-
-
-    const today = new Date();
-
-let todayRevenue = 0;
-let monthRevenue = 0;
-
-revenueData.forEach((order: any) => {
-  const amount = Number(order.total || 0);
-
-  if (!order.createdAt) return;
-
-  const orderDate =
-    order.createdAt.toDate
-      ? order.createdAt.toDate()
-      : new Date(order.createdAt);
-
-  if (
-    orderDate.getDate() === today.getDate() &&
-    orderDate.getMonth() === today.getMonth() &&
-    orderDate.getFullYear() === today.getFullYear()
-  ) {
-    todayRevenue += amount;
-  }
-
-  if (
-    orderDate.getMonth() === today.getMonth() &&
-    orderDate.getFullYear() === today.getFullYear()
-  ) {
-    monthRevenue += amount;
-  }
-});
-
-setTodaySales(todayRevenue);
-setMonthlySales(monthRevenue);
-
-setAverageOrder(
-  revenueData.length
-    ? revenue / revenueData.length
-    : 0
-);
-
-
-
-  } catch (error) {
-
-    logger.error(error);
-
-  } finally {
-
-    setLoading(false);
-
-  }
-
-};
-
-
-
-
-
-
-
-//Part 4 - Loading Screen
-
-if (loading) {
-
-  return (
-    <GradientBackground>
-      <View style={styles.loader}>
-        <ActivityIndicator size="large" color="#FF3D8A" />
-        <Text style={styles.loaderText}>Loading analytics…</Text>
-      </View>
-    </GradientBackground>
-  );
-
-}
-
+  const { data, error, retry } = useStoreMetrics();
+  const screenWidth = Dimensions.get("window").width;
+  if (error) return <SafeAreaView style={styles.loader}>
+    <Pressable accessibilityRole="button" onPress={retry}><Text>Analytics unavailable. Tap to retry.</Text></Pressable>
+    <Pressable onPress={() => router.back()}><Text style={styles.loaderText}>Go back</Text></Pressable>
+  </SafeAreaView>;
+  if (!data) return <SafeAreaView style={styles.loader}>
+    <ActivityIndicator size="large" color="#FF3D8A" />
+    <Text style={styles.loaderText}>Loading analytics…</Text>
+  </SafeAreaView>;
+  const { products, orders, revenue: totalRevenue, today: todaySales,
+    top: topProducts, alerts, delivered } = data;
+  const lowStock = alerts.length;
+  const averageOrder = delivered.length ? totalRevenue / delivered.length : 0;
+  const monthlySales = data.months[5].value;
+  const chartData = { labels: ["3w ago", "2w ago", "1w ago", "Last 7d"], datasets: [{ data: data.weeks }] };
 
 //Part 5 - Dashboard UI
 
@@ -311,7 +120,7 @@ Products
 </Text>
 
 <Text style={styles.label}>
-Low Stock
+Stock alerts
 </Text>
 
 
@@ -352,10 +161,11 @@ Low Stock
     </Text>
 
     <Text style={styles.chartSubText}>
-      Total Revenue This Month
+      Delivered this month
     </Text>
 
-    <BarChart
+    {!!data.undated && <Text style={styles.chartSubText}>{data.undated} orders without delivery dates are included in all-time sales only.</Text>}
+  <BarChart
   data={chartData}
   width={screenWidth - 70}
   height={220}
@@ -392,7 +202,7 @@ Low Stock
       No recent orders found.
     </Text>
   ) : (
-    orders.slice(0, 5).map((order: any) => (
+    data.recent.map((order: any) => (
       <View
         key={order.id}
         style={styles.listItem}
@@ -463,17 +273,16 @@ Low Stock
 
 <View style={styles.chartCard}>
   <Text numberOfLines={1} style={styles.sectionTitle}>
-    ⚠️ Low Stock Products
+    ⚠️ Stock alerts
   </Text>
 
-  {products.filter((item: any) => Number(item.stock) <= 10).length === 0 ? (
+  {alerts.length === 0 ? (
     <Text style={styles.emptyText}>No low-stock products.</Text>
   ) : (
-    products
-    .filter((item: any) => Number(item.stock) <= 10)
+    alerts
     .map((item: any) => (
       <View
-        key={item.id}
+        key={item.id + item.k}
         style={styles.listItem}
       >
         <Text numberOfLines={1} style={styles.listTitle}>
@@ -481,7 +290,7 @@ Low Stock
         </Text>
 
         <Text style={styles.listSubtitle}>
-          Stock : {item.stock}
+          {item.k} · {item.n} left
         </Text>
       </View>
     ))
