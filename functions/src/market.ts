@@ -88,6 +88,9 @@ export const marketplace = onCall(async (request) => {
     return true;
   }
   if (action === "cancelCOD") {
+    const inventoryError = () => new HttpsError(
+      "failed-precondition", "Check inventory.", {reason: "inventory"},
+    );
     const ref = db.collection("orders").doc(id(d.order));
     await db.runTransaction(async (tx) => {
       const order = (await tx.get(ref)).data();
@@ -103,25 +106,44 @@ export const marketplace = onCall(async (request) => {
         return;
       }
       if (
-        order.status !== "Placed" ||
-        order.stockRestored ||
+        order.status !== "Placed" || order.stockRestored
+      ) {
+        throw new HttpsError("failed-precondition", "Order changed.", {
+          reason: "status",
+        });
+      }
+      if (
         !Array.isArray(order.items) ||
         !order.items.length ||
         order.items.length > 100
       ) {
-        throw deny();
+        throw inventoryError();
       }
-      const sizes = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+      const sizes = [
+        "XS", "S", "M", "L", "XL", "XXL", "XXXL",
+        "UK 6", "UK 7", "UK 8", "UK 9", "UK 10", "UK 11",
+      ];
+      const sellers = new Map<string, string>();
       const rows = new Map<string, Record<string, number>>();
       for (const line of order.items) {
+        if (!line || typeof line.id !== "string") throw inventoryError();
         const key = id(line.id);
         if (
           !sizes.includes(line.size) ||
           !Number.isSafeInteger(line.quantity) ||
           line.quantity <= 0
         ) {
-          throw deny();
+          throw inventoryError();
         }
+        const seller = order.sellerId || line.sellerId;
+        if (
+          typeof seller !== "string" || !seller.trim() ||
+          (line.sellerId && line.sellerId !== seller) ||
+          (sellers.has(key) && sellers.get(key) !== seller)
+        ) {
+          throw inventoryError();
+        }
+        sellers.set(key, seller);
         const changes = rows.get(key) || {};
         changes[line.size] = (changes[line.size] || 0) + line.quantity;
         rows.set(key, changes);
@@ -135,12 +157,11 @@ export const marketplace = onCall(async (request) => {
         const p = snapshot.data();
         if (
           !p ||
-          !order.sellerId ||
-          order.sellerId !== p.ownerId ||
+          sellers.get(snapshot.id) !== p.ownerId ||
           !p.stockBySize ||
           p.deletedAt
         ) {
-          throw deny();
+          throw inventoryError();
         }
         const stockBySize = {...p.stockBySize};
         for (const [k, n] of Object.entries(rows.get(snapshot.id) || {})) {
@@ -148,7 +169,7 @@ export const marketplace = onCall(async (request) => {
             !Number.isSafeInteger(stockBySize[k]) ||
             stockBySize[k] < 0
           ) {
-            throw deny();
+            throw inventoryError();
           }
           stockBySize[k] += n;
         }
@@ -156,7 +177,7 @@ export const marketplace = onCall(async (request) => {
           (n, k) => n + Number(stockBySize[k] ?? 0),
           0,
         );
-        if (!Number.isSafeInteger(stock) || stock <= 0) throw deny();
+        if (!Number.isSafeInteger(stock) || stock <= 0) throw inventoryError();
         const status =
           p.status === "Out of Stock" &&
           (!p.reviewState || p.reviewState === "Approved") ?

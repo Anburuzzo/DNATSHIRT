@@ -683,11 +683,25 @@ export default function Orders() {
                                       order: item.id,
                                     });
                                     await loadOrders();
-                                  } catch {
-                                    showPremiumAlert(
-                                      "Unable to cancel",
-                                      "Refresh the order or contact store support.",
-                                    );
+                                  } catch (error) {
+                                    const failure = error as { code?: string; details?: { reason?: string } };
+                                    const code = failure?.code;
+                                    const reason = failure?.details?.reason;
+                                    logger.error("COD cancellation failed", { code, reason });
+                                    await loadOrders();
+                                    let message = "Check the latest order status or contact store support.";
+                                    if (reason === "status") {
+                                      message = "The order status changed. Only placed orders can be cancelled.";
+                                    } else if (reason === "inventory") {
+                                      message = "We couldn't verify stock for every item. Contact store support with your order number.";
+                                    } else if (code === "functions/unauthenticated") {
+                                      message = "Sign in again and retry.";
+                                    } else if (code === "functions/unavailable" || code === "functions/deadline-exceeded") {
+                                      message = "Cancellation couldn't be confirmed. Check your connection and refresh before retrying.";
+                                    } else if (code === "functions/not-found") {
+                                      message = "The cancellation service is unavailable. Contact store support.";
+                                    }
+                                    showPremiumAlert("Unable to confirm cancellation", message);
                                   }
                                 },
                               },
