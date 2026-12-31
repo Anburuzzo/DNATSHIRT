@@ -5,7 +5,7 @@ import { router, useFocusEffect } from "expo-router";
 import { CartContext } from "../../src/context/CartContext";
 import { AuthContext } from "../../src/context/AuthContext";
 import { getStorefrontSettings } from "../../src/services/settingsService";
-import { calculateDeliveryCharge, StorefrontSettings } from "../../src/services/delivery";
+import { calculateDeliveryCharge, freeDeliveryProgress, StorefrontSettings } from "../../src/services/delivery";
 import GradientBackground from "../../src/components/GradientBackground";
 import YouMayAlsoLike from "../../src/components/YouMayAlsoLike";
 import { LinearGradient } from "expo-linear-gradient";
@@ -27,8 +27,7 @@ export default function Cart() {
   const total = subtotal + (deliveryCharge ?? 0);
   const itemCount = cartItems.reduce((sum: number, item: any) => sum + item.quantity, 0);
   const savings = cartItems.reduce((sum: number, item: any) => sum + Math.max(0, Number(item.originalPrice ?? item.price) - Number(item.price)) * item.quantity, 0);
-  const freeAbove = storeSettings?.freeShippingAbove ?? 0;
-  const freeProgress = freeAbove > 0 ? Math.min(1, subtotal / freeAbove) : 0;
+  const progress = freeDeliveryProgress(subtotal, storeSettings);
 
   if (!cartItems.length) return (
     <GradientBackground>
@@ -58,18 +57,23 @@ export default function Cart() {
       <View style={styles.header}>
         <View style={styles.titleRow}><Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.title}>Your Cart</Text><LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:0}} style={styles.countPill}><Ionicons name="cart-outline" size={14} color="#FFFFFF" /><Text numberOfLines={1} style={styles.countPillText}>{itemCount} {itemCount === 1 ? "Item" : "Items"}</Text></LinearGradient></View>
         <Text style={styles.muted}>Review your picks & checkout</Text>
-        {freeAbove > 0 && (
+        {progress && (
           <View style={styles.freeCard}>
             <View style={styles.freeRow}>
               <LinearGradient colors={["#FF8A00", "#FF2E7E"]} start={{x:0,y:0}} end={{x:1,y:1}} style={styles.freeIcon}><Ionicons name="car-outline" size={18} color="#FFFFFF" /></LinearGradient>
               <View style={styles.freeCopy}>
-                {deliveryCharge === 0
-                  ? <Text numberOfLines={1} style={styles.freeTitle}>You’ve unlocked <Text style={styles.freeAccent}>FREE Delivery</Text></Text>
-                  : <Text numberOfLines={1} style={styles.freeTitle}>Add ₹{(freeAbove - subtotal).toLocaleString("en-IN")} more for <Text style={styles.freeAccent}>FREE Delivery</Text></Text>}
-                <Text style={styles.freeSub}>On orders over ₹{freeAbove.toLocaleString("en-IN")}</Text>
+                <Text accessibilityLiveRegion="polite" style={styles.freeTitle}>
+                  {progress.unlocked ? "You’ve unlocked " : `Add ₹${progress.remaining.toLocaleString("en-IN")} more for `}
+                  <Text style={styles.freeAccent}>FREE Delivery</Text>
+                </Text>
+                <Text style={styles.freeSub}>
+                  {progress.unlocked
+                    ? progress.saved > 0 ? `You save ₹${progress.saved.toLocaleString("en-IN")} on delivery` : "No delivery charge"
+                    : `${progress.percent}% · Free at ₹${progress.target.toLocaleString("en-IN")} or more`}
+                </Text>
               </View>
             </View>
-            <View style={styles.progressTrack}><LinearGradient colors={["#FF8A00", "#FF2E7E", "#7C3AED"]} start={{x:0,y:0}} end={{x:1,y:0}} style={[styles.progressFill, { width: `${Math.round(freeProgress * 100)}%` }]} /></View>
+            <View accessible accessibilityRole="progressbar" accessibilityLabel="Free delivery" accessibilityValue={{ min: 0, max: 100, now: progress.percent }} style={styles.progressTrack}><LinearGradient colors={["#FF8A00", "#FF2E7E", "#7C3AED"]} start={{x:0,y:0}} end={{x:1,y:0}} style={[styles.progressFill, { width: `${progress.percent}%` }]} /></View>
           </View>
         )}
       </View>

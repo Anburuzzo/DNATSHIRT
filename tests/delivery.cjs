@@ -1,6 +1,7 @@
 const assert = require("assert");
 const {
   normalizeStorefrontSettings,
+  freeDeliveryProgress,
   calculateDeliveryCharge,
   paymentAvailability,
 } = require("../.test-output/services/delivery.js");
@@ -109,5 +110,18 @@ assert.strictEqual(availability.defaultMethod, "COD");
 availability = paymentAvailability({ cashOnDelivery: false }, false);
 assert.strictEqual(availability.anyEnabled, false);
 assert.strictEqual(availability.defaultMethod, null);
+
+const offer = {shippingCharge: 50, freeShippingAbove: 999};
+assert.deepStrictEqual(freeDeliveryProgress(799, offer), {
+  target: 999, unlocked: false, remaining: 200, percent: 80, saved: 0,
+});
+assert.strictEqual(freeDeliveryProgress(998.99, offer).percent, 99);
+assert.strictEqual(freeDeliveryProgress(998.99, offer).remaining, 0.01);
+assert.strictEqual(freeDeliveryProgress(999, offer).saved, 50);
+assert.strictEqual(freeDeliveryProgress(1200, offer).percent, 100);
+assert.strictEqual(freeDeliveryProgress(400, {...offer, shippingCharge: 0}).percent, 100);
+assert.strictEqual(freeDeliveryProgress(0, offer), null);
+assert.strictEqual(freeDeliveryProgress(500, null), null);
+assert.strictEqual(freeDeliveryProgress(500, {...offer, freeShippingAbove: 0}), null);
 
 console.log("Delivery checks passed");

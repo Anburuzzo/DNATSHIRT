@@ -56,6 +56,20 @@ export function calculateDeliveryCharge(
   return shippingCharge;
 }
 
+export function freeDeliveryProgress(subtotal: number, settings: StorefrontSettings | null) {
+  if (!settings || !toAmount(subtotal)) return null;
+  const target = toAmount(settings.freeShippingAbove);
+  if (!target) return null;
+  const unlocked = calculateDeliveryCharge(subtotal, settings) === 0;
+  return {
+    target,
+    unlocked,
+    remaining: unlocked ? 0 : Math.max(0.01, Math.round((target - subtotal) * 100) / 100),
+    percent: unlocked ? 100 : Math.min(99, Math.round(subtotal / target * 100)),
+    saved: unlocked ? toAmount(settings.shippingCharge) : 0,
+  };
+}
+
 export type PaymentMethod = "COD" | "ONLINE";
 
 export interface PaymentAvailability {
