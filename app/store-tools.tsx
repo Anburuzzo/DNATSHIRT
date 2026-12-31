@@ -29,11 +29,13 @@ export default function Tools() {
   const {
     mode = "support",
     order,
+    orderNumber,
     product,
     customer,
   } = useLocalSearchParams<{
     mode: string;
     order: string;
+    orderNumber?: string;
     product: string;
     customer: string;
   }>();
@@ -607,7 +609,7 @@ export default function Tools() {
           <>
             {!!orderTag && (
               <Text style={{ fontWeight: "800", color: "#8A2A52" }}>
-                Report issue · Order #{String(order).slice(0, 6).toUpperCase()}
+                Report issue · Order #{typeof orderNumber === "string" && orderNumber ? orderNumber : order}
               </Text>
             )}
             <Text style={label}>

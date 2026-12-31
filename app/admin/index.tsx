@@ -1,3 +1,4 @@
+import { displayOrderNumber } from "../../src/services/orderNumber";
 import { KeyboardFrame, FormScroll } from "../../src/components/KeyboardForm";
 import { useContext, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -171,7 +172,7 @@ export default function AdminHome() {
         <View style={s.panel}>
           <Text style={s.section}>Recent orders</Text>
           {!data.recent.length && <Text style={s.caption}>No orders yet.</Text>}
-          {data.recent.map(o => <Row key={o.id} title={"#" + o.id.slice(0,6).toUpperCase() + " · " + (o.status || "Unknown")}
+          {data.recent.map(o => <Row key={o.id} title={"#" + displayOrderNumber(o) + " · " + (o.status || "Unknown")}
             value={money(Number(o.total || 0))} onPress={() => router.push({ pathname: "/admin/orders", params: { orderId: o.id } })} />)}
         </View>
       </>}

@@ -1,3 +1,4 @@
+import { displayOrderNumber } from "../../src/services/orderNumber";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -90,6 +91,7 @@ function OrderItems({ items }: { items: OrderedItem[] }) {
 
 export default function OrderTracking() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const [orderNumber, setOrderNumber] = useState("");
   const [items, setItems] = useState<OrderedItem[]>([]);
   const [currentStatus, setCurrentStatus] = useState("Placed");
   const [loading, setLoading] = useState(true);
@@ -111,6 +113,7 @@ export default function OrderTracking() {
       (snapshot) => {
         if (snapshot.exists()) {
           const order = snapshot.data();
+          setOrderNumber(displayOrderNumber({ ...order, id: snapshot.id }));
           setItems(Array.isArray(order.items) ? order.items.filter(Boolean) : []);
           setCurrentStatus(order.status || "Placed");
           setMilestones({
@@ -215,8 +218,8 @@ export default function OrderTracking() {
             <Ionicons name="cube-outline" size={22} color="#FF2E7E" />
           </View>
           <View style={styles.orderInfo}>
-            <Text style={styles.cardLabel}>YOUR ORDER</Text>
-            <Text style={styles.orderId} numberOfLines={1}>{isReturned ? "Returned to store" : isCancelled ? "Cancelled order" : currentStep.title}</Text>
+            <Text style={styles.cardLabel}>ORDER NUMBER</Text>
+            <Text selectable style={styles.orderId}>{orderNumber}</Text>
           </View>
           <View style={[styles.statusChip, { backgroundColor: orderStatusColors(isReturned ? "Returned" : isCancelled ? "Cancelled" : currentStatus).backgroundColor }]}>
             <Text style={[styles.statusChipText, { color: orderStatusColors(isReturned ? "Returned" : isCancelled ? "Cancelled" : currentStatus).color }]}>

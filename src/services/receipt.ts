@@ -1,13 +1,18 @@
+import { displayOrderNumber } from "./orderNumber";
 // ASCII PDF keeps byte offsets identical to JS string lengths.
 export function receipt(o: {
   id: string;
+  orderNumber?: unknown;
+  orderNo?: unknown;
+  orderCode?: unknown;
+  orderId?: unknown;
   total: number;
   status: string;
   items?: Record<string, unknown>[];
 }) {
   const lines = [
     "G BOSS   /   ORDER RECEIPT",
-    "Order " + o.id,
+    "Order " + displayOrderNumber(o),
     "Status: " + o.status,
     "",
     ...(o.items ?? []).flatMap((p) => [

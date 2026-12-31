@@ -1,3 +1,4 @@
+import { displayOrderNumber } from "../../src/services/orderNumber";
 import { TextInput, KeyboardFrame, FormScroll } from "../../src/components/KeyboardForm";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { ActivityIndicator, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
@@ -98,6 +99,7 @@ function ReplacementDetails({ shipment, size }: { shipment: Replacement; size?: 
 export default function ReturnRequest() {
   const { loading: authLoading, user } = useContext(AuthContext);
   const { id } = useLocalSearchParams<{ id: string }>();
+  const [orderNumber, setOrderNumber] = useState("");
   const [items, setItems] = useState<Item[]>([]);
   const [requests, setRequests] = useState<Request[]>([]);
   const [delivered, setDelivered] = useState(false);
@@ -115,6 +117,7 @@ export default function ReturnRequest() {
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
+    setOrderNumber("");
     try {
       if (!id || !user) throw new Error("Sign in to view your order.");
       const [snapshot, result] = await Promise.all([
@@ -122,6 +125,7 @@ export default function ReturnRequest() {
       ]);
       const order = snapshot.data();
       if (!order || order.userId !== user.uid) throw new Error("Order not found.");
+      setOrderNumber(displayOrderNumber({ ...order, id: snapshot.id }));
       setDelivered(order.status === "Delivered");
       setItems(Array.isArray(order.items) ? order.items : []);
       setRequests(result.requests.filter((request) => request.orderId === id));
@@ -207,7 +211,7 @@ export default function ReturnRequest() {
         <Text numberOfLines={1} style={styles.wordmark}>DNA TSHIRT</Text>
         <View style={styles.headerSpacer} />
       </View>
-      <Text numberOfLines={1} style={styles.eyebrow}>YOUR ORDER</Text>
+      <Text selectable style={styles.eyebrow}>{orderNumber ? "Order #" + orderNumber : "YOUR ORDER"}</Text>
       <Text numberOfLines={1} style={styles.title}>Return or exchange</Text>
       <Text numberOfLines={1} style={styles.subtitle}>Start a request below, or check the status of one you already sent.</Text>
       {!!error && <View style={styles.errorCard}><Ionicons name="alert-circle-outline" size={20} color="#B91C1C" /><Text accessibilityRole="alert" style={styles.error}>{error}</Text></View>}

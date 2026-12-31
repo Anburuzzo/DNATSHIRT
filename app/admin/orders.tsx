@@ -1,3 +1,4 @@
+import { displayOrderNumber } from "../../src/services/orderNumber";
 import { nextOrderStatus } from "../../src/services/orderScope";
 import { showPremiumAlert } from "../../src/components/PremiumDialog";
 import { router, useLocalSearchParams } from "expo-router";
@@ -154,6 +155,8 @@ export default function OrdersScreen() {
         const searchableValues = [
           order.customerName,
           order.id,
+          displayOrderNumber(order),
+          "#" + displayOrderNumber(order),
           order.status,
           ...(order.items || []).map((item) => item.name),
         ];
@@ -336,7 +339,7 @@ export default function OrdersScreen() {
       </View>
 
       <Text style={styles.orderId}>
-        Order #{String(item.id).slice(0, 6).toUpperCase()}
+        Order #{displayOrderNumber(item)}
       </Text>
 
       <Text style={styles.total}>

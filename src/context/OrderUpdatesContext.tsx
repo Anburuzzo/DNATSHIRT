@@ -1,3 +1,4 @@
+import { displayOrderNumber } from "../services/orderNumber";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -12,6 +13,7 @@ const milestoneDates = { Shipped: "shippedAt", "Out For Delivery": "outForDelive
 export type OrderUpdate = {
   id: string;
   orderId: string;
+  orderNumber: string;
   seller: boolean;
   title: string;
   time: number;
@@ -28,14 +30,15 @@ function time(value: unknown): number {
 }
 
 function updatesForOrder(orderId: string, order: DocumentData, seller: boolean): OrderUpdate[] {
+  const orderNumber = displayOrderNumber({ ...order, id: orderId });
   const createdAt = time(order.createdAt ?? order.date);
-  if (seller) return [{ id: "seller:" + orderId, orderId, seller, title: "New order", time: createdAt }];
+  if (seller) return [{ id: "seller:" + orderId, orderId, orderNumber, seller, title: "New order", time: createdAt }];
   const delivery = milestones.flatMap((status) => {
     const timestamp = time(order[milestoneDates[status]]);
     if (!timestamp && order.status !== status) return [];
-    return [{ id: orderId + ":" + status, orderId, seller, title: "Order " + status.toLowerCase(), time: timestamp || time(order.updatedAt) || createdAt }];
+    return [{ id: orderId + ":" + status, orderId, orderNumber, seller, title: "Order " + status.toLowerCase(), time: timestamp || time(order.updatedAt) || createdAt }];
   });
-  return delivery.length ? delivery : [{ id: orderId + ":summary", orderId, seller, title: "Order " + (order.status || "placed"), time: time(order.updatedAt) || createdAt }];
+  return delivery.length ? delivery : [{ id: orderId + ":summary", orderId, orderNumber, seller, title: "Order " + (order.status || "placed"), time: time(order.updatedAt) || createdAt }];
 }
 
 export function openOrderUpdate(update: OrderUpdate) {
@@ -99,7 +102,7 @@ export default function OrderUpdatesProvider({ children }: { children: ReactNode
     {alert && <View style={[styles.alert, { top: insets.top + 8 }]}>
       <Pressable accessibilityRole="button" style={styles.message} onPress={() => { setLastAlert(undefined); openOrderUpdate(alert); }}>
         <Text style={styles.title}>{alert.title}</Text>
-        <Text style={styles.detail}>{alert.orderId} · Tap to view</Text>
+        <Text style={styles.detail}>{alert.orderNumber} · Tap to view</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Dismiss order alert" hitSlop={8} onPress={() => setLastAlert(undefined)}>
         <Text style={styles.dismiss}>×</Text>

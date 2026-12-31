@@ -1,3 +1,4 @@
+import { displayOrderNumber } from "../../src/services/orderNumber";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {market} from "../../src/services/market";
 import {receipt} from "../../src/services/receipt";
@@ -470,6 +471,7 @@ export default function Orders() {
                       ? item.items.map((entry: any) => entry?.name || entry?.productName || "Item").join(", ")
                       : "Your order"}
                   </Text>
+                  <Text selectable style={styles.itemMeta}>Order #{displayOrderNumber(item)}</Text>
                   {!!firstItem && (
                     <Text style={styles.itemMeta} numberOfLines={1}>
                       {[
@@ -642,7 +644,7 @@ export default function Orders() {
                 </View>
               )}
               <TouchableOpacity style={[styles.action,{marginTop:8,flexBasis:"auto",flexGrow:0}]} accessibilityRole="button"
-                onPress={() => router.push({pathname:"/store-tools",params:{mode:"support",order:item.id}})}>
+                onPress={() => router.push({pathname:"/store-tools",params:{mode:"support",order:item.id,orderNumber:displayOrderNumber(item)}})}>
                 <Ionicons name="help-circle-outline" size={16} color="#374151" />
                 <Text numberOfLines={1} style={styles.actionLabel}>Report issue</Text>
               </TouchableOpacity>
@@ -654,7 +656,7 @@ export default function Orders() {
                   accessibilityLabel="Download order report as PDF"
                   onPress={() =>
                     download(
-                      "Order-" + item.id + ".pdf",
+                      "Order-" + displayOrderNumber(item).replace(/[^A-Za-z0-9_-]/g, "_") + ".pdf",
                       "application/pdf",
                       receipt(item as any),
                     )

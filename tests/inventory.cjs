@@ -52,3 +52,17 @@ assert.equal(normalizeCategory("   "), "");
 assert.equal(normalizeCategory("x".repeat(31)), "");
 assert.deepEqual(mergeCategories(["Casual", "Shoes"], ["caps", "SHOES", "Caps"]), ["Casual", "Shoes", "caps"]);
 console.log("Inventory and PDF checks passed");
+
+const { displayOrderNumber } = require("../.test-output/services/orderNumber");
+const legacy = { id: "aBCdEfG123456xyz" };
+assert.equal(displayOrderNumber(legacy), legacy.id);
+assert.equal(displayOrderNumber({...legacy, orderId: "order_payment123"}), legacy.id);
+assert.equal(displayOrderNumber({...legacy, orderId: "SN000021"}), "SN000021");
+assert.equal(displayOrderNumber({...legacy, orderNumber: " ", orderNo: "000041"}), "000041");
+for (const id of ["SN000014", "SN000015"]) {
+  assert.equal(displayOrderNumber({id}), id);
+  const record = {...legacy, orderNumber: id, total: 100, status: "Placed"};
+  assert.equal(displayOrderNumber(record), id);
+  assert.ok(receipt(record).includes("Order " + id));
+}
+console.log("Full order number checks passed");

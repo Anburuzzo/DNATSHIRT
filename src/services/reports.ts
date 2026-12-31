@@ -1,3 +1,4 @@
+import { displayOrderNumber } from "./orderNumber";
 import { Platform, Share } from "react-native";
 import {
   StorageAccessFramework as SAF,
@@ -18,7 +19,7 @@ export function salesCsv(orders: OrderRecord[]) {
   return [
     "Order ID,Status,Order total INR,Delivered sales INR",
     ...orders.map((o) =>
-      [o.id, o.status, o.total, o.status === "Delivered" ? o.total : 0]
+      [displayOrderNumber(o), o.status, o.total, o.status === "Delivered" ? o.total : 0]
         .map(safe)
         .join(","),
     ),
