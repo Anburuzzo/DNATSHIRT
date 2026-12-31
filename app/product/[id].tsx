@@ -1,8 +1,8 @@
+import { Shimmer } from "../../src/components/StoreSkeleton";
 import {PhotoZoom} from "../../src/components/PhotoZoom";
 import React, { useContext, useEffect, useRef, useState } from "react";
 
 import {
-  ActivityIndicator,
   Dimensions,
   Image,
   Modal,
@@ -49,6 +49,58 @@ type ProductWithImages = Product & {
   images?: string[];
 };
 
+function ProductHeader() {
+  return (
+    <View style={styles.topBar}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.topIcon} onPress={() => router.back()}>
+        <Ionicons name="chevron-back" size={22} color="#0B1226" />
+      </Pressable>
+      <Text style={styles.topLogo}>DN<Text style={styles.topLogoA}>A</Text></Text>
+      <View style={styles.topActions}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open cart" style={styles.topIcon} onPress={() => router.push("/cart")}>
+          <Ionicons name="bag-outline" size={21} color="#0B1226" />
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+function ProductPhoto({ uri }: { uri: string }) {
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  return (
+    <View style={[styles.image, { overflow: "hidden", alignItems: "center", justifyContent: "center" }]}>
+      <Image source={{ uri }} style={styles.image} resizeMode="cover"
+        onLoad={() => setState("ready")} onError={() => setState("error")} />
+      {state === "loading" && <Shimmer />}
+      {state === "error" && <Text style={[styles.stateText, { position: "absolute" }]}>Photo unavailable</Text>}
+    </View>
+  );
+}
+
+function ProductSkeleton({ top }: { top: number }) {
+  return (
+    <GradientBackground>
+      <ScrollView contentContainerStyle={[styles.container, { paddingTop: top + 14 }]}
+        showsVerticalScrollIndicator={false}>
+        <ProductHeader />
+        <View accessible accessibilityLabel="Loading product" accessibilityState={{ busy: true }}>
+          <View style={[styles.image, { overflow: "hidden" }]}><Shimmer /></View>
+          <View style={[styles.detailsCard, { gap: 12 }]}>
+            <View style={[styles.placeholder, { width: "72%", height: 26 }]} />
+            <View style={[styles.placeholder, { width: "38%" }]} />
+            <View style={[styles.placeholder, { width: "32%", height: 30 }]} />
+            <View style={[styles.placeholder, { width: "53%" }]} />
+            <View style={[styles.placeholder, { width: "35%", marginTop: 15 }]} />
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              {[0, 1, 2, 3].map(key => <View key={key} style={[styles.placeholder, { width: "22%", height: 48, borderRadius: 16 }]} />)}
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+    </GradientBackground>
+  );
+}
+
 export default function ProductDetails() {
   const insets = useSafeAreaInsets();
   const { id, preferredSize } = useLocalSearchParams<{ id: string; preferredSize?: ProductSize }>();
@@ -83,7 +135,11 @@ export default function ProductDetails() {
     if (!id) return;
 
     let firstLiveSnapshot = true;
-    return watchStoreProduct(id, (data, fromCache) => {
+    // An empty local snapshot can precede the first server response.
+    const timeout = setTimeout(() => setLoading(false), 10000);
+    const unsubscribe = watchStoreProduct(id, (data, fromCache) => {
+      if (fromCache && !data && firstLiveSnapshot) return;
+      clearTimeout(timeout);
       if (data) setProduct(data);
       if (fromCache) {
         setStockState("checking");
@@ -100,11 +156,13 @@ export default function ProductDetails() {
       });
       setLoading(false);
     }, (error) => {
+      clearTimeout(timeout);
       const unavailable = "code" in error && error.code === "permission-denied";
       setStockState(unavailable ? "unavailable" : "checking");
       if (unavailable) setSelectedSize(null);
       setLoading(false);
     });
+    return () => { clearTimeout(timeout); unsubscribe(); };
   }, [id, preferredSize]);
 
   useEffect(() => {
@@ -115,18 +173,7 @@ export default function ProductDetails() {
     };
   }, []);
 
-  if (loading) {
-    return (
-      <GradientBackground>
-        <View style={styles.center}>
-          <View style={styles.stateCard}>
-            <ActivityIndicator size="large" color="#FF2E7E" />
-            <Text style={styles.stateText}>Loading product…</Text>
-          </View>
-        </View>
-      </GradientBackground>
-    );
-  }
+  if (loading) return <ProductSkeleton top={insets.top} />;
 
   if (!product) {
     return (
@@ -251,17 +298,7 @@ export default function ProductDetails() {
         contentContainerStyle={[styles.container, { paddingTop: insets.top + 14 }]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.topBar}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.topIcon} onPress={() => router.back()}>
-            <Ionicons name="chevron-back" size={22} color="#0B1226" />
-          </Pressable>
-          <Text style={styles.topLogo}>DN<Text style={styles.topLogoA}>A</Text></Text>
-          <View style={styles.topActions}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Open cart" style={styles.topIcon} onPress={() => router.push("/cart")}>
-              <Ionicons name="bag-outline" size={21} color="#0B1226" />
-            </Pressable>
-          </View>
-        </View>
+        <ProductHeader />
         {/* PREMIUM PRODUCT IMAGE GALLERY */}
         <View style={styles.gallery}>
           {images.length > 0 ? (
@@ -285,11 +322,7 @@ export default function ProductDetails() {
                       setZoomVisible(true);
                     }}
                   >
-                    <Image
-                      source={{ uri: image }}
-                      style={styles.image}
-                      resizeMode="cover"
-                    />
+                    <ProductPhoto uri={image} />
 
                     <View style={styles.imageLabel}>
                       <Text style={styles.imageLabelText}>
@@ -675,6 +708,7 @@ const styles = StyleSheet.create({
   detailsCard: { backgroundColor: "#FFFCFA", borderRadius: 24, padding: 18, marginTop: 16, elevation: 2, shadowColor: "#0B1226", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.07, shadowRadius: 14 },
   followHint: { color: "#5B6478", fontSize: 12, lineHeight: 16, marginTop: 10 },
 
+  placeholder: { height: 14, borderRadius: 6, backgroundColor: "#E4E7EC" },
   gallery: {
     width: "100%",
   },
