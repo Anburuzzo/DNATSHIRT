@@ -1,3 +1,4 @@
+import { CartContext } from "../../src/context/CartContext";
 import { TextInput, KeyboardFrame, FormScroll } from "../../src/components/KeyboardForm";
 import { StaffChatLink } from "../../src/components/StaffChatLink";
 import {useReviewerState} from "../../src/services/reviews";
@@ -75,6 +76,7 @@ function useEditInset(visible: boolean) {
 export default function Profile() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [requestingAdmin, setRequestingAdmin] = useState(false);
+  const { cartItems } = useContext(CartContext);
   const { accountType } = useContext(AuthContext);
   const user = auth.currentUser;
   const {allowed:reviewer,status:reviewStatus,retry}=useReviewerState();
@@ -243,7 +245,9 @@ export default function Profile() {
           <Tile
             icon="pricetag-outline"
             label="Coupons"
-            onPress={() => showPremiumAlert("Coupons", "There are no coupons available right now.")}
+            onPress={() => cartItems.length
+              ? router.push({ pathname: "/checkout", params: { offers: "1" } })
+              : showPremiumAlert("Coupons", "Add a product to your cart to check eligible offers at checkout.")}
           />
         </View>
 

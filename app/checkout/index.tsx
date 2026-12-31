@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import RazorpayCheckout from "react-native-razorpay";
@@ -28,7 +28,9 @@ import {
   paymentAvailability,
   StorefrontSettings,
 } from "../../src/services/delivery";
-import { auth } from "../../src/config/firebase";
+import { httpsCallable } from "firebase/functions";
+import { Keyboard } from "react-native";
+import { auth, functions } from "../../src/config/firebase";
 import { normalizeCouponCode } from "../../src/services/storefrontHelpers";
 import { isValidPhone, isValidPostalCode, normalizePhone } from "../../src/utils/validation";
 import { deliveryByLabel } from "../../src/utils/deliveryEstimate";
@@ -51,6 +53,112 @@ const EMPTY_ADDRESS: AddressDraft = {
   postalCode: "",
   isDefault: false,
 };
+
+type CartLine = {id:string; size:string; quantity:number};
+async function requestQuote(code: string, cartItems: CartLine[], forCartKey: string, signal?: AbortSignal) {
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error("Please sign in to use a coupon.");
+  const firebaseToken = await currentUser.getIdToken();
+  const response = await fetch(
+    "https://dnatshirt-payment-backend.vercel.app/api/create-order",
+    {
+      signal,
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${firebaseToken}`,
+      },
+      body: JSON.stringify({
+        action: "quote-coupon",
+        couponCode: code,
+        items: cartItems.map((item: any) => ({
+          id: item.id,
+          size: item.size,
+          quantity: item.quantity,
+        })),
+      }),
+    },
+  );
+  const data = await response.json().catch(() => null);
+  const quote = data?.quote || data;
+  if (!response.ok || !quote?.coupon) {
+    throw new Error(data?.message || "This coupon could not be applied.");
+  }
+  const applied = {
+    code: normalizeCouponCode(quote.coupon.code || code),
+    discountPaise: Number(quote.coupon.discountPaise),
+    subtotalPaise: Number(quote.subtotal),
+    deliveryPaise: Number(quote.deliveryPaise),
+    amountPaise: Number(quote.amount),
+    cartKey: forCartKey,
+  };
+  if (
+    ![applied.discountPaise, applied.subtotalPaise, applied.deliveryPaise, applied.amountPaise]
+      .every((value) => Number.isFinite(value) && value >= 0)
+  ) {
+    throw new Error("This coupon could not be applied.");
+  }
+  return applied;
+}
+
+type Preview = {code:string; discountPaise?:number; message?:string};
+function AvailableOffers({items, cartKey, apply, disabled}: {
+  items: CartLine[]; cartKey: string; apply: (code:string) => void; disabled:boolean;
+}) {
+  const [rows, setRows] = useState<Preview[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [snapshot] = useState(items);
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    const timer = setTimeout(() => {
+      active = false;
+      controller.abort();
+      setFailed(true);
+    }, 25000);
+    async function check() {
+      const list = httpsCallable<null, {codes:string[]}>(functions, "checkoutOffers");
+      const {data} = await list(null);
+      const previews: Preview[] = [];
+      for (let i = 0; i < data.codes.length && active; i += 3) {
+        const batch = await Promise.all(data.codes.slice(i, i + 3).map(async (code): Promise<Preview> => {
+          try {
+            const quote = await requestQuote(code, snapshot, cartKey, controller.signal);
+            if (quote.discountPaise > 0) return {code, discountPaise: quote.discountPaise};
+            return {code, message: "No savings on this cart."};
+          } catch (error) {
+            return {code, message: error instanceof Error ? error.message : "Could not check offer."};
+          }
+        }));
+        previews.push(...batch);
+      }
+      if (active) setRows(previews.sort((a,b) => (b.discountPaise ?? 0) - (a.discountPaise ?? 0)));
+    }
+    check().catch(() => { if (active) setFailed(true); }).finally(() => clearTimeout(timer));
+    return () => { active = false; clearTimeout(timer); controller.abort(); };
+  }, [attempt, cartKey, snapshot]);
+  if (failed) return <TouchableOpacity accessibilityRole="button" style={styles.couponRow}
+    onPress={() => {setFailed(false); retry(n=>n+1);}}>
+    <Text style={styles.couponError}>Offers unavailable. Tap to retry or enter a code above.</Text>
+  </TouchableOpacity>;
+  if (!rows) return <ActivityIndicator accessibilityLabel="Checking offers" color="#C81E5B" />;
+  if (!rows.length) return <Text style={styles.mutedText}>No public offers right now. You can still enter a code.</Text>;
+  return <View style={{gap:12}}>{rows.map((row,index) => (
+    <View style={styles.couponRow} key={row.code}>
+      <View style={{flex:1}}>
+        <Text style={styles.couponButtonText}>{row.code}</Text>
+        {row.discountPaise ? <Text style={styles.couponApplied}>
+          {index === 0 ? "Best offer · " : ""}Save ₹{(row.discountPaise / 100).toLocaleString("en-IN")}
+        </Text> : <Text style={styles.mutedText}>{row.message}</Text>}
+      </View>
+      {!!row.discountPaise && <TouchableOpacity accessibilityRole="button" accessibilityLabel={"Apply " + row.code}
+        style={styles.couponButton} disabled={disabled} onPress={() => apply(row.code)}>
+        <Text style={styles.couponButtonText}>APPLY</Text>
+      </TouchableOpacity>}
+    </View>
+  ))}</View>;
+}
 
 export default function Checkout() {
   const { cartItems, clearCart } = useContext(CartContext);
@@ -108,6 +216,8 @@ export default function Checkout() {
   // The quote is tied to the exact cart it was quoted for; a cart change
   // re-quotes it (or clears it with the backend's message if it no longer
   // applies), so the total below can never carry a stale discount.
+  const { offers } = useLocalSearchParams<{offers?: string}>();
+  const [showOffers, setShowOffers] = useState(offers === "1");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{
     code: string;
@@ -145,48 +255,9 @@ export default function Checkout() {
     setCouponLoading(true);
     setCouponError("");
     try {
-      const currentUser = auth.currentUser;
-      if (!currentUser) throw new Error("Please sign in to use a coupon.");
-      const firebaseToken = await currentUser.getIdToken();
-      const response = await fetch(
-        "https://dnatshirt-payment-backend.vercel.app/api/create-order",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${firebaseToken}`,
-          },
-          body: JSON.stringify({
-            action: "quote-coupon",
-            couponCode: code,
-            items: cartItems.map((item: any) => ({
-              id: item.id,
-              size: item.size,
-              quantity: item.quantity,
-            })),
-          }),
-        },
-      );
-      const data = await response.json().catch(() => null);
+      const applied = await requestQuote(code, cartItems, forCartKey);
       if (request !== couponRequest.current) return;
-      const quote = data?.quote || data;
-      if (!response.ok || !quote?.coupon) {
-        throw new Error(data?.message || "This coupon could not be applied.");
-      }
-      const applied = {
-        code: normalizeCouponCode(quote.coupon.code || code),
-        discountPaise: Number(quote.coupon.discountPaise),
-        subtotalPaise: Number(quote.subtotal),
-        deliveryPaise: Number(quote.deliveryPaise),
-        amountPaise: Number(quote.amount),
-        cartKey: forCartKey,
-      };
-      if (
-        ![applied.discountPaise, applied.subtotalPaise, applied.deliveryPaise, applied.amountPaise]
-          .every((value) => Number.isFinite(value) && value >= 0)
-      ) {
-        throw new Error("This coupon could not be applied.");
-      }
+      setShowOffers(false);
       setAppliedCoupon(applied);
       setCouponInput(applied.code);
     } catch (error: any) {
@@ -639,6 +710,16 @@ export default function Checkout() {
             <Text style={styles.summaryLabel}>Subtotal</Text>
             <Text style={styles.summaryValue}>₹{displaySubtotal.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</Text>
           </View>
+          {!appliedCoupon && cartItems.length > 0 && <>
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded:showOffers}}
+              style={{minHeight:44,justifyContent:"center"}} disabled={loading || couponLoading}
+              onPress={() => {Keyboard.dismiss(); setShowOffers(open => !open);}}>
+              <Text style={styles.couponButtonText}>{showOffers ? "HIDE OFFERS" : "VIEW ALL OFFERS"}</Text>
+            </TouchableOpacity>
+            {showOffers && <AvailableOffers key={cartKey + auth.currentUser?.uid}
+              items={cartItems} cartKey={cartKey} disabled={loading || couponLoading}
+              apply={code => { if (!isSubmitting.current) void quoteCoupon(code, cartKey); }} />}
+          </>}
           {!!appliedCoupon && !couponStale && (
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>COUPON {appliedCoupon.code}</Text>

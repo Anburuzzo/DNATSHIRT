@@ -1,3 +1,6 @@
+import { collection, doc, onSnapshot, updateDoc } from "firebase/firestore";
+import { auth, db } from "../../src/config/firebase";
+import { isApprovedAdminEmail } from "../../src/config/accountRoles";
 import { TextInput, KeyboardFrame, FormScroll } from "../../src/components/KeyboardForm";
 import React, { useEffect, useState } from "react";
 import {
@@ -25,6 +28,37 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import GradientBackground from "../../src/components/GradientBackground";
 import { showPremiumAlert } from "../../src/components/PremiumDialog";
+
+function CouponVisibility() {
+  const [rows, setRows] = useState<{id:string; code:string; active:boolean; visible:boolean}[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => onSnapshot(collection(db, "coupons"), snapshot => {
+    setRows(snapshot.docs.map(row => ({
+      id: row.id, code: String(row.get("code") ?? row.id),
+      active: row.get("active") === true, visible: row.get("showAtCheckout") === true,
+    })));
+  }, () => { setRows(null); setFailed(true); }), []);
+  async function publish(id: string, visible: boolean) {
+    setBusy(true);
+    try {
+      await updateDoc(doc(db, "coupons", id), { showAtCheckout: visible });
+    } catch {
+      showPremiumAlert("Could not save visibility", "Please check access and try again.");
+    } finally { setBusy(false); }
+  }
+  return <View style={styles.card}>
+    <Text style={styles.cardTitle}>Show at checkout</Text>
+    <Text>Only switch on public codes. Changes save immediately.</Text>
+    {failed ? <Text>Could not load coupon settings.</Text> : !rows ? <ActivityIndicator /> :
+      !rows.length ? <Text>No coupons created yet.</Text> : rows.map(row =>
+      <View style={styles.switchRow} key={row.id}>
+        <Text style={[styles.label, {flex:1}]}>{row.code}{row.active ? "" : " · Inactive"}</Text>
+        <Switch accessibilityLabel={"Show " + row.code + " at checkout"} disabled={busy || (!row.active && !row.visible)}
+          value={row.visible} onValueChange={value => void publish(row.id, value)} />
+      </View>)}
+  </View>;
+}
 
 export default function SettingsScreen() {
   const [settings, setSettings] = useState<Settings>(defaultSettings);
@@ -570,6 +604,7 @@ const pickLogo = async () => {
         </LinearGradient>
       </TouchableOpacity>
 
+      {auth.currentUser?.emailVerified && isApprovedAdminEmail(auth.currentUser.email) && <CouponVisibility />}
       <View style={{ height: 40 }} />
 
     </FormScroll>

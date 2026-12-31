@@ -175,3 +175,27 @@ export const staffManagement = onCall(async (request) => {
 
 export {staffSession, auditCoupons, auditSettings, auditOrders, auditProducts}
   from "./activity";
+
+export const checkoutOffers = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Sign in to see offers.");
+  }
+  const snapshot = await getFirestore().collection("coupons")
+    .where("showAtCheckout", "==", true).get();
+  const codes = new Set<string>();
+  for (const doc of snapshot.docs) {
+    const c = doc.data();
+    if (c.active !== true || c.showAtCheckout !== true) continue;
+    const expiry = c.expiresAt;
+    if (expiry != null) {
+      const end = typeof expiry.toMillis === "function" ?
+        expiry.toMillis() : new Date(expiry).getTime();
+      if (!Number.isFinite(end) || end <= Date.now()) continue;
+    }
+    const raw = c.code ?? doc.id;
+    if (typeof raw !== "string") continue;
+    const code = raw.trim().toUpperCase().replace(/\s+/g, "");
+    if (code) codes.add(code);
+  }
+  return {codes: [...codes]};
+});
