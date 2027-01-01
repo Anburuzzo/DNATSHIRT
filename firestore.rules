@@ -99,6 +99,11 @@ service cloud.firestore {
       allow update, delete: if isOwner() || own(resource.data.userId);
     }
     // Restored from live rules: support tickets own/admin.
+    // Dashboard queue and live alert queries. No client write access.
+    match /supportCases/{caseId} {
+      allow read: if isStoreOwner() && isOwner();
+    }
+
     match /supportTickets/{ticketId} {
       allow get, list: if isOwner() || own(resource.data.userId);
       allow create: if own(request.resource.data.userId);
