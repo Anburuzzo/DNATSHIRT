@@ -75,6 +75,7 @@ export default function Index() {
       // the safety timeout.
       if (status === "readyToPlay" && !player.playing) player.play();
     });
+    if (player.status === "error") setVideoFailed(true);
     const timeout = setTimeout(() => setVideoDone(true), SPLASH_TIMEOUT_MS);
 
     return () => {
