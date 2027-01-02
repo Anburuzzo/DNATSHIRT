@@ -186,7 +186,26 @@ service cloud.firestore {
             || (d.reviewState in ['Pending', 'Rejected', 'Changes requested']
                 && d.status == d.reviewState));
       }
+      // Web-admin catalogue edit/archive: owner only, catalogue fields
+      // only. Review/submission fields stay untouched (not in the
+      // allowed key set), so an edit cannot change review state.
+      function ownerCatalogueEdit(d) {
+        let changed = d.diff(resource.data).affectedKeys();
+        return isOwner() && d.ownerId == resource.data.ownerId
+          && changed.hasOnly(['name', 'category', 'price',
+               'originalPrice', 'description', 'chestBySizeInches',
+               'image', 'images', 'stock', 'stockBySize', 'status',
+               'deletedAt'])
+          && d.status in ['Active', 'Inactive', 'Out of Stock']
+          && d.get('stock', 0) is number && d.get('stock', 0) >= 0
+          && ((d.status == 'Active' && d.get('stock', 0) > 0)
+            || (d.status == 'Out of Stock' && d.get('stock', 0) == 0)
+            || d.status == 'Inactive')
+          && (!changed.hasAny(['deletedAt'])
+            || d.deletedAt == request.time);
+      }
       allow update: if ownerEdit(request.resource.data)
+        || ownerCatalogueEdit(request.resource.data)
         || (signedIn() && resource.data.ownerId == uid()
             && (pendingSubmission(request.resource.data)
                 || ownerLive(request.resource.data))
@@ -195,6 +214,17 @@ service cloud.firestore {
         || decision(request.resource.data)
         || stockRestore(request.resource.data);
       allow delete: if activeSeller(resource.data.ownerId) || isOwner();
+      // Stock-change history written by the web-admin edit transaction.
+      match /activity/{entryId} {
+        allow get, list: if isOwner();
+        allow create: if isOwner()
+          && request.resource.data.keys()
+               .hasOnly(['actor', 'changes', 'createdAt'])
+          && request.resource.data.actor == uid()
+          && request.resource.data.changes is map
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
     }
 
     // Staff reviewer membership. Grants are backend/admin managed;
